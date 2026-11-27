@@ -191,6 +191,23 @@
     #feedback-prototype dialog { width: min(460px, 92%); border: 1px solid var(--fp-line); border-radius: 13px; padding: 12px; color: var(--fp-text); background: var(--fp-paper); }
     #feedback-prototype dialog::backdrop { background: #25202788; }
     #feedback-prototype dialog img { display: block; max-width: 100%; max-height: 62vh; margin: 10px auto 0; object-fit: contain; }
+    @media (min-width: 900px) {
+      #feedback-prototype .fp-admin-head { padding-block: 8px; }
+      #feedback-prototype .fp-admin-body {
+        grid-template-rows: minmax(0, 1fr);
+        max-height: min(570px, max(440px, 64vh));
+      }
+      #feedback-prototype .fp-queue { display: flex; flex-direction: column; min-height: 0; padding: 10px 12px; }
+      #feedback-prototype .fp-queue-fields { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; flex-shrink: 0; margin-bottom: 8px; }
+      #feedback-prototype .fp-queue-field { min-width: 0; margin-bottom: 0; }
+      #feedback-prototype .fp-queue-fields input, #feedback-prototype .fp-queue-fields select { min-width: 0; padding: 7px 9px; }
+      #feedback-prototype .fp-filter { flex-shrink: 0; margin-bottom: 7px; }
+      #feedback-prototype .fp-cases { min-height: 0; align-content: start; gap: 2px; overflow-y: auto; }
+      #feedback-prototype .fp-queue-entry { padding-block: 7px; }
+      #feedback-prototype .fp-queue-entry .fp-snippet { margin-block: 2px; }
+      #feedback-prototype .fp-case { min-height: 0; padding: 12px 16px; overflow-y: auto; }
+      #feedback-prototype .fp-admin textarea { min-height: 76px; }
+    }
     @media (max-width: 590px) {
       #feedback-prototype .fp-stage { padding: 12px; }
       #feedback-prototype .fp-rail { display: block; padding: 6px 7px; }
@@ -247,8 +264,10 @@
     </header>
     <div class="fp-admin-body">
       <section class="fp-queue" aria-label="反馈列表">
-        <label class="fp-queue-field"><span class="fp-meta">搜索反馈</span><input id="fp-queue-search" type="search" placeholder="反馈编号 / 用户 ID / 昵称" autocomplete="off"></label>
-        <label class="fp-queue-field"><span class="fp-meta">反馈类型</span><select id="fp-queue-category"><option value="">全部类型</option></select></label>
+        <div class="fp-queue-fields">
+          <label class="fp-queue-field"><span class="fp-meta">搜索反馈</span><input id="fp-queue-search" type="search" placeholder="反馈编号 / 用户 ID / 昵称" autocomplete="off"></label>
+          <label class="fp-queue-field"><span class="fp-meta">反馈类型</span><select id="fp-queue-category"><option value="">全部类型</option></select></label>
+        </div>
         <nav class="fp-filter" aria-label="反馈状态筛选"></nav>
         <div class="fp-cases"></div>
       </section>
