@@ -26,7 +26,7 @@
       </div>
     </header>
 
-    <div class="preview-container">
+    <div class="preview-container" :class="{ 'dotted-container': isDottedPreview }">
       <!-- 左侧导航栏 - 仅当有页面结构时显示 -->
       <div v-if="hasPageStructure" class="sidebar-nav">
         <div class="nav-header">
@@ -72,13 +72,23 @@
 
       <!-- 预览区域 - 根据类型显示不同样式 -->
       <div class="preview-area" :class="{
-        'is-mobile': prototype?.category === '移动端',
-        'is-web': prototype?.category === '网页端',
-        'is-client': prototype?.category === '客户端',
+        'is-dotted': isDottedPreview,
+        'is-mobile': !isDottedPreview && prototype?.category === '移动端',
+        'is-web': !isDottedPreview && prototype?.category === '网页端',
+        'is-client': !isDottedPreview && prototype?.category === '客户端',
         'no-sidebar': !hasPageStructure
       }">
+        <iframe
+          v-if="isDottedPreview"
+          :src="currentPageUrl"
+          :title="prototype.title"
+          class="canvas-iframe"
+          @load="handleIframeLoad"
+          ref="iframeRef"
+        />
+
         <!-- 移动端：手机框架 -->
-        <div v-if="prototype?.category === '移动端'" class="phone-frame">
+        <div v-else-if="prototype?.category === '移动端'" class="phone-frame">
           <div class="phone-header">
             <div class="status-bar">
               <span class="time">9:41</span>
@@ -161,6 +171,7 @@ const treeRef = ref(null)
 const iframeRef = ref(null)
 
 const isSharedMode = computed(() => route.query.shared === 'true')
+const isDottedPreview = computed(() => prototype.value?.previewCanvas === 'dotted')
 
 // 页面结构树配置
 const treeProps = {
@@ -514,6 +525,11 @@ const getPageIcon = (data) => {
   pointer-events: none;
 }
 
+.preview-container.dotted-container {
+  min-height: 0;
+  padding: 0;
+}
+
 /* 左侧导航栏 */
 .sidebar-nav {
   width: 280px;
@@ -685,6 +701,21 @@ const getPageIcon = (data) => {
   justify-content: center;
   align-items: center;
   padding: 20px 0;
+}
+
+.preview-area.is-dotted {
+  min-width: 0;
+  padding: 0;
+  pointer-events: auto;
+  background-color: #fbf7f9;
+  background-image: radial-gradient(#e8e3e8 0.8px, transparent 0.8px);
+  background-size: 14px 14px;
+}
+
+.canvas-iframe {
+  align-self: stretch;
+  width: 100%;
+  border: 0;
 }
 
 /* 移动端预览 */

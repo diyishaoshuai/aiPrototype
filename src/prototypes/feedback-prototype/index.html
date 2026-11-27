@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>投诉与建议</title>
+  <style>
+    body { margin: 0; padding: clamp(12px, 3vw, 28px); color-scheme: light; background: transparent; }
+    #feedback-prototype { max-width: 1100px; margin-inline: auto; }
+    .cursor-interaction { cursor: pointer; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  </style>
+</head>
+<body>
+<div id="feedback-prototype">
+  <style>
+    #feedback-prototype {
+      color-scheme: light dark;
+      --fp-page: #fbf7f9;
+      --fp-paper: #fff;
+      --fp-app: #f6f6f7;
+      --fp-text: #222026;
+      --fp-muted: #69646e;
+      --fp-line: #e8e3e8;
+      --fp-pink: #b81f5b;
+      --fp-soft: #fbe9f0;
+      --fp-blue: #155b9b;
+      --fp-ice: #e8f3ff;
+      --fp-pending: #85501d;
+      --fp-pending-bg: #fcf0df;
+      --fp-done: #206246;
+      --fp-done-bg: #e7f3ec;
+      --fp-shadow: #30212c15;
+      color: var(--fp-text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #feedback-prototype *, #feedback-prototype *::before, #feedback-prototype *::after { box-sizing: border-box; }
+    #feedback-prototype [hidden] { display: none !important; }
+    #feedback-prototype h1, #feedback-prototype h2, #feedback-prototype h3, #feedback-prototype p { margin: 0; }
+    #feedback-prototype button, #feedback-prototype input, #feedback-prototype select, #feedback-prototype textarea { font: inherit; }
+    #feedback-prototype button { color: inherit; }
+    #feedback-prototype button:focus-visible, #feedback-prototype input:focus-visible,
+    #feedback-prototype textarea:focus-visible, #feedback-prototype select:focus-visible,
+    #feedback-prototype summary:focus-visible { outline: 2px solid var(--fp-pink); outline-offset: 2px; }
+    #feedback-prototype .fp-header { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; padding: 0 0 16px; }
+    #feedback-prototype .fp-stage, #feedback-prototype .fp-admin, #feedback-prototype dialog { color-scheme: light; }
+    #feedback-prototype .fp-symbol { display: inline-grid; place-items: center; flex: 0 0 auto; width: 39px; height: 39px; border-radius: 12px; color: var(--fp-pink); background: var(--fp-soft); }
+    #feedback-prototype .fp-symbol.fp-blue { color: var(--fp-blue); background: var(--fp-ice); }
+    #feedback-prototype .fp-symbol svg { width: 19px; height: 19px; }
+    #feedback-prototype i[data-lucide] { display: inline-grid; place-items: center; font: normal 17px/1 system-ui, sans-serif; }
+    #feedback-prototype i[data-lucide="message-circle"]::before { content: "···"; border: 1px solid currentColor; border-radius: 5px; width: 14px; height: 11px; text-align: center; font: 11px/8px system-ui, sans-serif; }
+    #feedback-prototype i[data-lucide="house"]::before { content: "⌂"; }
+    #feedback-prototype i[data-lucide="compass"]::before { content: "◇"; }
+    #feedback-prototype i[data-lucide="user-round"]::before { content: "♙"; }
+    #feedback-prototype i[data-lucide="square-pen"]::before { content: "✎"; }
+    #feedback-prototype i[data-lucide="panels-top-left"]::before { content: "▣"; }
+    #feedback-prototype i[data-lucide="bell"]::before { content: "🔔︎"; }
+    #feedback-prototype i[data-lucide="check"]::before { content: "✓"; }
+    #feedback-prototype .fp-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    #feedback-prototype .fp-switch { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--fp-line); border-radius: 10px; background: var(--fp-paper); }
+    #feedback-prototype .fp-switch button { background: transparent; border: 0; border-radius: 7px; padding: 7px 12px; color: var(--fp-muted); white-space: nowrap; }
+    #feedback-prototype .fp-switch button[aria-pressed="true"] { color: var(--fp-pink); background: var(--fp-soft); font-weight: 650; }
+    #feedback-prototype .fp-stage { display: grid; grid-template-columns: minmax(290px, 382px) minmax(180px, 224px); align-items: center; justify-content: center; gap: clamp(20px, 5vw, 54px); padding: 24px; }
+    #feedback-prototype .fp-phone { min-width: 0; min-height: 563px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ded9df; border-radius: 25px; background: var(--fp-app); box-shadow: 0 12px 32px var(--fp-shadow); }
+    #feedback-prototype .fp-phone[data-screen="messages"], #feedback-prototype .fp-phone[data-screen="system"] { background: var(--fp-paper); }
+    #feedback-prototype .fp-statusbar { min-height: 34px; padding: 11px 19px 0; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 650; }
+    #feedback-prototype .fp-device { display: flex; align-items: center; gap: 6px; }
+    #feedback-prototype .fp-battery { display: inline-block; width: 18px; height: 9px; border: 1px solid currentColor; border-radius: 3px; position: relative; }
+    #feedback-prototype .fp-battery::before { content: ""; position: absolute; inset: 1px 4px 1px 1px; background: currentColor; border-radius: 1px; }
+    #feedback-prototype .fp-battery::after { content: ""; position: absolute; right: -3px; top: 2px; width: 1px; height: 3px; background: currentColor; }
+    #feedback-prototype .fp-bar { min-height: 53px; display: grid; grid-template-columns: 58px minmax(0, 1fr) 58px; align-items: center; padding: 0 10px; }
+    #feedback-prototype .fp-bar h2 { grid-column: 2; text-align: center; font-size: 18px; font-weight: 650; }
+    #feedback-prototype .fp-back { width: 44px; min-height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 8px; }
+    #feedback-prototype .fp-back:hover { background: var(--fp-soft); }
+    #feedback-prototype .fp-chevron { display: inline-block; border: solid currentColor; border-width: 0 1.6px 1.6px 0; width: 8px; height: 8px; transform: rotate(-45deg); }
+    #feedback-prototype .fp-back .fp-chevron { transform: rotate(135deg); width: 9px; height: 9px; }
+    #feedback-prototype .fp-back-label { grid-column: 1; justify-self: start; }
+    #feedback-prototype .fp-bar-link { grid-column: 3; grid-row: 1; justify-self: end; min-height: 44px; border: 0; background: transparent; color: var(--fp-pink); font-size: 12px; white-space: nowrap; }
+    #feedback-prototype .fp-app-content { flex: 1; min-width: 0; }
+    #feedback-prototype .fp-group { margin: 0 15px 13px; overflow: hidden; border-radius: 12px; background: var(--fp-paper); }
+    #feedback-prototype .fp-setting { display: flex; width: 100%; min-height: 50px; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 15px; border: 0; background: transparent; text-align: left; }
+    #feedback-prototype .fp-setting + .fp-setting { border-top: 1px solid var(--fp-line); }
+    #feedback-prototype .fp-setting .fp-end { display: inline-flex; align-items: center; gap: 10px; color: var(--fp-muted); font-size: 12px; }
+    #feedback-prototype button.fp-setting { background: var(--fp-soft); box-shadow: inset 3px 0 var(--fp-pink); color: var(--fp-pink); font-weight: 650; }
+    #feedback-prototype button.fp-setting .fp-chevron { color: var(--fp-pink); }
+    #feedback-prototype .fp-signout { justify-content: center; color: var(--fp-pink); }
+    #feedback-prototype .fp-gesture { align-self: center; width: 96px; height: 4px; border-radius: 5px; margin: 10px; background: #a6a3a9; opacity: .68; }
+    #feedback-prototype .fp-foot-nav { margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 5px 7px 0; border-top: 1px solid var(--fp-line); background: var(--fp-paper); }
+    #feedback-prototype .fp-foot-nav > * { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 49px; border: 0; border-radius: 8px; background: transparent; color: var(--fp-muted); font-size: 12px; }
+    #feedback-prototype .fp-foot-nav .fp-active { color: var(--fp-pink); font-weight: 650; }
+    #feedback-prototype .fp-foot-nav i { width: 18px; height: 18px; }
+    #feedback-prototype .fp-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--fp-pink); }
+    #feedback-prototype .fp-nav-dot { position: absolute; top: 4px; left: calc(50% + 8px); }
+    #feedback-prototype .fp-form { padding: 0 15px 16px; display: grid; gap: 12px; }
+    #feedback-prototype .fp-field { min-width: 0; display: block; padding: 13px; border-radius: 12px; background: var(--fp-paper); }
+    #feedback-prototype .fp-field label, #feedback-prototype .fp-field h3 { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 650; }
+    #feedback-prototype .fp-field select, #feedback-prototype .fp-field textarea,
+    #feedback-prototype .fp-admin textarea, #feedback-prototype .fp-admin input,
+    #feedback-prototype .fp-admin select { width: 100%; color: var(--fp-text); border: 1px solid var(--fp-line); border-radius: 8px; padding: 9px 10px; background: var(--fp-paper); }
+    #feedback-prototype textarea { resize: vertical; }
+    #feedback-prototype .fp-field textarea, #feedback-prototype .fp-admin textarea { display: block; min-height: 94px; }
+    #feedback-prototype .fp-meta { color: var(--fp-muted); font-size: 12px; }
+    #feedback-prototype .fp-field .fp-meta { font-weight: 400; }
+    #feedback-prototype .fp-count { text-align: right; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    #feedback-prototype .fp-attachments { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    #feedback-prototype .fp-attachment { position: relative; flex: 0 0 auto; max-width: 100%; }
+    #feedback-prototype .fp-thumb { display: grid; place-items: center; width: 58px; height: 58px; padding: 0; color: var(--fp-muted); border: 1px dashed #d4cbd2; border-radius: 8px; background: var(--fp-app); overflow: hidden; }
+    #feedback-prototype .fp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    #feedback-prototype .fp-field .fp-add { position: relative; display: grid; align-content: center; margin: 0; font-size: 11px; font-weight: 400; width: 72px; }
+    #feedback-prototype .fp-add input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+    #feedback-prototype .fp-add:focus-within { outline: 2px solid var(--fp-pink); outline-offset: 2px; }
+    #feedback-prototype .fp-plus { font-size: 19px; line-height: 1; }
+    #feedback-prototype .fp-remove { position: absolute; top: -5px; right: -5px; min-width: 26px; min-height: 26px; padding: 0; border: 1px solid var(--fp-line); border-radius: 50%; background: var(--fp-paper); }
+    #feedback-prototype .fp-error { color: var(--fp-pink); font-size: 12px; overflow-wrap: anywhere; }
+    #feedback-prototype .fp-primary, #feedback-prototype .fp-secondary { border: 1px solid transparent; min-height: 44px; border-radius: 9px; padding: 9px 13px; font-weight: 650; }
+    #feedback-prototype .fp-primary { background: var(--fp-pink); color: #fff; }
+    #feedback-prototype .fp-primary:hover { background: #a11a50; }
+    #feedback-prototype .fp-secondary { background: var(--fp-paper); border-color: var(--fp-line); }
+    #feedback-prototype .fp-secondary:hover { background: var(--fp-soft); }
+    #feedback-prototype .fp-bottom-copy { text-align: center; overflow-wrap: anywhere; }
+    #feedback-prototype .fp-rail { align-self: center; min-width: 0; }
+    #feedback-prototype .fp-rail h2 { font-size: 14px; font-weight: 650; margin-bottom: 10px; }
+    #feedback-prototype .fp-rail nav { display: grid; gap: 3px; }
+    #feedback-prototype .fp-step { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; text-align: left; min-height: 58px; padding: 7px 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; }
+    #feedback-prototype .fp-step:hover { background: var(--fp-paper); }
+    #feedback-prototype .fp-step[aria-current="step"] { background: var(--fp-paper); border-color: var(--fp-line); box-shadow: 0 2px 5px var(--fp-shadow); }
+    #feedback-prototype .fp-step .fp-step-icon { width: 19px; height: 19px; color: var(--fp-pink); }
+    #feedback-prototype .fp-step .fp-dot { margin-left: 6px; vertical-align: middle; }
+    #feedback-prototype .fp-step strong, #feedback-prototype .fp-inbox strong { display: block; font-weight: 650; }
+    #feedback-prototype .fp-tag { width: fit-content; border-radius: 6px; padding: 3px 7px; font-size: 12px; white-space: nowrap; background: var(--fp-pending-bg); color: var(--fp-pending); }
+    #feedback-prototype .fp-tag.fp-done { background: var(--fp-done-bg); color: var(--fp-done); }
+    #feedback-prototype .fp-confirm { display: grid; gap: 13px; justify-items: center; padding: 36px 18px 18px; text-align: center; }
+    #feedback-prototype .fp-confirm .fp-symbol { height: 48px; width: 48px; border-radius: 50%; }
+    #feedback-prototype .fp-confirm h3 { font-size: 19px; }
+    #feedback-prototype .fp-confirm .fp-primary { width: 100%; margin-top: 8px; }
+    #feedback-prototype .fp-records { padding: 0 15px 14px; display: grid; gap: 9px; }
+    #feedback-prototype .fp-record, #feedback-prototype .fp-message-card { text-align: left; border: 1px solid var(--fp-line); border-radius: 11px; background: var(--fp-paper); padding: 12px; min-width: 0; }
+    #feedback-prototype .fp-record:hover, #feedback-prototype .fp-message-card:hover { border-color: var(--fp-pink); }
+    #feedback-prototype .fp-record span { display: block; }
+    #feedback-prototype .fp-record .fp-record-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    #feedback-prototype .fp-snippet { display: block; color: var(--fp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 5px 0; }
+    #feedback-prototype .fp-message-heading { display: flex; gap: 24px; align-items: center; min-height: 53px; padding: 0 17px; background: linear-gradient(100deg, #f9eef5, #eef2fc); }
+    #feedback-prototype .fp-phone[data-screen="messages"] .fp-statusbar { background: linear-gradient(100deg, #f9eef5, #eef2fc); }
+    #feedback-prototype .fp-message-heading h2 { position: relative; font-size: 19px; font-weight: 650; }
+    #feedback-prototype .fp-message-heading h2::after { content: ""; position: absolute; bottom: -9px; left: 0; width: 28px; height: 3px; border-radius: 3px; background: var(--fp-text); }
+    #feedback-prototype .fp-message-heading span { font-size: 17px; color: var(--fp-muted); }
+    #feedback-prototype .fp-inbox { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; width: 100%; text-align: left; min-height: 70px; border: 0; border-bottom: 1px solid var(--fp-line); padding: 10px 15px; background: var(--fp-paper); }
+    #feedback-prototype .fp-inbox:hover { background: var(--fp-app); }
+    #feedback-prototype .fp-inbox .fp-symbol { border-radius: 50%; }
+    #feedback-prototype .fp-inbox-right { display: grid; justify-items: end; align-content: start; gap: 6px; }
+    #feedback-prototype .fp-system-feed { padding: 13px 15px; display: grid; gap: 14px; border-top: 1px solid var(--fp-line); }
+    #feedback-prototype .fp-system-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; }
+    #feedback-prototype .fp-system-item .fp-symbol { width: 32px; height: 32px; border-radius: 50%; }
+    #feedback-prototype .fp-system-item .fp-symbol svg { width: 16px; height: 16px; }
+    #feedback-prototype .fp-message-card .fp-line { color: var(--fp-pink); margin-top: 8px; }
+    #feedback-prototype .fp-detail { padding: 0 15px 14px; display: grid; gap: 10px; }
+    #feedback-prototype .fp-detail-block { background: var(--fp-paper); border-radius: 11px; padding: 13px; min-width: 0; }
+    #feedback-prototype .fp-detail-block h3 { font-size: 14px; font-weight: 650; }
+    #feedback-prototype .fp-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px; }
+    #feedback-prototype .fp-copy { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #feedback-prototype .fp-detail-block .fp-attachments, #feedback-prototype .fp-case .fp-attachments { margin-top: 9px; }
+    #feedback-prototype .fp-admin { border: 1px solid var(--fp-line); border-radius: 15px; overflow: hidden; background: var(--fp-paper); }
+    #feedback-prototype .fp-admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 15px 17px; background: var(--fp-page); border-bottom: 1px solid var(--fp-line); }
+    #feedback-prototype .fp-admin-head h2 { font-size: 17px; }
+    #feedback-prototype .fp-admin-body { display: grid; grid-template-columns: minmax(215px, 1fr) minmax(0, 1.5fr); min-height: 405px; }
+    #feedback-prototype .fp-queue { border-right: 1px solid var(--fp-line); min-width: 0; padding: 12px; }
+    #feedback-prototype .fp-queue-field { display: grid; gap: 4px; margin-bottom: 10px; }
+    #feedback-prototype .fp-filter { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 9px; }
+    #feedback-prototype .fp-filter button { border: 0; background: transparent; min-height: 38px; border-radius: 7px; padding: 4px 7px; font-size: 12px; }
+    #feedback-prototype .fp-filter button[aria-pressed="true"] { background: var(--fp-soft); color: var(--fp-pink); font-weight: 650; }
+    #feedback-prototype .fp-cases { display: grid; gap: 4px; }
+    #feedback-prototype .fp-queue-entry { width: 100%; text-align: left; min-width: 0; padding: 9px; border-radius: 8px; border: 1px solid transparent; background: transparent; }
+    #feedback-prototype .fp-queue-entry:hover { background: var(--fp-app); }
+    #feedback-prototype .fp-queue-entry[aria-current="true"] { background: var(--fp-page); border-color: #edcedc; }
+    #feedback-prototype .fp-case { min-width: 0; padding: 15px 17px; }
+    #feedback-prototype .fp-case h3 { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+    #feedback-prototype .fp-case dl { display: flex; gap: 10px 18px; flex-wrap: wrap; margin: 10px 0 12px; }
+    #feedback-prototype .fp-case dl div { display: grid; gap: 2px; }
+    #feedback-prototype .fp-case dt { color: var(--fp-muted); font-size: 12px; }
+    #feedback-prototype .fp-case dd { margin: 0; }
+    #feedback-prototype .fp-case-body, #feedback-prototype .fp-reply { border-top: 1px solid var(--fp-line); padding-top: 10px; margin-top: 10px; }
+    #feedback-prototype .fp-reply { display: grid; gap: 7px; }
+    #feedback-prototype .fp-reply label { font-weight: 650; }
+    #feedback-prototype .fp-reply .fp-primary { justify-self: start; }
+    #feedback-prototype .fp-empty { color: var(--fp-muted); padding: 16px 5px; }
+    #feedback-prototype dialog { width: min(460px, 92%); border: 1px solid var(--fp-line); border-radius: 13px; padding: 12px; color: var(--fp-text); background: var(--fp-paper); }
+    #feedback-prototype dialog::backdrop { background: #25202788; }
+    #feedback-prototype dialog img { display: block; max-width: 100%; max-height: 62vh; margin: 10px auto 0; object-fit: contain; }
+    @media (max-width: 590px) {
+      #feedback-prototype .fp-stage { grid-template-columns: minmax(0, 382px); gap: 16px; padding: 12px; }
+      #feedback-prototype .fp-rail { padding: 0 2px; width: 100%; }
+      #feedback-prototype .fp-rail h2 { margin-bottom: 4px; }
+      #feedback-prototype .fp-step { min-height: 48px; }
+      #feedback-prototype .fp-admin-body { grid-template-columns: minmax(0, 1fr); }
+      #feedback-prototype .fp-queue { border-right: 0; border-bottom: 1px solid var(--fp-line); }
+    }
+    @media (pointer: coarse) {
+      #feedback-prototype .fp-switch button, #feedback-prototype .fp-filter button { min-height: 44px; }
+      #feedback-prototype .fp-remove { min-width: 44px; min-height: 44px; }
+      #feedback-prototype input, #feedback-prototype textarea, #feedback-prototype select { font-size: 16px; }
+    }
+  </style>
+
+  <header class="fp-header">
+    <div class="fp-toolbar">
+      <nav class="fp-switch" aria-label="演示视角">
+        <button class="cursor-interaction" type="button" data-action="user" aria-pressed="true">用户端</button>
+        <button class="cursor-interaction" type="button" data-action="admin" aria-pressed="false">运营后台</button>
+      </nav>
+      <button class="fp-secondary cursor-interaction" type="button" data-action="reset">重置演示</button>
+      <span class="sr-only" role="status" data-reset-status></span>
+    </div>
+  </header>
+
+  <section class="fp-stage" aria-label="用户端预览">
+    <div class="fp-phone" data-screen="settings">
+      <div class="fp-statusbar" aria-hidden="true"><span>21:35</span><span class="fp-device">5G <span class="fp-battery"></span></span></div>
+      <main class="fp-app-content"></main>
+      <nav class="fp-foot-nav" aria-label="应用导航">
+        <span><i data-lucide="house" aria-hidden="true"></i>首页</span>
+        <span><i data-lucide="compass" aria-hidden="true"></i>动态</span>
+        <button class="cursor-interaction" type="button" data-action="messages"><i data-lucide="message-circle" aria-hidden="true"></i>消息<span class="fp-dot fp-nav-dot" hidden></span></button>
+        <button class="cursor-interaction fp-active" type="button" data-action="settings"><i data-lucide="user-round" aria-hidden="true"></i>我的</button>
+      </nav>
+      <div class="fp-gesture" aria-hidden="true"></div>
+    </div>
+    <aside class="fp-rail">
+      <h2>演示路径</h2>
+      <nav aria-label="演示路径">
+        <button class="fp-step cursor-interaction" type="button" data-action="settings" aria-current="step"><i class="fp-step-icon" data-lucide="square-pen" aria-hidden="true"></i><span><strong>提交反馈</strong><span class="fp-meta">设置 › 投诉与建议</span></span><span class="fp-chevron" aria-hidden="true"></span></button>
+        <button class="fp-step cursor-interaction" type="button" data-action="admin"><i class="fp-step-icon" data-lucide="panels-top-left" aria-hidden="true"></i><span><strong>后台回复</strong><span class="fp-meta">查看并回复反馈</span></span><span class="fp-chevron" aria-hidden="true"></span></button>
+        <button class="fp-step cursor-interaction" type="button" data-action="messages"><i class="fp-step-icon" data-lucide="bell" aria-hidden="true"></i><span><strong>查看回复<span class="fp-dot" data-new-reply hidden></span></strong><span class="fp-meta">消息 › 系统消息</span></span><span class="fp-chevron" aria-hidden="true"></span></button>
+      </nav>
+    </aside>
+  </section>
+
+  <section class="fp-admin" aria-label="运营后台预览" hidden>
+    <header class="fp-admin-head">
+      <div><div class="fp-meta">运营后台</div><h2>投诉与建议</h2></div>
+      <button class="fp-secondary cursor-interaction" type="button" data-action="messages">查看用户消息</button>
+    </header>
+    <div class="fp-admin-body">
+      <section class="fp-queue" aria-label="反馈列表">
+        <label class="fp-queue-field"><span class="fp-meta">搜索反馈</span><input id="fp-queue-search" type="search" placeholder="反馈编号 / 用户 ID / 昵称" autocomplete="off"></label>
+        <label class="fp-queue-field"><span class="fp-meta">反馈类型</span><select id="fp-queue-category"><option value="">全部类型</option></select></label>
+        <nav class="fp-filter" aria-label="反馈状态筛选"></nav>
+        <div class="fp-cases"></div>
+      </section>
+      <section class="fp-case" aria-label="反馈处理详情"></section>
+    </div>
+  </section>
+
+  <dialog aria-label="截图预览">
+    <div class="fp-line"><span>截图预览</span><button class="fp-secondary cursor-interaction" type="button" data-action="close-image">关闭</button></div>
+    <img alt="反馈截图">
+  </dialog>
+</div>
+<script type="module">
+(() => {
+  const root = document.getElementById('feedback-prototype');
+
+  const find = (selector) => root.querySelector(selector);
+  const phone = find('.fp-phone');
+  const app = find('.fp-app-content');
+  const dialog = find('dialog');
+  const queueSearch = find('#fp-queue-search');
+  const queueCategory = find('#fp-queue-category');
+  const categories = ['充值与消费', '功能异常', '投诉', '产品建议', '其他'];
+  for (const category of categories) queueCategory.add(new Option(category, category));
+  const account = { user: '小满', uid: '102381' };
+  const initialTickets = () => [
+    { ...account, id: 'FB-1032', category: '功能异常', text: '进入直播间后偶尔听不到声音，退出再进入就恢复了。', created: '11-27 20:42', images: [] },
+    { ...account, id: 'FB-1028', category: '产品建议', text: '希望在关注列表里更容易找到正在直播的主播。', created: '11-26 18:20', images: [], reply: { text: '谢谢你的建议！我们已记录，后续会评估关注列表的展示方式。', time: '11-27 11:05', unread: false, order: 0 } },
+    { user: '南风', uid: '102407', id: 'FB-1025', category: '充值与消费', text: '充值完成后余额没有立即刷新，重新打开页面后已显示。', created: '11-26 14:16', images: [] },
+    { user: '南风', uid: '102407', id: 'FB-1023', category: '投诉', text: '直播间互动中遇到不当发言，希望平台核查。', created: '11-26 13:10', images: [] },
+  ];
+  let tickets = initialTickets();
+  const draft = { category: '', text: '', images: [] };
+  let counter = 1032;
+  let replyOrder = 0;
+  let role = 'user';
+  let screen = 'settings';
+  let detailId = '';
+  let detailBack = 'records';
+  let confirmed = '';
+  let selectedId = tickets[0].id;
+  let filter = '全部';
+  const replyDrafts = new Map();
+  const getTicket = (id) => tickets.find((item) => item.id === id);
+  const mine = () => tickets.filter((item) => item.uid === account.uid);
+  const responses = () => mine().filter((item) => item.reply).sort((a, b) => b.reply.order - a.reply.order);
+  const stamp = () => '11-27 ' + new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date());
+  const escapeText = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+  const icon = (name) => '<i data-lucide="' + name + '" aria-hidden="true"></i>';
+  const badge = (ticket) => ticket.reply
+    ? '<span class="fp-tag fp-done">已回复</span>'
+    : '<span class="fp-tag">待回复</span>';
+  const button = (kind, action, label, data = '') =>
+    '<button type="button" class="cursor-interaction ' + kind + '" data-action="' + action + '" ' + data + '>' + label + '</button>';
+
+  function bar(title, back = '', extra = '') {
+    return '<header class="fp-bar">' + (back
+      ? button('fp-back fp-back-label', back, '<span class="fp-chevron" aria-hidden="true"></span>', 'aria-label="返回"')
+      : '') + '<h2>' + title + '</h2>' + extra + '</header>';
+  }
+
+  function thumbs(ticket) {
+    return '<div class="fp-attachments">' + ticket.images.map((image, index) => {
+      const alt = '查看截图 ' + (index + 1);
+      const preview = button('fp-thumb', 'image', '<img src="' + escapeText(image.url) + '" alt="">',
+        'data-id="' + (ticket.id || '') + '" data-index="' + index + '" aria-label="' + alt + '"');
+      const remove = ticket.id ? '' : button('fp-remove', 'remove-image', '×',
+        'data-index="' + index + '" aria-label="删除截图 ' + (index + 1) + '"');
+      return '<div class="fp-attachment">' + preview + remove + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function settings() {
+    const item = (label, note = '', arrow = true) => '<div class="fp-setting"><span>' + label +
+      '</span><span class="fp-end">' + note + (arrow ? '<span class="fp-chevron" aria-hidden="true"></span>' : '') + '</span></div>';
+    const feedback = button('fp-setting', 'form', '投诉与建议 <span class="fp-end"><span class="fp-chevron" aria-hidden="true"></span></span>');
+    return bar('设置') +
+      '<div class="fp-group">' + item('账号与安全') + '</div>' +
+      '<div class="fp-group">' + item('青少年模式', '未开启') + '</div>' +
+      '<div class="fp-group">' + item('关于我们') + feedback + item('账号注销') + item('清理缓存', '175.37MB', false) + '</div>' +
+      '<div class="fp-group"><div class="fp-setting fp-signout">退出登录</div></div>';
+  }
+
+  function feedbackForm() {
+    const options = categories.map((category) => '<option' + (draft.category === category ? ' selected' : '') + '>' + category + '</option>').join('');
+    return bar('投诉与建议', 'settings', button('fp-bar-link', 'records', '我的反馈')) +
+      '<form class="fp-form" data-form="feedback" novalidate>' +
+      '<div class="fp-field"><label for="fp-type">反馈类型</label><select id="fp-type" name="category" required><option value="">请选择类型</option>' + options + '</select></div>' +
+      '<div class="fp-field"><label for="fp-description">问题描述</label><textarea id="fp-description" name="text" maxlength="500" required placeholder="请描述遇到的问题或想提出的建议">' + escapeText(draft.text) + '</textarea><div class="fp-meta fp-count" data-count>' + draft.text.length + '/500</div></div>' +
+      '<div class="fp-field"><h3>补充截图 <span class="fp-meta">选填，可粘贴，最多 3 张</span></h3><div class="fp-line">' +
+      thumbs(draft) + (draft.images.length < 3 ? '<label class="fp-thumb fp-add"><span class="fp-plus" aria-hidden="true">+</span>添加截图<input class="cursor-interaction" type="file" name="images" accept="image/*" multiple></label>' : '') +
+      '</div></div>' +
+      '<div class="fp-error" role="alert" data-error hidden></div>' + button('fp-primary', 'submit-feedback', '提交反馈') +
+      '<p class="fp-meta fp-bottom-copy">回复会通过系统消息通知你</p></form>';
+  }
+
+  function records() {
+    return bar('我的反馈', 'form') + '<div class="fp-records">' + mine().map((ticket) =>
+      button('fp-record', 'record', '<span class="fp-record-top"><strong>' + ticket.category + '</strong>' +
+        badge(ticket) + '</span><span class="fp-snippet">' + escapeText(ticket.text) + '</span><span class="fp-meta">' +
+        ticket.id + ' · ' + ticket.created + '</span>', 'data-id="' + ticket.id + '"')
+    ).join('') + '</div>';
+  }
+
+  function confirmation() {
+    const ticket = getTicket(confirmed);
+    return bar('投诉与建议', 'settings') + '<div class="fp-confirm" role="status">' +
+      '<span class="fp-symbol">' + icon('check') + '</span><h3>反馈已提交</h3><p class="fp-meta">' +
+      ticket.id + '</p><p class="fp-meta">回复后，你会在系统消息中收到通知。</p>' +
+      button('fp-primary', 'record', '查看本次反馈', 'data-id="' + ticket.id + '"') +
+      button('fp-secondary', 'settings', '返回设置') + '</div>';
+  }
+
+  function messages() {
+    const latest = responses()[0];
+    const unread = responses().some((ticket) => ticket.reply.unread);
+    return '<header class="fp-message-heading"><h2>消息</h2><span>好友</span></header>' +
+      button('fp-inbox', 'system', '<span class="fp-symbol fp-blue">' + icon('bell') +
+        '</span><span><strong>系统消息</strong><span class="fp-snippet">' +
+        (latest ? '平台已回复你的' + latest.category + '反馈' : '欢迎使用平台') +
+        '</span></span><span class="fp-inbox-right"><span class="fp-meta">' +
+        (latest ? latest.reply.time.slice(-5) : '') + '</span>' +
+        (unread ? '<span class="fp-dot" aria-label="有未读回复"></span>' : '') + '</span>');
+  }
+
+  function system() {
+    const notices = responses().map((ticket) =>
+      '<div class="fp-system-item"><span class="fp-symbol fp-blue">' + icon('bell') + '</span>' +
+        button('fp-message-card', 'notice', '<span class="fp-line"><strong>反馈回复</strong><span class="fp-meta">' +
+          ticket.reply.time + '</span></span><span class="fp-copy" style="display:block">' + escapeText(ticket.reply.text) +
+          '</span><span class="fp-line"><span>查看反馈详情</span>' +
+          (ticket.reply.unread ? '<span class="fp-dot" aria-label="未读"></span>' : '<span class="fp-chevron" aria-hidden="true"></span>') +
+          '</span>', 'data-id="' + ticket.id + '"') + '</div>'
+    );
+    return bar('系统消息', 'messages') + '<div class="fp-system-feed">' +
+      (notices.length ? notices.join('') : '<p class="fp-meta">暂无系统消息</p>') + '</div>';
+  }
+
+  function feedbackDetail() {
+    const ticket = getTicket(detailId);
+    const reply = ticket.reply
+      ? '<div class="fp-detail-block"><div class="fp-line"><h3>平台回复</h3><span class="fp-meta">' + ticket.reply.time +
+        '</span></div><div class="fp-copy">' + escapeText(ticket.reply.text) + '</div></div>'
+      : '<div class="fp-detail-block"><p class="fp-meta">回复后，系统消息会通知你。</p></div>';
+    return bar('反馈详情', detailBack) + '<div class="fp-detail"><div class="fp-detail-block"><div class="fp-line">' +
+      '<h3>' + ticket.category + '</h3>' + badge(ticket) + '</div><div class="fp-meta">' + ticket.id + ' · ' +
+      ticket.created + '</div><div class="fp-copy">' + escapeText(ticket.text) + '</div>' + thumbs(ticket) + '</div>' + reply + '</div>';
+  }
+
+  const screens = { settings, form: feedbackForm, records, confirmation, messages, system, detail: feedbackDetail };
+
+  function showUserScreen(next) {
+    role = 'user';
+    screen = next;
+    render();
+  }
+
+  function clearQueueFilters() {
+    filter = '全部';
+    queueSearch.value = '';
+    queueCategory.value = '';
+  }
+
+  function resetDemo() {
+    if (dialog.open) dialog.close();
+    dialog.querySelector('img').removeAttribute('src');
+    for (const item of [...tickets, draft]) {
+      for (const image of item.images) URL.revokeObjectURL(image.url);
+    }
+    tickets = initialTickets();
+    Object.assign(draft, { category: '', text: '', images: [] });
+    replyDrafts.clear();
+    counter = 1032;
+    replyOrder = 0;
+    detailId = '';
+    detailBack = 'records';
+    confirmed = '';
+    selectedId = tickets[0].id;
+    clearQueueFilters();
+    showUserScreen('settings');
+    find('[data-reset-status]').textContent = '演示已重置';
+  }
+
+  function renderUser() {
+    phone.dataset.screen = screen;
+    app.innerHTML = screens[screen]();
+    const onMessages = screen === 'messages' || screen === 'system' || (screen === 'detail' && detailBack === 'system');
+    find('.fp-foot-nav').hidden = !['settings', 'messages'].includes(screen);
+    for (const tab of root.querySelectorAll('.fp-foot-nav button')) {
+      const active = tab.dataset.action === (onMessages ? 'messages' : 'settings');
+      tab.classList.toggle('fp-active', active);
+      if (active) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    }
+    const unread = responses().some((ticket) => ticket.reply.unread);
+    find('.fp-nav-dot').hidden = !unread;
+    find('[data-new-reply]').hidden = !unread;
+    for (const step of root.querySelectorAll('.fp-step')) {
+      if (step.dataset.action === (onMessages ? 'messages' : 'settings')) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+    }
+  }
+
+  function renderQueue() {
+    const category = queueCategory.value;
+    const query = queueSearch.value.trim().toLowerCase();
+    const matching = tickets.filter((ticket) => (!category || ticket.category === category)
+      && [ticket.id, ticket.uid, ticket.user].some((field) => field.toLowerCase().includes(query)));
+    const pending = matching.filter((ticket) => !ticket.reply).length;
+    const counts = { '全部': matching.length, '待回复': pending, '已回复': matching.length - pending };
+    find('.fp-filter').innerHTML = Object.entries(counts).map(([name, count]) =>
+      button('', 'filter', name + ' ' + count, 'data-filter="' + name + '" aria-pressed="' + (filter === name) + '"')
+    ).join('');
+    const visible = matching.filter((ticket) => filter === '全部' || (filter === '已回复') === Boolean(ticket.reply));
+    if (!visible.some((ticket) => ticket.id === selectedId)) selectedId = visible[0]?.id || '';
+    find('.fp-cases').innerHTML = visible.length ? visible.map((ticket) =>
+      button('fp-queue-entry', 'select-ticket', '<span class="fp-line"><strong>' + ticket.category + '</strong>' + badge(ticket) +
+        '</span><span class="fp-snippet">' + escapeText(ticket.text) + '</span><span class="fp-meta">' +
+        ticket.id + ' · ' + escapeText(ticket.user) + '</span>',
+      'data-id="' + ticket.id + '" aria-current="' + (selectedId === ticket.id) + '"')
+    ).join('') : '<p class="fp-empty">没有符合条件的反馈</p>';
+  }
+
+  function renderCase() {
+    const ticket = getTicket(selectedId);
+    const panel = find('.fp-case');
+    if (!ticket) {
+      panel.innerHTML = '<p class="fp-empty">暂无反馈可查看</p>';
+      return;
+    }
+    panel.innerHTML = '<div class="fp-line"><h3>' + ticket.category + '</h3>' + badge(ticket) + '</div>' +
+      '<dl><div><dt>反馈编号</dt><dd>' + ticket.id + '</dd></div><div><dt>提交人</dt><dd>' +
+      escapeText(ticket.user) + ' · ' + ticket.uid + '</dd></div><div><dt>提交时间</dt><dd>' + ticket.created + '</dd></div></dl>' +
+      '<section class="fp-case-body"><strong>反馈内容</strong><div class="fp-copy">' + escapeText(ticket.text) +
+      '</div>' + thumbs(ticket) + '</section>' +
+      (ticket.reply
+        ? '<section class="fp-case-body"><div class="fp-line"><strong>已发送的回复</strong><span class="fp-meta">' +
+          ticket.reply.time + '</span></div><div class="fp-copy">' + escapeText(ticket.reply.text) + '</div></section>'
+        : '<form class="fp-reply" data-form="reply" novalidate><label for="fp-reply">回复用户</label>' +
+          '<textarea id="fp-reply" name="reply" maxlength="500" required placeholder="填写处理结果或建议用户下一步怎么做">' +
+          escapeText(replyDrafts.get(ticket.id) || '') + '</textarea><div class="fp-error" role="alert" data-error hidden></div>' +
+          '<p class="fp-meta">发送后，用户会收到一条系统消息。</p>' + button('fp-primary', 'send-reply', '发送回复') + '</form>');
+  }
+
+  function renderAdmin() {
+    renderQueue();
+    renderCase();
+  }
+
+  function render() {
+    find('.fp-stage').hidden = role !== 'user';
+    find('.fp-admin').hidden = role !== 'admin';
+    for (const tab of root.querySelectorAll('.fp-switch button')) {
+      tab.setAttribute('aria-pressed', String(tab.dataset.action === role));
+    }
+    if (role === 'user') renderUser();
+    else renderAdmin();
+  }
+
+  function showError(form, message, field) {
+    const error = form.querySelector('[data-error]');
+    error.textContent = message;
+    error.hidden = false;
+    if (field) {
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+    }
+  }
+
+  root.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-action]');
+    if (!action) return;
+    const { action: name, id, index } = action.dataset;
+    if (name === 'reset') {
+      resetDemo();
+    } else if (name === 'admin') {
+      role = 'admin';
+      clearQueueFilters();
+      if (confirmed && getTicket(confirmed)) selectedId = confirmed;
+      render();
+    } else if (name === 'user') {
+      showUserScreen(screen);
+    } else if (name === 'filter') {
+      filter = action.dataset.filter;
+      renderAdmin();
+      find('[data-filter="' + filter + '"]').focus();
+    } else if (name === 'select-ticket') {
+      selectedId = id;
+      for (const entry of root.querySelectorAll('.fp-queue-entry')) entry.setAttribute('aria-current', String(entry.dataset.id === id));
+      renderCase();
+    } else if (name === 'record' || name === 'notice') {
+      detailId = id;
+      detailBack = name === 'notice' ? 'system' : screen === 'confirmation' ? 'confirmation' : 'records';
+      const ticket = getTicket(id);
+      if (ticket.reply) ticket.reply.unread = false;
+      showUserScreen('detail');
+    } else if (name === 'remove-image') {
+      URL.revokeObjectURL(draft.images[Number(index)].url);
+      draft.images.splice(Number(index), 1);
+      render();
+    } else if (name === 'image') {
+      const entry = (id ? getTicket(id) : draft).images[Number(index)];
+      dialog.querySelector('img').src = entry.url;
+      dialog.showModal();
+    } else if (name === 'close-image') {
+      dialog.close();
+    } else if (name === 'submit-feedback' || name === 'send-reply') {
+      saveForm(action.form);
+    } else if (Object.hasOwn(screens, name)) {
+      showUserScreen(name);
+    }
+  });
+
+  root.addEventListener('input', (event) => {
+    const field = event.target;
+    if (field.hasAttribute('aria-invalid')) {
+      field.removeAttribute('aria-invalid');
+      field.form.querySelector('[data-error]').hidden = true;
+    }
+    if (field.name === 'text') {
+      draft.text = field.value;
+      find('[data-count]').textContent = draft.text.length + '/500';
+    } else if (field.name === 'reply') {
+      replyDrafts.set(selectedId, field.value);
+    } else if (field === queueSearch) {
+      const previous = selectedId;
+      renderQueue();
+      if (previous !== selectedId) renderCase();
+    }
+  });
+
+  root.addEventListener('change', (event) => {
+    const field = event.target;
+    if (field === queueCategory) {
+      renderAdmin();
+    } else if (field.name === 'category') {
+      draft.category = field.value;
+    } else if (field.name === 'images') {
+      addImages(Array.from(field.files));
+    }
+  });
+
+  app.addEventListener('paste', (event) => {
+    if (screen !== 'form') return;
+    const images = Array.from(event.clipboardData?.files || []).filter((file) => file.type.startsWith('image/'));
+    if (!images.length) return;
+    event.preventDefault();
+    addImages(images);
+  });
+
+  function addImages(files) {
+    const valid = files.filter((file) => file.type.startsWith('image/'));
+    const capacity = 3 - draft.images.length;
+    for (const file of valid.slice(0, capacity)) draft.images.push({ url: URL.createObjectURL(file) });
+    render();
+    if (valid.length !== files.length || valid.length > capacity) {
+      showError(find('.fp-form'), valid.length !== files.length ? '请选择图片文件。' : '最多可添加 3 张截图。');
+    }
+  }
+
+  function saveForm(form) {
+    if (form.dataset.form === 'feedback') {
+      const data = new FormData(form);
+      const category = data.get('category');
+      const description = data.get('text').trim();
+      if (!categories.includes(category)) return showError(form, '请选择反馈类型。', form.elements.category);
+      if (!description) return showError(form, '请填写问题描述。', form.elements.text);
+      const id = 'FB-' + ++counter;
+      tickets.unshift({ ...account, id, category, text: description, created: stamp(), images: draft.images });
+      draft.category = '';
+      draft.text = '';
+      draft.images = [];
+      confirmed = selectedId = id;
+      showUserScreen('confirmation');
+    } else if (form.dataset.form === 'reply') {
+      const ticket = getTicket(selectedId);
+      if (!ticket || ticket.reply) return;
+      const reply = new FormData(form).get('reply').trim();
+      if (!reply) return showError(form, '请填写回复内容。', form.elements.reply);
+      ticket.reply = { text: reply, time: stamp(), unread: true, order: ++replyOrder };
+      replyDrafts.delete(ticket.id);
+      filter = '全部';
+      render();
+    }
+  }
+
+  render();
+})();
+</script>
+
+</body>
+</html>

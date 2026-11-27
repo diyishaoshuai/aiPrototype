@@ -37,7 +37,8 @@ export default defineConfig(({ mode }) => {
           'xingqu-web': resolve(__dirname, 'src/prototypes/xingqu_web/index.html'),
           'xingqu-h5': resolve(__dirname, 'src/prototypes/xingqu_h5/index.html'),
           'xingqu-client': resolve(__dirname, 'src/prototypes/xingqu-client/index.html'),
-          'whale-recharge': resolve(__dirname, 'src/prototypes/whale-recharge/index.html')
+          'whale-recharge': resolve(__dirname, 'src/prototypes/whale-recharge/index.html'),
+          'feedback-prototype': resolve(__dirname, 'src/prototypes/feedback-prototype/index.html')
         },
         output: {
           chunkFileNames: 'js/[name]-[hash].js',

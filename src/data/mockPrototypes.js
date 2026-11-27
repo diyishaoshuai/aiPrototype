@@ -93,5 +93,18 @@ export const mockPrototypes = [
     pageStructure: [],
     createdAt: '2024-01-01',
     updatedAt: '2024-01-01'
+  },
+  {
+    _id: 'feedback-prototype',
+    title: '投诉与建议',
+    description: '演示用户提交反馈、后台筛选与回复、系统消息查看',
+    category: '移动端',
+    tags: ['反馈', '运营后台'],
+    filePath: '/src/prototypes/feedback-prototype/index.html',
+    previewCanvas: 'dotted',
+    status: 'PUBLISHED',
+    pageStructure: [],
+    createdAt: '2026-11-27',
+    updatedAt: '2026-11-27'
   }
 ]
