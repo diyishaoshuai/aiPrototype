@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="云麓／破浪 Live 直播间连麦与 PK 多端交互原型">
+  <title>直播间连麦与 PK</title>
+</head>
+<body>
+  <main id="live-pk-prototype">
+    <header class="demo-heading">
+      <div><p class="demo-eyebrow">云麓 / 破浪 Live · 共用原型</p><h1>直播间连麦与 PK</h1></div>
+      <span class="demo-scope">抖音 Android 41.3.0 对标</span>
+    </header>
+    <section class="demo-controls" aria-label="演示控制">
+      <div class="pk-deck">
+        <div class="scenario-list" aria-label="预设起点">
+          <button type="button" data-scenario="single" aria-pressed="true">单播起点</button>
+          <button type="button" data-scenario="duo" aria-pressed="false">双人 PK</button>
+          <button type="button" data-scenario="trio" aria-pressed="false">三人连线</button>
+          <button type="button" data-scenario="guest" aria-pressed="false">观众上麦</button>
+        </div>
+        <div class="deck-actions">
+          <span id="pk-deck-label"></span>
+          <button type="button" class="btn" data-deck="add">添加主播</button>
+          <button type="button" class="btn" data-deck="remove">移除末位</button>
+          <button type="button" class="btn" data-deck="advance" disabled>快进</button>
+          <button type="button" class="btn" data-deck="reset">重置</button>
+        </div>
+      </div>
+      <p class="scene-hint" id="pk-scene-hint" aria-live="polite">从任一主播手机点「PK」，切换「主播连线」或「发起PK」，在对方手机应答。</p>
+    </section>
+    <nav id="pk-device-picker" aria-label="手机视角"></nav>
+    <div class="pk-preview"><div id="pk-phones" aria-label="同步直播画面"></div></div>
+    <footer class="demo-note">画面和账号为演示素材。四至九人布局为参考方案；随机匹配及未经实测的「邀请队友一起退出」仅展示入口。原型不连接直播、礼物和计分服务。</footer>
+    <div class="sr-only" role="status" id="pk-announcement"></div>
+  </main>
+  <script type="module" src="./room.js"></script>
+</body>
+</html>
