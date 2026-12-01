@@ -109,8 +109,8 @@ export const mockPrototypes = [
   },
   {
     _id: 'live-pk-link',
-    title: '直播间连麦与 PK',
-    description: '云麓／破浪 Live 共用交互原型。按抖音安卓实测还原连麦、PK、赛后和观众麦位，支持多端同步操作。',
+    title: '直播间重构',
+    description: '两位主播和一位观众联动演示连麦、双人及多人 PK、随机匹配与赛后操作。',
     category: '移动端',
     tags: ['直播间', '连麦', 'PK'],
     filePath: '/src/prototypes/live-pk-link/index.html',
