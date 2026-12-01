@@ -3,8 +3,5 @@
   "outputDirectory": "dist",
   "devCommand": "npm run dev",
   "installCommand": "npm install",
-  "framework": "vite",
-  "rewrites": [
-    { "source": "/preview/live-pk-link", "destination": "/index.html" }
-  ]
+  "framework": "vite"
 }
