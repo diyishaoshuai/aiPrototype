@@ -39,3 +39,22 @@ jobs:
           SOURCE: "dist/"
           TARGET: ${{ secrets.REMOTE_TARGET }}
           EXCLUDE: "/node_modules/, /.git/"
+          SCRIPT_AFTER_REQUIRED: true
+          SCRIPT_AFTER: |
+            set -eu
+            target='${{ secrets.REMOTE_TARGET }}'
+            case "$target" in /*) ;; *) exit 1 ;; esac
+            base="$(realpath -e -- "$target")"
+            [ "$base" != / ]
+            grep -q 'First General Prototype Hub' "$base/index.html"
+            stash="$(mktemp -d /tmp/live-pk-unpublish.XXXXXXXX)"
+            case "$stash/" in "$base/"*) exit 1 ;; esac
+            for rel in src/prototypes/live-pk-link/index.html js/live-pk-link-B7K-aS89.js css/live-pk-link-BRYqZSbH.css; do
+              item="$base/$rel"
+              [ -e "$item" ] || continue
+              [ -f "$item" ] && [ "$(realpath -e -- "$item")" = "$item" ] || exit 1
+              if [ "$rel" = src/prototypes/live-pk-link/index.html ]; then
+                grep -qF '/js/live-pk-link-B7K-aS89.js' "$item" || exit 1
+              fi
+              mv -- "$item" "$stash/${rel##*/}"
+            done
