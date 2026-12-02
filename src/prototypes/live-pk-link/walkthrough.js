@@ -17,9 +17,10 @@ const step = (title, note, focus, actions) => ({ title, note, focus, actions })
 export const walkthroughs = [
   {
     id: 'anchor', name: '主播连线 → PK', steps: [
-      step('邀请送达', '主播 B 收到连线邀请，观众端仍然是单播。', [B, W], [[A, 'open-pk'], [A, 'pk-tab', 'anchor'], send(A, 'anchor')]),
-      step('普通连线', '主播 B 接受后三端同步分屏，但还没有 PK 比分。', everyone, [accept]),
-      step('进入双人 PK', '主播点「立即开始」，两位主播和观众同时看到比分与倒计时。', everyone, [[A, 'start-pk']])
+      step('邀请送达', '主播 A 显示「等待对方响应…」，主播 B 收到邀请；观众仍看单播。', [A, B], [[A, 'open-pk'], [A, 'pk-tab', 'anchor'], send(A, 'anchor')]),
+      step('普通连线', '主播 B 接受后，主播 A 收到接受提示，三端同步分屏，尚未开打。', everyone, [accept]),
+      step('发起双人 PK，等待确认', '主播 A 点「邀请PK」，主播 B 收到确认弹窗。等待时还是普通连线。', [A, B], [[A, 'start-pk']]),
+      step('主播 B 接受才开打', '发起方不能撤回。对方接受才开打；拒绝或 10 秒未响应，都按拒绝处理，继续连线。', everyone, [[B, 'kickoff-accept']])
     ]
   },
   {
@@ -46,7 +47,7 @@ export const walkthroughs = [
       step('从哪里打开组队 PK', '已在三人普通连线中。主播点底栏「PK」，在「组队PK」一行找到「立即开始」。', [A], [[A, 'open-pk']]),
       step('进入分队页，还没开打', '默认按加入连线的席位顺序交替分队，三人时 2 比 1。两位主播看到同一份名单；观众仍看普通连线。', [A, B], [[A, 'prepare-multi', 'team']]),
       step('换队只动本人', '单人队的主播不能换走；两人队的主播可以换到另一队，名单在两台主播端同步。', [A, B], [[B, 'switch-team'], [A, 'switch-team']]),
-      step('任一参赛主播可以开打', '演示由主播 B 点「开始PK」：三端同步队色、两队比分和倒计时，不需要再发邀请。', everyone, [[B, 'start-multi']])
+      step('任一参赛主播可以发起开局', '主播 B 点「开始PK」，在本端确认后，三端同步队色、两队比分和倒计时。', everyone, [[B, 'start-multi'], [B, 'start-multi-confirm']])
     ]
   },
   {
@@ -55,7 +56,10 @@ export const walkthroughs = [
       step('三人默认就是一大两小', '每个房间默认把本房主播放在左侧大窗，另外两位在右侧。三人不用再点「对本房放大」。', everyone, []),
       step('全员统一看橙子的主画面', '发起者点橙子的小窗，选择「对全员放大」。三端都把橙子放进大窗，三个窗口的位置和大小不变。', everyone, [[A, 'peer-card', EXTRAS[0]], [A, 'toggle-focus', EXTRAS[0]]]),
       step('直接切换主画面', '点另一位主播的小窗，换成这位主播占大窗。仍是一大两小，不重新排版。', everyone, [[A, 'peer-card', B], [A, 'toggle-focus', B]]),
-      step('各房恢复自己的主画面', '点当前大窗，选择「取消全员放大」。各房恢复本房主播在左侧，连线和计时继续。', everyone, [[A, 'peer-card', B], [A, 'toggle-focus', B]])
+      step('各房恢复自己的主画面', '点当前大窗，选择「取消全员放大」。各房恢复本房主播在左侧，连线和计时继续。', everyone, [[A, 'peer-card', B], [A, 'toggle-focus', B]]),
+      step('观众去橙子的直播间', '观众点橙子的画面打开资料卡，再点「去TA的直播间」。房间换了，还是同一场连线；橙子变成本房主播。', [W],
+        [[W, 'peer-card', EXTRAS[0]], [W, 'visit', EXTRAS[0]]]),
+      step('观众返回上个直播间', '点右上角「返回上个直播间」回到原房，三位主播仍在同一条连线。', [W], [[W, 'return-room']])
     ],
     steps: [
       step('选择人数看默认分屏', '点上方 3 至 9 人，三台手机同步预览；其余主播使用模拟席位。', everyone, []),
@@ -107,6 +111,33 @@ export const walkthroughs = [
     ]
   }
 ]
+
+const yunluGuest = {
+  id: 'yunlu-guest', name: '单播观众语音连麦',
+  steps: [
+    step('只提供浮动小窗', '单播主播可开启观众连线；不提供固定小窗。', [A], [[A, 'open-link']]),
+    step('只保留申请审批设置', '开启后，到「连线设置 → 连线申请权限」查看「需要申请／不需要申请」。', [A], [[A, 'enable'], [A, 'guest-settings'], [A, 'permissions']]),
+    step('观众申请并上麦', '主播同意后，观众以语音上麦，不提供视频切换。', [A, W], [close(A), [W, 'apply'], [A, 'open-link'], [A, 'accept-viewer']]),
+    step('主播互连后结束观众连麦', '进入主播连线后，观众回到看播，双方都不再提供观众连麦入口。', everyone,
+      [[A, 'open-pk'], [A, 'pk-tab', 'anchor'], send(A, 'anchor'), accept, close(A), close(B), close(W)])
+  ]
+}
+const yunluMulti = {
+  id: 'yunlu-multi', name: '各自为战 PK', seed: [...anchor, ...add(EXTRAS[0]), close(A), close(B)],
+  steps: [
+    step('一次邀请当前连线里的所有主播', '没有参赛者选择页。邀请同时发给所有同场主播，观众不参加。', [A, B], [[A, 'open-pk'], [A, 'prepare-multi', 'multi']]),
+    step('有一人同意，还不开打', '主播 B 接受，仍需等橙子确认；任一人拒绝或 10 秒未响应都不开局。', [A, B], [[B, 'kickoff-accept']]),
+    step('最后一人同意，全员同步开打', '模拟橙子接受，三位主播全部同意，进入同一场 PK。', everyone, [[A, 'kickoff-demo-reply', EXTRAS[0] + ':yes']]),
+    step('任意主播退出，本局立即结束', '主播 B 退出后，剩余主播继续连线，同时可查看上场结果。', everyone, [[B, 'open-pk'], [B, 'open-exit'], [B, 'unlink']])
+  ]
+}
+
+export function editionWalkthroughs(id) {
+  if (id === 'ranlive') return walkthroughs.filter(s => ['anchor', 'random', 'review'].includes(s.id))
+  if (id === 'yunlu') return walkthroughs.flatMap(s => s.id === 'guest' ? [yunluGuest] :
+    s.id === 'group' ? [yunluMulti] : ['fixed', 'history'].includes(s.id) ? [] : [s])
+  return walkthroughs
+}
 
 export function applyWalkthroughAction(game, elapse, action) {
   const [who, op, value] = action

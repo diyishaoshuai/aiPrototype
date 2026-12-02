@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createWorkbenchDemo } from './workbench-scenes.js'
+
+const run = (demo, ...actions) => { for (const id of actions) demo.dispatch(id); return demo.getSnapshot() }
+
+test('the next connected host takes over spotlight without affecting another workbench session', () => {
+  const current = createWorkbenchDemo('focus', 'yunlu')
+  const other = createWorkbenchDemo('focus', 'yunlu')
+  assert.equal(current.getSnapshot().tiles.find(x => x.owner).label, '主播 A')
+  let state = run(current, 'exit-a')
+  assert.equal(state.tiles.find(x => x.owner).label, '主播 B')
+  assert.equal(state.layout, 'three')
+  state = run(current, 'focus-c')
+  assert.equal(state.tiles.find(x => x.large).label, '主播 C')
+  assert.equal(state.tiles.find(x => x.owner).label, '主播 B')
+  assert.equal(other.getSnapshot().tiles.length, 4)
+  current.reset()
+  assert.equal(current.getSnapshot().tiles.length, 4)
+  assert.equal(createWorkbenchDemo('focus', 'ranlive').getSnapshot().available, false)
+})
+
+test('linked PK waits for the opponent and rejects on timeout', () => {
+  const demo = createWorkbenchDemo('kickoff', 'standard')
+  let state = run(demo, 'request')
+  assert.equal(state.phase, '普通连线')
+  assert.match(state.status, /10 秒/)
+  state = run(demo, 'timeout')
+  assert.equal(state.phase, '普通连线')
+  assert.match(state.status, /按拒绝处理/)
+  assert.equal(run(demo, 'request', 'accept').phase, 'PK 中')
+})
+
+test('guest preview follows per-edition eligibility and preserves an active PK', () => {
+  const std = createWorkbenchDemo('audience', 'standard')
+  const state = run(std, 'apply', 'approve', 'other-guest', 'other-guest')
+  assert.equal(state.phase, 'PK 中')
+  assert.match(state.status, /麦位已满/)
+  assert.deepEqual(state.tiles.map(tile => tile.guests.length), [2, 0])
+  const yunlu = createWorkbenchDemo('audience', 'yunlu')
+  assert.equal(run(yunlu, 'invite', 'accept').tiles[0].guests.length, 1)
+  assert.match(run(yunlu, 'link-host').status, /仍留在直播间/)
+  assert.deepEqual(yunlu.getSnapshot().tiles.map(tile => tile.guests.length), [0, 0])
+  assert.equal(createWorkbenchDemo('audience', 'ranlive').getSnapshot().available, false)
+})
+
+test('last result appears after review and remains until the next PK starts', () => {
+  const demo = createWorkbenchDemo('review', 'ranlive')
+  let state = run(demo, 'settle')
+  assert.equal(state.phase, '赛后 60 秒')
+  assert.equal(state.actions.some(x => x.id === 'last'), false)
+  state = run(demo, 'review-end', 'last')
+  assert.equal(state.phase, '普通连线')
+  assert.equal(state.result, '平局')
+  assert.match(run(demo, 'next-request').status, /仍可看/)
+  state = run(demo, 'next-accept')
+  assert.equal(state.phase, 'PK 中')
+  assert.match(state.status, /入口已隐藏/)
+})
+
+test('anchor invite and random match retain separate consent rules', () => {
+  const link = createWorkbenchDemo('invite', 'standard')
+  assert.equal(run(link, 'send', 'accept').phase, '普通连线')
+  const random = createWorkbenchDemo('random', 'standard')
+  assert.match(run(random, 'match', 'accept-0').status, /1 \/ 2/)
+  assert.equal(run(random, 'accept-1').phase, 'PK 中')
+})

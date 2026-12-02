@@ -114,6 +114,7 @@ export const mockPrototypes = [
     category: '移动端',
     tags: ['直播间', '连麦', 'PK'],
     filePath: '/src/prototypes/live-pk-link/index.html',
+    requirementsDocument: { key: 'live-pk-link' },
     previewCanvas: 'dotted',
     status: 'PUBLISHED',
     pageStructure: [],

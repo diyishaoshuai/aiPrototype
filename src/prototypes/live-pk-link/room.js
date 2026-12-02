@@ -1,24 +1,34 @@
 import './room.css'
 import { createSession, DEVICES, HOSTS, VIEWER, EXTRAS, people, demoGuestIds, PK_GUEST_LIMIT } from './session.js'
-import { applyWalkthroughAction, createWalkthroughClock, walkthroughSteps, walkthroughs } from './walkthrough.js'
+import { applyWalkthroughAction, createWalkthroughClock, walkthroughSteps, editionWalkthroughs } from './walkthrough.js'
+import { editions, getEdition } from './editions.js'
 import { createWalkthroughPointer, walkthroughCue } from './walkthrough-pointer.js'
 import { demoHistory, historySummary, layoutCounts, maxSoloGuests, seatRows } from './presentation.js'
+import { createDeveloperPanel } from './developer-panel.js'
+import { previewMessages } from '../../utils/prototypePreviewMessages.js'
 
 const root = document.getElementById('live-pk-prototype')
 const grid = root.querySelector('#pk-phones')
 const picker = root.querySelector('#pk-device-picker')
 const demo = root.querySelector('#pk-simulated-controls')
 const clockSource = createWalkthroughClock()
-const game = createSession(clockSource.now)
+let edition = getEdition(new URLSearchParams(location.search).get('edition'))
+let game = createSession(clockSource.now, edition.id)
 const tiles = new Map()
 let selected = 0
 const walkthrough = { mode: 'guide', scene: null, index: -1, run: 0, busy: false, layoutCount: 3 }
 const scenarios = root.querySelector('#pk-scenarios')
+const editionPicker = root.querySelector('#pk-editions')
 const guide = root.querySelector('#pk-walkthrough-guide')
 const layoutPicker = root.querySelector('#pk-layout-pick')
 const countLabel = root.querySelector('#pk-step-count')
 const titleLabel = root.querySelector('#pk-step-title')
 const noteLabel = root.querySelector('#pk-step-note')
+const embedded = window.parent !== window
+const postWorkspace = (type, chapter) => {
+  if (embedded) window.parent.postMessage({ type, chapter, edition: edition.id }, window.location.origin)
+}
+const developerPanel = createDeveloperPanel(root, embedded ? chapter => postWorkspace(previewMessages.openDocument, chapter) : null)
 const cueButton = root.querySelector('[data-walkthrough-cue]')
 const pointer = createWalkthroughPointer(root.querySelector('.walkthrough-pointer'))
 const role = i => i === VIEWER ? '观众端' : '主播 ' + (i === 0 ? 'A' : 'B')
@@ -41,15 +51,21 @@ const modeTitle = mode => ({ pair: '常规PK', multi: '多人PK', team: '组队P
 const phaseFor = host => game.inLink(host) ? game.phase() : 'single'
 const needed = (holder, i) => holder?.targets.includes(i) && !holder.accepted.includes(i)
 
-scenarios.innerHTML = walkthroughs.map(s => `<button type="button" data-scenario="${s.id}" aria-pressed="false">${s.name}</button>`).join('')
+editionPicker.innerHTML = '<strong>原型版本</strong>' + Object.values(editions).map(e => `<button type="button" data-edition="${e.id}" aria-pressed="false">${e.label}</button>`).join('')
+function paintScenarios() {
+  scenarios.innerHTML = editionWalkthroughs(edition.id).map(s => `<button type="button" data-scenario="${s.id}" aria-pressed="false">${s.name}</button>`).join('')
+}
+paintScenarios()
 layoutPicker.innerHTML = '<strong>预览主播人数</strong>' + layoutCounts.map(n => `<button type="button" data-layout-count="${n}" aria-pressed="false">${n}人</button>`).join('')
 
 function renderWalkthrough() {
   const { scene, index, mode, busy } = walkthrough
   root.dataset.mode = mode
+  root.dataset.edition = edition.id
+  for (const b of editionPicker.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.edition === edition.id))
   guide.hidden = mode !== 'guide'
-  layoutPicker.hidden = scene?.id !== 'layouts'
-  root.classList.toggle('layout-guide', scene?.id === 'layouts' && mode === 'guide')
+  // Keep the toolbar's space so changing the scene cannot move or resize the phones.
+  layoutPicker.inert = scene?.id !== 'layouts'
   grid.inert = busy
   for (const el of root.querySelectorAll('[data-free-only]')) el.hidden = mode !== 'free'
   for (const button of root.querySelectorAll('[data-mode-pick]')) button.setAttribute('aria-pressed', String(button.dataset.modePick === mode))
@@ -146,9 +162,23 @@ function changeMode(mode) {
   }
 }
 
+function changeEdition(id) {
+  if (!Object.hasOwn(editions, id) || id === edition.id) return
+  ++walkthrough.run
+  pointer.hide(true); cueButton.hidden = true
+  edition = getEdition(id)
+  postWorkspace(previewMessages.context)
+  clockSource.reset()
+  if (walkthrough.mode === 'free') clockSource.resume()
+  game = createSession(clockSource.now, id)
+  Object.assign(walkthrough, { scene: null, index: -1, busy: false, layoutCount: 3 })
+  selected = 0
+  paintScenarios(); render()
+}
+
 function caption(i) {
   const s = game.state
-  if (i === VIEWER) return s.guest ? '已上麦' : s.request !== null ? '等待上麦' : game.live(s.room) ? name(s.room) + '的直播间' : '未进房'
+  if (i === VIEWER) return s.guest ? '已上麦' : s.request !== null ? '等待上麦' : game.watchable(s.room) ? name(s.room) + '的直播间' : '未进房'
   if (!game.live(i)) return '未开播'
   if (s.invite?.from === i) return '等待应答'
   if (s.invite?.to === i || needed(s.replay, i) || needed(s.reshape, i)) return '待应答'
@@ -173,7 +203,7 @@ function videoTile(i, r, who, flat = false) {
   if (!isGuest && other && s.link) interactive =
     btn('', 'peer-card', who, 'hit', `aria-label="${!isViewer && phase === 'link' ? '操作' : '查看'}${name(who)}${!isViewer && phase === 'link' ? '' : '的资料卡'}"`) +
     (!isViewer && (phase !== 'link' || muted) ? btn(sound(muted), 'peer-sound', who, 'speaker', `aria-label="${muted ? '恢复' : '关闭'}${name(who)}的声音" aria-pressed="${!!muted}"`) : '')
-  if (!flat && !isGuest && !other && !isViewer && phase === 'link' &&
+  if (edition.spotlight && !flat && !isGuest && !other && !isViewer && phase === 'link' &&
       (game.roster().length !== 3 || game.isCaller(i))) interactive = btn('', 'self-tools', '', 'hit', 'aria-label="操作本房画面"')
   return `<div class="feed camera-${who}${voice ? ' voice' : ''}${competing && round.mode === 'team' ? ' team-' + round.teams[who] : ''}" style="--feed-tone:${people[who].tone}" data-feed="${who}" aria-label="${name(who)}${voice ? '，语音' : ''}">
     ${voice ? avatar(who) : ''}${away ? '<span class="away-cover">主播暂时离开</span>' : ''}${interactive}
@@ -230,20 +260,21 @@ function pkSide(i, r, host, phase) {
 function room(i) {
   const s = game.state, r = game.watch(i), isViewer = i === VIEWER
   const v = game.view(i)
-  if (!game.live(r)) return `<div class="offline"><strong>${isViewer && !s.viewerEnded ? '直播间列表' : '直播已结束'}</strong>${isViewer ?
+  if (!game.watchable(r)) return `<div class="offline"><strong>${isViewer && !s.viewerEnded ? '直播间列表' : '直播已结束'}</strong>${isViewer ?
     btn('进入直播间', 'rooms', '', 'pink') : btn('开始视频直播', 'start', '', 'pink')}</div>`
   const phase = phaseFor(r), linked = phase !== 'single', focus = game.focus(r)
   const guestPlacement = game.guestPlacement(r)
   const guestOptions = s.options[r]
-  const guestAction = s.guest ? btn('连线中', 'guest-tools', '', 'tool') :
+  const guestAction = s.guest?.room === r ? btn('连线中', 'guest-tools', '', 'tool') : !game.canApply(r) ? '' :
     s.request === r ? btn('等待连线', 'queue', '', 'tool') :
-    game.normalPK() && linked || !linked && guestOptions.layout
+    game.normalPK() && linked || !linked && guestOptions?.layout
       ? btn('连线', 'apply', '', 'tool') : ''
   const more = game.canApply(r)
   const toolbar = isViewer
     ? guestAction + (more && !s.guest && s.request !== r ? btn(glyph('···') + '更多', 'viewer-more', '', 'tool') : '')
     : btn(glyph('PK', 'pk-glyph') + 'PK', 'open-pk', '', 'tool') +
-      btn(glyph('↔') + '连线' + (s.request === i ? '<span class="badge">1</span>' : ''), 'open-link', '', 'tool')
+      (game.canApply(i)
+        ? btn(glyph('↔') + '连线' + (s.request === i ? '<span class="badge">1</span>' : ''), 'open-link', '', 'tool') : '')
   const roster = game.roster(), duoOther = roster.find(h => h !== r)
   const lineup = linked && roster.length === 2 ? videoTile(i, r, r) + videoTile(i, r, duoOther) : ''
   const mode = s.pk?.mode ?? s.result?.mode
@@ -251,7 +282,7 @@ function room(i) {
   const timing = phase === 'pk' ? (mode === 'pair' ? 'PK' : modeTitle(mode)) + ' ' + clock(s.pk.end, 'down') :
     phase === 'review' ? 'PK结束 (' + clock(s.review.end, 'seconds') + ')' : '连线中 ' + clock(s.link?.since, 'up')
   const guest = guestPlacement ? `<div class="guest-slot">${videoTile(i, r, VIEWER)}</div>` : ''
-  const fixedSeats = !linked && guestOptions.layout === 'fixed'
+  const fixedSeats = !linked && guestOptions?.layout === 'fixed'
     ? Array.from({ length: maxSoloGuests }, (_, k) => k === 0 && guest ? guest :
       '<div class="empty-mic" aria-label="空观众麦位"><span aria-hidden="true">＋</span>' + (k === 0 ? '<small>待上麦</small>' : '') + '</div>').join('')
     : ''
@@ -270,7 +301,7 @@ function room(i) {
         <div class="duo-frame">${pkSides ? pkSide(i, r, r, phase) + pkSide(i, r, duoOther, phase) : lineup + guest}${last}</div></section>`
       : `<section class="focus-view" aria-label="连线放大画面">${videoTile(i, r, focus)}<div class="focus-rail">${lineup}</div><span class="focus-clock">${timing}</span>${guest}${last}</section>`
   const head = isViewer
-    ? (s.previousRoom !== null && game.live(s.previousRoom) ? btn('返回上个直播间', 'return-room', '', 'head-action') : btn('换房', 'rooms', '', 'head-action')) +
+    ? (s.previousRoom !== null && game.watchable(s.previousRoom) ? btn('返回上个直播间', 'return-room', '', 'head-action') : btn('换房', 'rooms', '', 'head-action')) +
       btn('×', 'leave', '', 'head-action close-x', 'aria-label="退出直播间"')
     : btn('⏻', 'open-stop', '', 'head-action close-x', 'aria-label="关闭直播间"')
   return `<div class="live-view"${v.panel ? ' inert' : ''}>${picture}
@@ -286,7 +317,7 @@ function invitationRow(i, kind) {
   const invite = s.invite
   const control = !game.live(to) ? '<span class="muted-text">未开播</span>' :
     game.inLink(to) ? '<span class="muted-text">连线中</span>' :
-    invite?.from === i ? btn('取消邀请', 'cancel-invite', '', 'outline') :
+    invite?.from === i ? (invite.kind === 'anchor' ? '<span class="muted-text" role="status">等待对方响应…</span>' : btn('取消邀请', 'cancel-invite', '', 'outline')) :
     btn(kind === 'anchor' ? '邀请连线' : '邀请PK', 'send', kind, 'pink')
   return row(to, `主播ID：${people[to].uid}`, control)
 }
@@ -295,23 +326,25 @@ function pkPanel(i, override = false) {
   const s = game.state, v = game.view(i), stage = phaseFor(i), members = game.roster()
   const rule = (title, detail, button) => `<div class="person-row pk-rule"><div><b>${title}</b><small>${detail}</small></div>${button}</div>`
   const settings = btn('⚙', 'pk-length', '', 'plain-icon', 'aria-label="常规PK时长"')
+  const history = edition.pkHistory ? btn('PK记录', 'pk-history', '', 'plain-icon') : ''
   if (game.inLink(i)) {
     const title = members.length > 2 ? members.length + '人' + (stage === 'pk' ? 'PK中' : stage === 'review' ? 'PK结束' : '连线中') :
       '与' + name(members.find(h => h !== i)) + (stage === 'pk' ? 'PK中' : stage === 'review' ? 'PK结束' : '连线中')
-    const modeChoice = stage === 'link' ? (members.length === 2 ? rule('常规PK', '2人 ｜ 时长' + s.duration[i] / 60_000 + '分钟', btn('立即开始', 'start-pk', '', 'pink')) :
-      rule('多人PK', '各自为战 ｜ 时长5分钟', btn('选择参赛者', 'prepare-multi', 'multi', 'pink')) +
-      rule('组队PK', '分成2队PK ｜ 时长5分钟', btn('立即开始', 'prepare-multi', 'team', 'pink', 'aria-label="组队PK：立即开始"'))) :
-      rule(modeTitle(s.pk?.mode ?? s.result?.mode), stage === 'pk' ? '进行中' : '赛后阶段', stage !== 'pk' || !s.pk.members.includes(i) ? '' :
+    const modeChoice = s.kickoff ? rule(modeTitle(s.kickoff.mode), '等待对方确认', btn('查看进度', 'kickoff-status')) :
+      stage === 'link' ? (members.length === 2 ? rule('常规PK', '2人 ｜ 时长' + s.duration[i] / 60_000 + '分钟', btn('邀请PK', 'start-pk', '', 'pink')) :
+      rule('多人PK', '各自为战 ｜ 时长5分钟', btn(edition.multiApproval ? '邀请全员PK' : '选择参赛者', 'prepare-multi', 'multi', 'pink')) +
+      (edition.team ? rule('组队PK', '分成2队PK ｜ 时长5分钟', btn('立即开始', 'prepare-multi', 'team', 'pink', 'aria-label="组队PK：立即开始"')) : '')) :
+      rule(modeTitle(s.pk?.mode ?? s.result?.mode), stage === 'pk' ? '进行中' : '赛后阶段', !edition.replay || stage !== 'pk' || !s.pk.members.includes(i) ? '' :
         s.replay ? (s.replay.from === i ? btn('取消邀请', 'replay-cancel', '', 'outline') : '<span class="muted-text">等待应答</span>') : btn('再来一局', 'replay-send', '', 'pink'))
-    const more = members.length < 9 && (stage === 'link' || game.normalPK())
+    const more = edition.multi && !s.kickoff && members.length < 9 && (stage === 'link' || game.normalPK())
       ? btn('＋ 寻找更多主播', 'find-more', '', 'pink wide find-host') : ''
-    return [title, more + modeChoice, btn('PK记录', 'pk-history', '', 'plain-icon') + settings + btn('⏻', 'open-exit', '', 'power', 'aria-label="退出连线"'), 'pk-linked']
+    return [title, more + modeChoice, history + settings + btn('⏻', 'open-exit', '', 'power', 'aria-label="退出连线"'), 'pk-linked']
   }
   const anchor = v.pkTab === 'anchor'
   const random = !anchor ? `<div class="random-card"><b>随机PK</b><small>为你寻找实力接近的对手</small>${btn('发起随机PK', 'random-join', '', 'pink wide')}</div>` : ''
   return [anchor ? '主播连线' : '发起PK',
     random + `<div class="subhead">互关主播在线 ${game.live(peer(i)) ? '1' : '0'} 人</div>${invitationRow(i, anchor ? 'anchor' : 'pk')}`,
-    btn('PK记录', 'pk-history', '', 'plain-icon') + settings + btn('⌕', 'search', '', 'search-tool', 'aria-label="搜索主播"'), override ? 'pk-linked' : 'pk-list',
+    history + settings + btn('⌕', 'search', '', 'search-tool', 'aria-label="搜索主播"'), override ? 'pk-linked' : 'pk-list',
     tab('主播连线', 'pk-tab', 'anchor', anchor) + tab('发起PK', 'pk-tab', 'pk', !anchor)]
 }
 
@@ -353,6 +386,21 @@ function sheet(i) {
         `<div class="invite-card">${avatar(x.from)}<b>${name(x.from)}</b><small>${x.kind === 'anchor' ? '连线后可开启PK' : (s.room === x.from ? '1' : '0') + '观众'}</small></div>` +
         actions(btn('拒绝(' + clock(x.expires, 'raw') + ')', 'reject', '', '', 'aria-label="拒绝"'), btn('接受', 'accept', '', 'pink')), '', 'incoming']
     }
+    case 'pk-kickoff-incoming': {
+      const x = s.kickoff
+      if (!needed(x, i)) break
+      return [name(x.from) + '邀请你进行' + modeTitle(x.mode),
+        '<p class="plain-status">' + (x.mode === 'multi' ? '同场主播全部同意后才开打。' : '接受后从当前连线进入PK。') + '10秒未响应视为拒绝，继续连线。</p>' +
+        actions(btn('拒绝(' + clock(x.expires, 'raw') + ')', 'kickoff-reject'), btn('接受', 'kickoff-accept', '', 'pink')), '', 'request-modal']
+    }
+    case 'pk-kickoff-wait': {
+      const x = s.kickoff
+      if (!x) break
+      const isSender = i === x.from
+      return ['等待PK确认', '<p class="plain-status">已同意 ' + (x.accepted.length + 1) + '/' + x.members.length + ' · ' + clock(x.expires, 'seconds') + '</p>' +
+        x.targets.map(h => row(h, x.accepted.includes(h) ? '已同意' : '待确认',
+          isSender && EXTRAS.includes(h) && !x.accepted.includes(h) ? actions(btn('模拟接受', 'kickoff-demo-reply', h + ':yes', 'pink'), btn('模拟拒绝', 'kickoff-demo-reply', h + ':no')) : '')).join(''), '', 'requests']
+    }
     case 'replay': return ['邀请你来一局PK', pairActions('replay-cancel', '接受', 'replay-accept'), '', 'replay']
     case 'random-wait': return ['正在匹配', '<p class="plain-status">正在为你寻找对手 · ' + clock(s.queueAt[i], 'seconds') + '</p>' + btn('取消匹配', 'random-cancel', '', 'wide'), '', 'request-modal']
     case 'random-confirm': {
@@ -376,9 +424,14 @@ function sheet(i) {
       }).join(''), btn('‹', 'back-pk', '', '', 'aria-label="返回PK面板"'), 'history']
     }
     case 'more-hosts':
-      return ['寻找更多主播', EXTRAS.filter(h => !game.inLink(h)).map(h => row(h, '模拟主播',
-        s.addInvite?.to === h ? btn('取消邀请', 'cancel-add', '', 'outline') : btn('邀请连线', 'add-host', h, 'pink', s.addInvite ? 'disabled' : ''))).join(''),
+      return ['寻找更多主播', (stage === 'pk' ? '<p class="empty">新主播加入会结束当前PK</p>' : '') + EXTRAS.filter(h => !game.inLink(h)).map(h => row(h, '模拟主播',
+        s.addInvite?.to === h ? '<span class="muted-text" role="status">' + (s.addInvite.confirm ? '对方已接受，等待确认' : '等待对方响应…') + '</span>' : btn('邀请连线', 'add-host', h, 'pink', s.addInvite ? 'disabled' : ''))).join(''),
         btn('‹', 'back-pk', '', '', 'aria-label="返回PK面板"'), 'requests']
+    case 'confirm-add-with-guests':
+      return ['当前有观众正在连麦', '<p class="empty">加入' + name(v.target) + '后将进入多人连线。' +
+        (stage === 'pk' ? '当前PK会结束，' : '') + '已上麦的观众将下麦，但不会退出直播间。</p>' +
+        (s.addInvite.confirm.approved.includes(i) ? '<p class="empty" role="status">已确认，等待其他主播响应…</p>' :
+          pairActions('add-guest-abort', '结束观众连麦并加入', 'add-guest-confirm')), '', 'request-modal']
     case 'multi-setup': {
       const d = s.draft
       if (!d) break
@@ -393,6 +446,11 @@ function sheet(i) {
       return [team ? '组队PK' : '选择参赛主播', body + '<div class="setup-footer">' + btn('开始PK', 'start-multi', '', 'pink wide', d.members.length < 3 ? 'disabled' : '') + '</div>',
         btn('‹', 'back-pk', '', '', 'aria-label="返回PK面板"'), team ? 'team-setup' : 'requests']
     }
+    case 'multi-start-confirm':
+      if (s.draft) return ['确认开始' + modeTitle(s.draft.mode) + '？',
+        '<p class="plain-status">本场共 ' + s.draft.members.length + ' 位参赛主播。</p>' +
+        pairActions('back-multi', '确认开始', 'start-multi-confirm'), '', 'request-modal']
+      break
     case 'exit':
       return ['退出连线', `<div class="option-stack">${btn('确认退出', 'unlink')}${s.pk?.mode === 'team' ? btn('邀请队友一起退出', 'reshape-send', 'team') : ''}${game.roster().length > 2 ? btn('选择主播重新连线', 'reshape-select') : ''}${btn('取消', 'back-pk')}</div>`, '', 'exit']
     case 'reshape-select':
@@ -411,18 +469,18 @@ function sheet(i) {
         s.result.members.map(h => row(h, h === r ? '本房主播' : s.result.mode === 'team' ? (s.result.teams[h] === 0 ? '红队' : '蓝队') : '参赛主播', '0 分')).join('') + '<p class="empty">上场PK无人助力</p>']
       break
     case 'rooms':
-      return ['直播间列表', HOSTS.filter(game.live).map(host => row(host, `主播ID：${people[host].uid}`,
+      return ['直播间列表', game.watchRooms().map(host => row(host, `主播ID：${people[host].uid}`,
         host === r ? '<span class="muted-text">当前直播间</span>' : btn('进入', 'visit', host, 'pink'))).join('') || '<p class="empty">暂无直播</p>']
     case 'opponent':
     case 'peer-profile': {
       const target = v.target
-      if (!game.live(target) && !game.inLink(target)) return
+      if (!game.watchable(target)) return
       return ['主播资料', `<div class="profile">${avatar(target)}<div><b>${name(target)}</b><small>主播ID：${people[target].uid}</small></div></div>` +
-        (i === VIEWER && HOSTS.includes(target) ? btn('去TA的直播间', 'visit', target, 'pink wide') : '<div class="profile-meta">主播资料</div>'), '', 'profile']
+        (i === VIEWER ? btn('去TA的直播间', 'visit', target, 'pink wide') : '<div class="profile-meta">主播资料</div>'), '', 'profile']
     }
     case 'peer-tools':
       return ['对 ' + name(v.target), actions(
-        ...(game.isCaller(i) ? [btn(s.link.focus === v.target ? '取消全员放大' : '对全员放大', 'toggle-focus', v.target)] : []),
+        ...(edition.spotlight && game.isCaller(i) ? [btn(s.link.focus === v.target ? '取消全员放大' : '对全员放大', 'toggle-focus', v.target)] : []),
         ...(game.isCaller(i) && game.roster().length > 2 ? [btn('移出连线', 'remove-host', v.target)] : []),
         ...(game.roster().length > 2 ? [btn(game.roster().filter(h => h !== i).every(h => h === peer(i) ? s.link.muted[i] : s.link.extraMuted[i][h]) ? '取消全员静音' : '全员静音', 'mute-all')] : []),
         btn((v.target === peer(i) ? s.link.muted[i] : s.link.extraMuted[i][v.target]) ? '取消静音' : '静音', 'peer-sound', v.target), btn('查看资料', 'peer-profile')), '', 'peer-tools']
@@ -440,9 +498,9 @@ function sheet(i) {
       const layoutOption = (text, key) => btn('<span class="layout-icon ' + key + '" aria-hidden="true"></span>' + text,
         'layout', key, 'layout-option', `aria-pressed="${v.layoutDraft === key}"`)
       return ['连线模式',
-        '<div class="mode-select"><div class="horizontal-cards"><div class="mode-card"><b>观众连线</b><small>嘉宾小画面，最多支持6人连线</small></div></div></div>' +
+        '<div class="mode-select"><div class="horizontal-cards"><div class="mode-card"><b>观众连线</b><small>最多支持同时连线' + maxSoloGuests + '名观众</small></div></div></div>' +
         btn('布局 ｜ 预览 ›', 'layout-preview', '', 'mode-preview-link') +
-        '<div class="layout-options">' + layoutOption('浮动小窗', 'float') + layoutOption('固定小窗', 'fixed') + '</div>' +
+        '<div class="layout-options">' + edition.guestLayouts.map(key => layoutOption(key === 'float' ? '浮动小窗' : '固定小窗', key)).join('') + '</div>' +
         btn('立即开启', 'enable', '', 'pink wide mode-confirm'), '', 'mode']
     }
     case 'layout-preview': {
@@ -462,7 +520,7 @@ function sheet(i) {
       const choice = (text, key, on, disabled = false) => btn(text + signed(on && !disabled, '✓'), 'permission', key, 'permission', `aria-pressed="${on}" ${disabled ? 'disabled' : ''}`)
       const toggle = (text, key) => btn(text + '<span aria-hidden="true" class="switch"></span>', 'permission', key, 'permission', `aria-pressed="${p[key]}"`)
       return ['连线申请权限', choice('不需要申请', 'direct', !p.approval, p.inviteOnly) + choice('需要申请', 'required', p.approval, p.inviteOnly) +
-        toggle('仅接收粉丝的连线申请', 'fansOnly') + toggle('仅允许通过邀请连线', 'inviteOnly'),
+        (edition.advancedGuestPermissions ? toggle('仅接收粉丝的连线申请', 'fansOnly') + toggle('仅允许通过邀请连线', 'inviteOnly') : ''),
         btn('‹', 'guest-settings', '', '', 'aria-label="返回连线设置"')]
     }
     case 'queue': {
@@ -480,8 +538,8 @@ function sheet(i) {
           btn('接受', 'guest-accept', '', 'pink wide')), '', 'incoming']
     }
     case 'guest-tools':
-      if (s.guest) return ['连线互动', actions(tab('语音聊天', 'guest-voice', '', s.guest.media === 'voice'),
-        tab('视频聊天', 'guest-video', '', s.guest.media === 'video'), btn(s.guest.muted ? '取消静音' : '静音', 'guest-mute')),
+      if (s.guest) return ['连线互动', actions(...(edition.visitorVideo ? [tab('语音聊天', 'guest-voice', '', s.guest.media === 'voice'),
+        tab('视频聊天', 'guest-video', '', s.guest.media === 'video')] : []), btn(s.guest.muted ? '取消静音' : '静音', 'guest-mute')),
         btn('断开连线', 'guest-down', '', 'power'), 'guest-tools']
       break
     case 'guest-preview':
@@ -512,12 +570,16 @@ function panelMarkup(i, data) {
 function render() {
   const s = game.state
   renderWalkthrough()
+  developerPanel.sync(edition.id, walkthrough)
   picker.innerHTML = DEVICES.map(i => `<button type="button" data-pick="${i}" aria-pressed="${i === selected}">${role(i)}</button>`).join('')
   root.querySelector('[data-deck="advance"]').disabled = !game.pending().length
-  const remoteQueue = s.addInvite ? [s.addInvite.to] : (s.replay ?? s.reshape)?.targets.filter(h => EXTRAS.includes(h) && !(s.replay ?? s.reshape).accepted.includes(h)) ?? []
-  const demoMarkup = (game.live(s.room) ? '<button type="button" data-deck="follow" aria-pressed="' + s.follows[s.room] + '">观众：' + (s.follows[s.room] ? '已关注' : '未关注') + '</button>' : '') +
-    (game.inLink(0) ? '<button type="button" data-deck="away" aria-pressed="' + (0 in s.away) + '">' + (0 in s.away ? '恢复主播 A' : '模拟主播 A 暂离') + '</button>' : '') +
-    remoteQueue.map(h => '<span class="remote-answer"><b>模拟主播 · ' + name(h) + '</b><button type="button" data-remote="' + h + ':yes">接受</button><button type="button" data-remote="' + h + ':no">拒绝</button></span>').join('')
+  const pendingReply = s.kickoff ?? s.replay ?? s.reshape
+  const remoteQueue = s.addInvite ? (s.addInvite.confirm ? [] : [s.addInvite.to]) : pendingReply?.targets.filter(h => EXTRAS.includes(h) && !pendingReply.accepted.includes(h)) ?? []
+  const demoMarkup = (edition.advancedGuestPermissions && game.live(s.room) ? '<button type="button" data-deck="follow" aria-pressed="' + s.follows[s.room] + '">观众：' + (s.follows[s.room] ? '已关注' : '未关注') + '</button>' : '') +
+    (edition.multi && game.inLink(0) ? '<button type="button" data-deck="away" aria-pressed="' + (0 in s.away) + '">' + (0 in s.away ? '恢复主播 A' : '模拟主播 A 暂离') + '</button>' : '') +
+    remoteQueue.map(h => '<span class="remote-answer"><b>模拟主播 · ' + name(h) + '</b><button type="button" data-remote="' + h + ':yes">接受</button><button type="button" data-remote="' + h + ':no">拒绝</button></span>').join('') +
+    (edition.multiApproval && s.pk?.mode === 'multi' ? (s.pk.members.filter(h => EXTRAS.includes(h)).slice(0, 1).map(h =>
+      '<button type="button" data-remote-exit="' + h + '">模拟' + name(h) + '退出</button>').join('')) : '')
   if (demo.innerHTML !== demoMarkup) demo.innerHTML = demoMarkup
   const active = document.activeElement
   for (const i of DEVICES) {
@@ -569,6 +631,7 @@ for (const i of DEVICES) {
 function act(i, op, value) {
   const v = game.view(i)
   if (op === 'back-pk') v.panel = 'pk'
+  else if (op === 'back-multi' && game.state.draft) v.panel = 'multi-setup'
   else if (op === 'viewer-more') v.panel = 'viewer-more'
   else if (op === 'guest-back') game.dispatch(i, 'open-link')
   else if (op === 'close' && v.panel === 'exit') v.panel = 'pk'
@@ -582,8 +645,9 @@ root.addEventListener('click', event => {
   const b = el.closest('button')
   if (el.matches('[data-dismiss]') && card) { act(Number(card.dataset.device), 'close'); return }
   if (!b || b.disabled) return
-  if (b.dataset.modePick) changeMode(b.dataset.modePick)
-  else if (b.dataset.scenario) showBeat(walkthroughs.find(s => s.id === b.dataset.scenario), 0)
+  if (b.dataset.edition) changeEdition(b.dataset.edition)
+  else if (b.dataset.modePick) changeMode(b.dataset.modePick)
+  else if (b.dataset.scenario) showBeat(editionWalkthroughs(edition.id).find(s => s.id === b.dataset.scenario), 0)
   else if (b.dataset.layoutCount) {
     const count = Number(b.dataset.layoutCount)
     if (walkthrough.mode !== 'guide' || walkthrough.scene?.id !== 'layouts' || walkthrough.busy || !layoutCounts.includes(count)) return
@@ -606,6 +670,7 @@ root.addEventListener('click', event => {
   else if (b.dataset.deck === 'follow') { game.dispatch(VIEWER, 'follow-demo'); render() }
   else if (b.dataset.deck === 'away') { game.dispatch(VIEWER, 'away-demo', 0); render() }
   else if (b.dataset.remote) { game.dispatch(VIEWER, 'remote-reply', b.dataset.remote); render() }
+  else if (b.dataset.remoteExit) { game.dispatch(VIEWER, 'remote-exit', Number(b.dataset.remoteExit)); render() }
   else if (b.dataset.op && card) {
     const i = Number(card.dataset.device)
     const value = /^\d+$/.test(b.dataset.value) ? Number(b.dataset.value) : b.dataset.value
@@ -632,5 +697,16 @@ root.addEventListener('keydown', event => {
 })
 
 render()
+postWorkspace(previewMessages.context)
+window.addEventListener('message', event => {
+  if (!embedded || event.source !== window.parent || event.origin !== window.location.origin ||
+      event.data?.type !== previewMessages.visibility || typeof event.data.visible !== 'boolean') return
+  if (!event.data.visible) {
+    if (walkthrough.busy) showBeat(walkthrough.scene, walkthrough.index, false)
+    clockSource.pause()
+  } else if (walkthrough.mode === 'free') {
+    clockSource.resume()
+  }
+})
 const timer = setInterval(() => { if (game.tick()) render(); else updateClocks() }, 150)
 window.addEventListener('pagehide', e => { if (!e.persisted) clearInterval(timer) })

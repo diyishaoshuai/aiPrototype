@@ -1,0 +1,98 @@
+import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+
+const source = process.env.LIVE_PK_PRD_PATH ?? process.argv[2]
+if (!source) throw new Error('Usage: node scripts/sync-live-pk-requirements.mjs <path to requirements Markdown>')
+const documentPath = resolve(source)
+const sourceText = readFileSync(documentPath, 'utf8')
+const sha256 = createHash('sha256').update(sourceText.replace(/\r\n/g, '\n')).digest('hex')
+const out = new URL('../src/prototypes/live-pk-link/requirements.generated.json', import.meta.url)
+if (process.argv.includes('--check')) {
+  if (JSON.parse(readFileSync(out, 'utf8')).sha256 !== sha256) throw new Error('Requirements snapshot is stale. Regenerate it from the Markdown source.')
+  console.log('Requirements snapshot matches the Markdown source.')
+  process.exit(0)
+}
+const toolDir = process.env.PA_MD_TOOL_DIR ?? join(dirname(documentPath), '..', 'tools', 'md-to-word')
+const requireFromTool = createRequire(resolve(toolDir, 'package.json'))
+const { marked } = requireFromTool('marked')
+const puppeteer = requireFromTool('puppeteer')
+const targets = [
+  [/^修订版本管理$/, 'revisions'], [/^一、/, 'goals'], [/^1\.1\b/, 'terms'], [/^1\.2\b/, 'version-scope'],
+  [/^二、/, 'roles'], [/^三、/, 'anchor-link'], [/^五、/, 'pk'], [/^八、/, 'feedback'], [/^九、/, 'acceptance']
+]
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const slug = value => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}-]/gu, '')
+const headings = []
+const diagramSources = []
+const renderer = new marked.Renderer()
+const title = sourceText.match(/^#\s+(.+)$/m)?.[1]?.trim()
+if (!title) throw new Error('Missing document title')
+const version = title.match(/v\d+(?:\.\d+)+/i)?.[0]
+if (!version) throw new Error('Missing version in title')
+
+renderer.html = escape
+renderer.image = (_href, _title, alt) => escape(alt)
+renderer.link = (href, title, body) => {
+  // This publication renders the canonical document, never raw HTML or active URL schemes.
+  if (href === '#八提示文案') href = '#feedback'
+  if (!/^(#|https?:\/\/)/i.test(href)) return body
+  return '<a href="' + escape(href) + '"' + (title ? ' title="' + escape(title) + '"' : '') + '>' + body + '</a>'
+}
+renderer.heading = (html, level, raw) => {
+  if (level === 1 && raw.trim() === title) return ''
+  const special = targets.find(([pattern]) => pattern.test(raw))?.[1]
+  const fr = !raw.startsWith('8.') && raw.match(/FR-\d+(?=）|\))/i)?.[0]?.toLowerCase()
+  const id = special || fr || slug(raw)
+  if (!id || headings.some(h => h.id === id)) throw new Error('Missing or duplicate anchor: ' + raw)
+  headings.push({ id, label: raw, level })
+  return '<h' + level + ' id="' + id + '" tabindex="-1">' + html + '</h' + level + '>\n'
+}
+renderer.code = (code, lang) => {
+  if (lang !== 'mermaid') return '<pre><code>' + escape(code) + '</code></pre>\n'
+  const id = diagramSources.push(code) - 1
+  return '<!--prd-diagram-' + id + '-->\n'
+}
+const renderTable = renderer.table.bind(renderer)
+renderer.table = (...args) => '<div class="prd-table-wrap">' + renderTable(...args) + '</div>\n'
+let html = marked.parse(sourceText, { renderer, gfm: true, mangle: false, headerIds: false })
+for (const target of [...Array.from({length: 10}, (_,i) => 'fr-' + String(i+1).padStart(2,'0')), 'version-scope', 'feedback', 'acceptance']) {
+  if (!headings.some(h => h.id === target)) throw new Error('Missing chapter linked by the prototype: ' + target)
+}
+
+if (diagramSources.length) {
+  const bin = process.env.PUPPETEER_EXECUTABLE_PATH || [
+    join(process.env.ProgramFiles ?? 'C:/Program Files', 'Google/Chrome/Application/chrome.exe'),
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'
+  ].find(existsSync)
+  const browser = await puppeteer.launch({ headless: true, ...(bin ? { executablePath: bin } : {}) })
+  try {
+    const page = await browser.newPage()
+    await page.addScriptTag({ path: join(dirname(requireFromTool.resolve('mermaid/package.json')), 'dist', 'mermaid.min.js') })
+    const diagrams = await page.evaluate(async sources => {
+      window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral', deterministicIds: true,
+        deterministicIDSeed: 'live-pk-requirements',
+        fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif', flowchart: { htmlLabels: false } })
+      const result = []
+      for (const [index, code] of sources.entries()) {
+        const { svg } = await window.mermaid.render('prd-mermaid-' + index, code)
+        result.push(svg)
+      }
+      return result
+    }, diagramSources)
+    for (const [index, svg] of diagrams.entries()) {
+      const caption = '流程图 ' + (index + 1)
+      const width = Number(svg.match(/viewBox="[^"]+?\s([\d.]+)\s[\d.]+"/)?.[1]) || 560
+      const figure = '<figure class="prd-figure"><div class="prd-diagram" tabindex="0" role="group" aria-label="' + caption +
+        '" style="--diagram-width:' + Math.min(1400, Math.ceil(width)) + 'px">' + svg + '</div><figcaption>' + caption + '</figcaption></figure>'
+      html = html.replace('<!--prd-diagram-' + index + '-->', () => figure)
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+const snapshot = { generatedFrom: '直播间重构需求文档 ' + version, sha256, title, version, headings, html }
+writeFileSync(out, JSON.stringify(snapshot, null, 2) + '\n', 'utf8')
+console.log(version + ': ' + headings.length + ' headings, ' + diagramSources.length + ' diagrams')

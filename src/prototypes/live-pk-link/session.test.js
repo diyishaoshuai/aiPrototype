@@ -3,9 +3,9 @@ import { test } from 'node:test'
 import { createSession, DEVICES, VIEWER } from './session.js'
 import { demoHistory, historySummary, layoutCounts, seatRows } from './presentation.js'
 
-function rig() {
+function rig(edition = 'standard') {
   let t = 100_000
-  const model = createSession(() => t)
+  const model = createSession(() => t, edition)
   const d = model.dispatch
   const send = kind => { d(0, 'open-pk'); d(0, 'send', kind) }
   const connect = kind => { send(kind); d(1, 'accept') }
@@ -25,6 +25,8 @@ test('two hosts plus one audience; ordinary anchor invitation never starts PK', 
   elapse(7000)
   assert.equal(m.now() - m.state.link.since, 7000)
   d(0, 'start-pk')
+  assert.equal(m.phase(), 'link')
+  d(1, 'kickoff-accept')
   assert.equal(m.phase(), 'pk')
   assert.equal(m.state.pk.end - m.now(), 300_000)
   assert.equal(m.state.invite, null)
@@ -106,7 +108,7 @@ test('group round and replay wait for every selected member and preserve history
   assert.equal(m.phase(), 'link')
   d(0, 'prepare-multi', 'team'); d(1, 'switch-team')
   assert.equal(m.state.draft.teams[1], 1)
-  d(1, 'start-multi'); const round = m.state.pk
+  d(1, 'start-multi'); d(1, 'start-multi-confirm'); const round = m.state.pk
   d(0, 'replay-send'); d(1, 'replay-accept')
   assert.equal(m.state.pk, round)
   d(VIEWER, 'remote-reply', '2:no'); assert.equal(m.state.pk, round)
@@ -124,7 +126,7 @@ test('non-competing exit cannot settle a multiplayer round', () => {
   const { model: m, d, connect } = rig()
   connect('anchor')
   for (const h of [2, 3]) { d(0, 'add-host', h); d(VIEWER, 'remote-reply', h + ':yes') }
-  d(0, 'prepare-multi', 'multi'); d(0, 'select-member', 1); d(0, 'start-multi')
+  d(0, 'prepare-multi', 'multi'); d(0, 'select-member', 1); d(0, 'start-multi'); d(0, 'start-multi-confirm')
   const r = m.state.pk
   d(1, 'unlink'); assert.equal(m.state.pk, r)
   assert.deepEqual(m.roster(), [0, 2, 3]); assert.equal(m.state.history.length, 0)
@@ -156,7 +158,7 @@ test('spotlight scope, speaker state, room switching and disconnect stay indepen
   d(1, 'toggle-local-focus')
   d(0, 'toggle-focus', 1)
   assert.deepEqual([m.focus(0), m.focus(1)], [1, 1])
-  d(0, 'start-pk'); d(0, 'peer-sound'); d(0, 'close')
+  d(0, 'start-pk'); d(1, 'kickoff-accept'); d(0, 'peer-sound'); d(0, 'close')
   assert.deepEqual(m.state.link.muted, [false, false])
   d(0, 'peer-sound'); d(0, 'peer-mute-confirm')
   assert.deepEqual(m.state.link.muted, [true, false])
@@ -167,6 +169,35 @@ test('spotlight scope, speaker state, room switching and disconnect stay indepen
   assert.equal(m.state.room, 1)
   assert.match(m.state.messages[0], /失败/)
   assert.match(m.state.messages[1], /胜利/)
+})
+
+test('the first invited anchor inherits all-room spotlight when the original caller leaves', () => {
+  for (const edition of ['standard', 'yunlu']) {
+    const { model: m, d } = rig(edition)
+    // Host 1 initiates; takeover is by join order, not by ID or the large tile.
+    d(1, 'open-pk'); d(1, 'send', 'anchor'); d(0, 'accept')
+    for (const anchor of [4, 2, 3]) {
+      d(1, 'add-host', anchor)
+      d(VIEWER, 'remote-reply', anchor + ':yes')
+    }
+    assert.deepEqual(m.roster(), [1, 0, 4, 2, 3])
+    assert.equal(m.isCaller(1), true)
+    d(0, 'toggle-focus', 4)
+    assert.equal(m.state.link.focus, null)
+    d(1, 'toggle-focus', 2)
+    d(1, 'remove-host', 3); d(1, 'remove-confirm')
+    assert.equal(m.isCaller(1), true)
+    d(1, 'unlink')
+    assert.deepEqual(m.roster(), [0, 4, 2])
+    assert.equal(m.isCaller(0), true)
+    assert.equal(m.isCaller(1), false)
+    d(1, 'toggle-focus', 4)
+    assert.equal(m.focus(0), 2)
+    d(0, 'toggle-focus', 2)
+    assert.equal(m.focus(0), null)
+    d(0, 'toggle-focus', 4)
+    assert.equal(m.focus(0), 4)
+  }
 })
 
 test('guest permissions and video preview never reset a seat or the PK clock', () => {
@@ -260,6 +291,64 @@ test('guest placement follows the owning host in both views and never becomes a 
   }
 })
 
+test('the audience can visit and return from a third anchor room without opening a new session', () => {
+  const { model: m, d, connect } = rig()
+  assert.equal(m.watchable(2), false)
+  connect('anchor')
+  d(0, 'find-more'); d(0, 'add-host', 2); d(VIEWER, 'remote-reply', '2:yes')
+  const link = m.state.link
+  assert.deepEqual(m.watchRooms(), [0, 1, 2])
+  assert.equal(m.live(2), false)
+  d(VIEWER, 'peer-card', 2)
+  assert.equal(m.view(VIEWER).target, 2)
+  d(VIEWER, 'visit', 2)
+  assert.equal(m.watch(VIEWER), 2)
+  assert.equal(m.state.link, link)
+  d(VIEWER, 'peer-card', 1)
+  assert.equal(m.view(VIEWER).target, 1)
+  d(VIEWER, 'return-room')
+  assert.equal(m.watch(VIEWER), 0)
+  d(VIEWER, 'return-room')
+  d(0, 'remove-host', 2); d(0, 'remove-confirm')
+  assert.equal(m.watch(VIEWER), 2)
+  assert.equal(m.watchable(2), true)
+  assert.equal(m.inLink(2), false)
+})
+
+test('adding a third anchor does not end PK or remove guests before affected rooms confirm', () => {
+  const { model: m, d, connect, elapse } = rig()
+  connect('pk')
+  const round = m.state.pk
+  d(0, 'invite-viewer'); d(VIEWER, 'guest-accept')
+  d(1, 'join-demo-guest', 12)
+  const ask = () => {
+    d(0, 'find-more'); d(0, 'add-host', 2); d(VIEWER, 'remote-reply', '2:yes')
+    for (const h of [0, 1]) assert.equal(m.view(h).panel, 'confirm-add-with-guests')
+    assert.equal(m.state.pk, round)
+    assert.equal(m.watchable(2), false)
+  }
+  ask()
+  d(0, 'add-guest-confirm')
+  assert.equal(m.state.pk, round)
+  d(1, 'add-guest-abort')
+  assert.equal(m.state.pk, round)
+  assert.equal(m.guestSeats(0).length, 1)
+  assert.equal(m.guestSeats(1).length, 1)
+  ask()
+  elapse(10000)
+  assert.equal(m.state.addInvite, null)
+  assert.equal(m.state.pk, round)
+  ask()
+  d(0, 'add-guest-confirm'); d(1, 'add-guest-confirm')
+  assert.deepEqual(m.roster(), [0, 1, 2])
+  assert.equal(m.phase(), 'link')
+  assert.equal(m.state.history.filter(r => r.id === round.id).length, 1)
+  assert.equal(m.state.guest, null)
+  assert.equal(m.guestSeats(1).length, 0)
+  assert.equal(m.watch(VIEWER), 0)
+  assert.equal(m.view(VIEWER).panel, 'guest-result')
+})
+
 test('a pair match has two audience seats per room; an occupied seat is removed by id', () => {
   const { model: m, d, connect } = rig()
   connect('pk')
@@ -330,4 +419,101 @@ test('history demo scores honor the current host’s perspective and are not liv
   assert.equal(historySummary(demoHistory[0], 0).outcome, '胜利')
   assert.equal(historySummary(demoHistory[0], 1).outcome, '失败')
   assert.deepEqual(historySummary(demoHistory[1], 0), { others: [1, 2], own: 21550, opponent: 18300, outcome: '胜利' })
+})
+
+test('anchor invitations are not cancellable and report rejection, timeout and acceptance', () => {
+  const { model: m, d, send, elapse } = rig()
+  send('anchor'); d(0, 'cancel-invite')
+  assert.ok(m.state.invite)
+  d(1, 'reject')
+  assert.equal(m.state.invite, null)
+  assert.match(m.state.toast[0].message, /拒绝了你的邀请/)
+  send('anchor'); elapse(10_001)
+  assert.match(m.state.toast[0].message, /连线邀请已超时/)
+  send('anchor'); d(1, 'accept')
+  assert.match(m.state.toast[0].message, /已接受连线邀请/)
+  assert.equal(m.phase(), 'link')
+})
+
+test('linked pair PK does not start on the sender alone, a rejection, or a stale acceptance', () => {
+  for (const edition of ['standard', 'yunlu', 'ranlive']) {
+    const { model: m, d, connect, elapse } = rig(edition)
+    connect('anchor')
+    d(0, 'start-pk'); d(0, 'kickoff-accept'); d(0, 'kickoff-cancel')
+    assert.equal(m.view(1).panel, 'pk-kickoff-incoming')
+    assert.equal(m.state.pk, null)
+    d(1, 'kickoff-reject')
+    const rejection = m.state.toast[0].message
+    assert.match(rejection, /阿澈拒绝了PK邀请/)
+    assert.equal(m.state.kickoff, null)
+    assert.equal(m.phase(), 'link')
+    d(0, 'start-pk'); elapse(9_999)
+    assert.ok(m.state.kickoff)
+    elapse(1); d(1, 'kickoff-accept')
+    assert.equal(m.state.kickoff, null)
+    assert.equal(m.state.toast[0].message, rejection)
+    assert.equal(m.phase(), 'link')
+    d(0, 'start-pk'); d(1, 'kickoff-accept')
+    assert.equal(m.state.pk.mode, 'pair')
+    assert.match(m.state.toast[0].message, /已接受PK邀请/)
+  }
+})
+
+test('Yunlu audience mic is floating, voice only and limited to solo rooms', () => {
+  const { model: m, d, connect } = rig('yunlu')
+  d(0, 'open-link'); d(0, 'layout', 'fixed'); d(0, 'enable')
+  assert.equal(m.state.options[0].layout, 'float')
+  d(0, 'permissions'); d(0, 'permission', 'fansOnly'); d(0, 'permission', 'inviteOnly')
+  assert.equal(m.state.options[0].fansOnly, false)
+  assert.equal(m.state.options[0].inviteOnly, false)
+  d(0, 'permission', 'direct'); d(VIEWER, 'apply'); d(VIEWER, 'guest-video')
+  assert.equal(m.state.guest.media, 'voice')
+  assert.notEqual(m.view(VIEWER).panel, 'guest-preview')
+  connect('anchor'); assert.equal(m.state.guest, null); assert.equal(m.canApply(0), false)
+  d(0, 'start-pk'); d(1, 'kickoff-accept')
+  d(0, 'open-link'); d(VIEWER, 'apply'); d(0, 'join-demo-guest', 10)
+  assert.equal(m.state.request, null); assert.equal(m.guestSeats(0).length, 0)
+  assert.equal(m.hasGuestFlow(0), false)
+  m.advance(); m.advance(); d(0, 'pk-history')
+  assert.notEqual(m.view(0).panel, 'pk-history')
+  d(0, 'last'); assert.equal(m.view(0).panel, 'last')
+})
+
+test('Yunlu free-for-all invites all current anchors, handles refusal, and settles on remote exit', () => {
+  const { model: m, d, connect, elapse } = rig('yunlu')
+  connect('anchor'); d(VIEWER, 'layout-demo', 4)
+  d(0, 'prepare-multi', 'team'); assert.equal(m.state.draft, null)
+  d(0, 'prepare-multi', 'multi')
+  assert.equal(m.state.draft, null)
+  assert.deepEqual(m.state.kickoff.targets, [1, 2, 3])
+  d(1, 'kickoff-accept'); d(VIEWER, 'remote-reply', '2:yes')
+  assert.equal(m.state.pk, null)
+  d(VIEWER, 'remote-reply', '3:no'); assert.equal(m.state.kickoff, null)
+  assert.equal(m.phase(), 'link')
+  d(0, 'prepare-multi', 'multi'); d(1, 'kickoff-accept'); d(VIEWER, 'remote-reply', '2:yes')
+  elapse(10_000); d(VIEWER, 'remote-reply', '3:yes')
+  assert.equal(m.state.pk, null)
+  assert.match(m.state.toast[0].message, /小满拒绝了PK邀请/)
+  d(0, 'prepare-multi', 'multi')
+  d(1, 'kickoff-accept'); d(VIEWER, 'remote-reply', '2:yes'); d(VIEWER, 'remote-reply', '3:yes')
+  assert.deepEqual(m.state.pk.members, [0, 1, 2, 3])
+  d(VIEWER, 'remote-exit', 2)
+  assert.equal(m.phase(), 'link')
+  assert.deepEqual(m.roster(), [0, 1, 3])
+  assert.equal(m.state.result.reason, '主动退出')
+  d(VIEWER, 'remote-exit', 2); assert.equal(m.state.history.length, 1)
+})
+
+test('Ran Live blocks audience, multiplayer and extras but keeps random pair PK', () => {
+  const { model: m, d, connect } = rig('ranlive')
+  d(0, 'open-link'); d(VIEWER, 'apply')
+  assert.equal(m.view(0).panel, ''); assert.equal(m.state.request, null)
+  connect('anchor')
+  d(0, 'find-more'); d(0, 'add-host', 2); d(VIEWER, 'layout-demo', 9); d(0, 'toggle-focus', 1)
+  assert.deepEqual(m.roster(), [0, 1])
+  assert.equal(m.state.addInvite, null); assert.equal(m.focus(0), null)
+  d(0, 'unlink')
+  d(0, 'random-join'); d(1, 'random-join'); d(1, 'random-accept'); d(0, 'random-accept')
+  assert.equal(m.state.pk.mode, 'pair')
+  d(0, 'replay-send'); assert.equal(m.state.replay, null)
 })

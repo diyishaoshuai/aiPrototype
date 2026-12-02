@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSession, VIEWER } from './session.js'
-import { applyWalkthroughAction, createWalkthroughClock, walkthroughSteps, walkthroughs } from './walkthrough.js'
+import { applyWalkthroughAction, createWalkthroughClock, editionWalkthroughs, walkthroughSteps, walkthroughs } from './walkthrough.js'
 import { walkthroughCue } from './walkthrough-pointer.js'
 
 const checks = {
   anchor: [
     m => { assert.equal(m.state.invite.kind, 'anchor'); assert.equal(m.view(VIEWER).panel, ''); assert.equal(m.phase(), 'single') },
     m => { assert.equal(m.phase(), 'link'); assert.equal(m.roster().length, 2) },
+    m => { assert.equal(m.phase(), 'link'); assert.equal(m.view(1).panel, 'pk-kickoff-incoming') },
     m => { assert.equal(m.phase(), 'pk'); assert.equal(m.state.pk.mode, 'pair') }
   ],
   guest: [
@@ -84,7 +85,7 @@ test('all walkthrough stops are deterministic, including backwards and cross-sce
 test('three-host guide changes the shared main host, never local focus', () => {
   const c = createWalkthroughClock(), m = createSession(c.now)
   const scene = walkthroughs.find(s => s.id === 'layouts')
-  assert.equal(walkthroughSteps(scene, 3).length, 4)
+  assert.equal(walkthroughSteps(scene, 3).length, 6)
   const expected = [[null, null], [2, 2], [1, 1], [null, null]]
   for (const i of [0, 1, 2, 3, 2, 1, 0]) {
     restore(m, c, scene, i, 3)
@@ -93,6 +94,31 @@ test('three-host guide changes the shared main host, never local focus', () => {
     m.dispatch(1, 'toggle-local-focus')
     assert.deepEqual(m.state.link.local, [null, null])
   }
+  restore(m, c, scene, 4, 3)
+  assert.equal(m.watch(VIEWER), 2)
+  assert.equal(m.state.previousRoom, 0)
+  assert.deepEqual(m.roster(), [0, 1, 2])
+  restore(m, c, scene, 5, 3)
+  assert.equal(m.watch(VIEWER), 0)
+  assert.deepEqual(m.roster(), [0, 1, 2])
+})
+
+test('Yunlu and Ran Live walkthroughs expose only their edition’s actions', () => {
+  const c = createWalkthroughClock()
+  const y = createSession(c.now, 'yunlu')
+  const yunlu = editionWalkthroughs('yunlu')
+  const guest = yunlu.find(s => s.id === 'yunlu-guest')
+  restore(y, c, guest, 2); assert.equal(y.state.guest.media, 'voice')
+  restore(y, c, guest, 3); assert.equal(y.state.guest, null); assert.equal(y.canApply(0), false)
+  const multi = yunlu.find(s => s.id === 'yunlu-multi')
+  restore(y, c, multi, 1); assert.deepEqual(y.state.kickoff.accepted, [1])
+  restore(y, c, multi, 2); assert.equal(y.state.pk.mode, 'multi')
+  restore(y, c, multi, 3); assert.equal(y.phase(), 'link'); assert.equal(y.state.result.reason, '主动退出')
+  const fuel = editionWalkthroughs('ranlive')
+  assert.deepEqual(fuel.map(s => s.id), ['anchor', 'random', 'review'])
+  const f = createSession(c.now, 'ranlive')
+  restore(f, c, fuel[0], 3); assert.equal(f.state.pk.mode, 'pair')
+  restore(f, c, fuel[1], 2); assert.equal(f.state.pk.mode, 'pair')
 })
 
 test('talking in guide mode does not change deadlines; free mode resumes from the same time', () => {

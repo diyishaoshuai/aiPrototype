@@ -1,7 +1,7 @@
 <template>
   <div class="preview-page">
     <header class="preview-header">
-      <div class="header-content">
+      <div class="header-content" :class="{ 'with-requirements': requirements }">
         <div class="header-left">
           <button v-if="!isSharedMode" class="back-btn" @click="goBack">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -13,6 +13,12 @@
             <span class="category-badge">{{ prototype?.category }}</span>
           </div>
         </div>
+        <nav v-if="requirements" class="preview-switch" aria-label="项目内容">
+          <button type="button" :aria-pressed="activeView === 'prototype'" aria-controls="prototype-preview-body"
+            @click="showPrototype">原型</button>
+          <button type="button" :aria-pressed="activeView === 'requirements'" aria-controls="requirements-preview-body"
+            @click="showRequirements()">文档</button>
+        </nav>
         <div class="header-right">
           <button class="share-btn" @click="handleShare" title="分享原型">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -26,7 +32,7 @@
       </div>
     </header>
 
-    <div class="preview-container" :class="{ 'dotted-container': isDottedPreview }">
+    <div id="prototype-preview-body" v-show="activeView === 'prototype'" class="preview-container" :class="{ 'dotted-container': isDottedPreview }">
       <!-- 左侧导航栏 - 仅当有页面结构时显示 -->
       <div v-if="hasPageStructure" class="sidebar-nav">
         <div class="nav-header">
@@ -149,15 +155,22 @@
         </div>
       </div>
     </div>
+    <RequirementsPane v-if="requirements && hasOpenedRequirements" v-show="activeView === 'requirements'"
+      id="requirements-preview-body" :key="requirements.key" :document-key="requirements.key"
+      :edition="documentEdition" :target="documentTarget" :active="activeView === 'requirements'" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePrototypeStore } from '@/stores/prototype'
 import { Document, Folder, FolderOpened, HomeFilled, List, Filter, TrendCharts } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { hasRequirementsDocument } from '@/data/requirementsDocuments'
+import { previewMessages } from '@/utils/prototypePreviewMessages'
+
+const RequirementsPane = defineAsyncComponent(() => import('@/components/RequirementsPane.vue'))
 
 const route = useRoute()
 const router = useRouter()
@@ -169,6 +182,14 @@ const editingNodeId = ref(null)
 const editingNodeLabel = ref('')
 const treeRef = ref(null)
 const iframeRef = ref(null)
+const activeView = ref('prototype')
+const hasOpenedRequirements = ref(false)
+const documentTarget = ref(null)
+const documentEdition = ref('')
+const requirements = computed(() => {
+  const config = prototype.value?.requirementsDocument
+  return config && hasRequirementsDocument(config.key) ? config : null
+})
 
 const isSharedMode = computed(() => route.query.shared === 'true')
 const isDottedPreview = computed(() => prototype.value?.previewCanvas === 'dotted')
@@ -202,9 +223,20 @@ const hasPageStructure = computed(() => {
   return true
 })
 
-onMounted(async () => {
+let requestId = 0
+async function loadPrototype(id) {
+  const request = ++requestId
+  activeView.value = 'prototype'
+  hasOpenedRequirements.value = false
+  documentTarget.value = null
+  documentEdition.value = ''
+  prototype.value = null
+  currentPageUrl.value = ''
+  pageStructure.value = []
   console.log('Preview - route.params.id:', route.params.id)
-  prototype.value = await store.getPrototype(route.params.id)
+  const loaded = await store.getPrototype(id)
+  if (request !== requestId) return
+  prototype.value = loaded
   console.log('Preview - prototype:', prototype.value)
   if (prototype.value) {
     // 使用原型配置的页面结构
@@ -228,7 +260,40 @@ onMounted(async () => {
   } else {
     console.error('Preview - prototype is null or undefined')
   }
+}
+
+function postVisibility(visible) {
+  if (requirements.value) iframeRef.value?.contentWindow?.postMessage({ type: previewMessages.visibility, visible }, window.location.origin)
+}
+
+function showPrototype() {
+  if (activeView.value === 'prototype') return
+  activeView.value = 'prototype'
+  postVisibility(true)
+}
+
+function showRequirements(chapter) {
+  if (!requirements.value) return
+  if (typeof chapter === 'string') documentTarget.value = { chapter }
+  if (activeView.value !== 'requirements') postVisibility(false)
+  hasOpenedRequirements.value = true
+  activeView.value = 'requirements'
+}
+
+function handleEmbedMessage(event) {
+  if (!requirements.value || event.origin !== window.location.origin || event.source !== iframeRef.value?.contentWindow) return
+  const data = event.data
+  if (!data || (data.type !== previewMessages.context && data.type !== previewMessages.openDocument)) return
+  if (typeof data.edition === 'string' && /^[a-z0-9-]{1,40}$/.test(data.edition)) documentEdition.value = data.edition
+  if (data.type === previewMessages.openDocument) showRequirements(data.chapter)
+}
+
+onMounted(() => {
+  window.addEventListener('message', handleEmbedMessage)
+  loadPrototype(route.params.id)
 })
+watch(() => route.params.id, id => { if (id) loadPrototype(id) })
+onBeforeUnmount(() => { ++requestId; window.removeEventListener('message', handleEmbedMessage) })
 
 // 递归查找第一个有效的 URL
 function findFirstUrl(structure) {
@@ -308,6 +373,7 @@ const handleIframeLoad = () => {
   try {
     const iframe = iframeRef.value
     if (!iframe || !iframe.contentWindow) return
+    postVisibility(activeView.value === 'prototype')
 
     // 获取iframe当前URL
     const iframeUrl = iframe.contentWindow.location.href
@@ -430,6 +496,51 @@ const getPageIcon = (data) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.header-content.with-requirements {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+}
+
+.with-requirements .header-right { justify-self: end; }
+.preview-switch {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #eef1f7;
+}
+.preview-switch button {
+  min-height: 33px;
+  padding: 5px 15px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #4d5e77;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.preview-switch button:hover { background: #e3ebf8; color: #234e92; }
+.preview-switch button[aria-pressed="true"] {
+  border-color: #d6e0f1;
+  background: #fff;
+  color: #204c91;
+  box-shadow: 0 1px 3px #23477210;
+}
+@media (max-width: 660px) {
+  .header-content.with-requirements { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-inline: 12px; }
+  .with-requirements .preview-switch { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  .with-requirements .header-right { grid-column: 2; grid-row: 1; }
+  .with-requirements .header-left { gap: 8px; }
+  .with-requirements .info { gap: 6px; }
+  .with-requirements .info h2 { font-size: 17px; }
+  .with-requirements .category-badge { padding: 3px 6px; white-space: nowrap; }
 }
 
 .header-left {

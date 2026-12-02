@@ -16,9 +16,10 @@
           <button type="button" data-mode-pick="free" aria-pressed="false">自由操作</button>
         </div>
       </div>
+      <div id="pk-editions" class="edition-pick" role="group" aria-label="原型版本"></div>
       <div id="pk-walkthrough-guide">
         <nav id="pk-scenarios" aria-label="演示场景"></nav>
-        <div id="pk-layout-pick" class="layout-pick" role="group" aria-label="预览主播人数" hidden></div>
+        <div id="pk-layout-pick" class="layout-pick" role="group" aria-label="预览主播人数" inert></div>
         <div class="walkthrough-step">
           <div class="walkthrough-copy" aria-live="polite" aria-atomic="true">
             <span id="pk-step-count" class="step-count">选演示</span>
@@ -42,6 +43,41 @@
       <div id="pk-simulated-controls" data-free-only class="simulated-controls" aria-label="模拟操作"></div>
     </div>
     <div id="pk-phones" aria-label="主播 A、主播 B 及观众端"></div>
+    <aside class="developer-dock developer-dock--scope" aria-label="开发目录">
+      <header class="developer-dock-header">
+        <span class="developer-dock-label">开发目录</span>
+        <button type="button" class="developer-toggle" data-developer-toggle="scope" aria-controls="developer-scope" aria-expanded="false">
+          <span class="developer-toggle-label">开发目录</span><span class="developer-chevron" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="developer-scope" class="developer-scroll" hidden>
+        <div data-developer-overview></div>
+        <nav class="developer-catalog" aria-label="开发说明模块"></nav>
+      </div>
+    </aside>
+    <aside class="developer-dock developer-dock--spec" aria-label="开发说明">
+      <header class="developer-dock-header">
+        <span class="developer-dock-label">开发说明</span>
+        <button type="button" class="developer-toggle" data-developer-toggle="spec" aria-controls="developer-spec" aria-expanded="false">
+          <span class="developer-toggle-label">开发说明</span><span class="developer-chevron" aria-hidden="true"></span>
+        </button>
+      </header>
+      <div id="developer-spec" class="developer-spec" hidden>
+        <div class="developer-spec-intro">
+          <div class="developer-spec-meta"><span data-developer-ref></span><button type="button" data-developer-follow hidden>跟随演示</button></div>
+          <h2 tabindex="-1" data-developer-title></h2>
+          <div class="developer-tabs" role="group" aria-label="说明分类">
+            <button type="button" data-developer-tab="flow" aria-pressed="true">实现规则</button>
+            <button type="button" data-developer-tab="edge" aria-pressed="false">异常与限制</button>
+            <button type="button" data-developer-tab="checks" aria-pressed="false">验收用例</button>
+          </div>
+        </div>
+        <div class="developer-scroll developer-spec-body" aria-live="polite" data-developer-detail></div>
+        <footer class="developer-spec-footer">
+          <button type="button" data-developer-requirement>查看对应需求 <span aria-hidden="true">↗</span></button>
+        </footer>
+      </div>
+    </aside>
     <div class="walkthrough-pointer" aria-hidden="true" hidden>
       <span class="pointer-ripple"></span>
       <svg viewBox="0 0 36 44" width="34" height="42" focusable="false"><path d="M5 4v30l8-8 6 13 5-2-6-13h11Z"/></svg>
