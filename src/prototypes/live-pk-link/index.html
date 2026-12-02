@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="直播间连麦与 PK 交互原型">
+  <title>直播间重构</title>
+</head>
+<body>
+  <main id="live-pk-prototype" data-mode="guide">
+    <section class="walkthrough" aria-label="演示控制台">
+      <div class="walkthrough-heading">
+        <div class="walkthrough-title"><span class="walkthrough-mark" aria-hidden="true">▶</span><strong>直播间交互演示</strong></div>
+        <div class="walkthrough-modes" role="group" aria-label="演示模式">
+          <button type="button" data-mode-pick="guide" aria-pressed="true">讲解模式</button>
+          <button type="button" data-mode-pick="free" aria-pressed="false">自由操作</button>
+        </div>
+      </div>
+      <div id="pk-walkthrough-guide">
+        <nav id="pk-scenarios" aria-label="演示场景"></nav>
+        <div id="pk-layout-pick" class="layout-pick" role="group" aria-label="预览主播人数" hidden></div>
+        <div class="walkthrough-step">
+          <div class="walkthrough-copy" aria-live="polite" aria-atomic="true">
+            <span id="pk-step-count" class="step-count">选演示</span>
+            <div><strong id="pk-step-title">选择上方场景开始</strong><p id="pk-step-note">每段自动准备关键画面，手机内的操作仍然可以点击。</p></div>
+          </div>
+          <div class="step-tools" aria-label="演示步进">
+            <button type="button" class="walkthrough-cue" data-walkthrough-cue tabindex="-1" hidden></button>
+            <button type="button" data-step="prev" disabled>上一步</button>
+            <button type="button" data-step="replay" disabled>重播</button>
+            <button type="button" data-step="next" disabled>下一步</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="toolbar">
+      <nav id="pk-device-picker" aria-label="切换手机视角"></nav>
+      <div class="timing-controls" data-free-only aria-label="自由操作控制">
+        <button type="button" data-deck="advance" disabled>快进倒计时</button>
+        <button type="button" data-deck="reset">重置演示</button>
+      </div>
+      <div id="pk-simulated-controls" data-free-only class="simulated-controls" aria-label="模拟操作"></div>
+    </div>
+    <div id="pk-phones" aria-label="主播 A、主播 B 及观众端"></div>
+    <div class="walkthrough-pointer" aria-hidden="true" hidden>
+      <span class="pointer-ripple"></span>
+      <svg viewBox="0 0 36 44" width="34" height="42" focusable="false"><path d="M5 4v30l8-8 6 13 5-2-6-13h11Z"/></svg>
+    </div>
+  </main>
+  <script type="module" src="./room.js"></script>
+</body>
+</html>

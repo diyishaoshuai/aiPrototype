@@ -106,5 +106,18 @@ export const mockPrototypes = [
     pageStructure: [],
     createdAt: '2026-11-27',
     updatedAt: '2026-11-27'
+  },
+  {
+    _id: 'live-pk-link',
+    title: '直播间重构',
+    description: '两位主播和一位观众联动演示连麦、双人及多人 PK、随机匹配与赛后操作。',
+    category: '移动端',
+    tags: ['直播间', '连麦', 'PK'],
+    filePath: '/src/prototypes/live-pk-link/index.html',
+    previewCanvas: 'dotted',
+    status: 'PUBLISHED',
+    pageStructure: [],
+    createdAt: '2026-12-01',
+    updatedAt: '2026-12-01'
   }
 ]

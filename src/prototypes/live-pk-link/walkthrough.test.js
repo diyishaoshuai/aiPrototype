@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createSession, VIEWER } from './session.js'
+import { applyWalkthroughAction, createWalkthroughClock, walkthroughSteps, walkthroughs } from './walkthrough.js'
+import { walkthroughCue } from './walkthrough-pointer.js'
+
+const checks = {
+  anchor: [
+    m => { assert.equal(m.state.invite.kind, 'anchor'); assert.equal(m.view(VIEWER).panel, ''); assert.equal(m.phase(), 'single') },
+    m => { assert.equal(m.phase(), 'link'); assert.equal(m.roster().length, 2) },
+    m => { assert.equal(m.phase(), 'pk'); assert.equal(m.state.pk.mode, 'pair') }
+  ],
+  guest: [
+    m => { assert.equal(m.state.follows[0], false); assert.equal(m.state.request, null); assert.match(m.state.toast[VIEWER].message, /关注主播后/) },
+    m => { assert.equal(m.view(VIEWER).panel, 'guest-incoming'); assert.equal(m.state.toast[VIEWER], undefined) },
+    m => { assert.equal(m.state.guest.room, 0); assert.equal(m.state.pk.id, 1) },
+    m => { assert.deepEqual(m.guestSeats(0).map(g => g.id), [VIEWER, 10]); assert.equal(m.state.pk.id, 1) },
+    m => { assert.equal(m.state.guest, null); assert.deepEqual(m.guestSeats(0), []); assert.equal(m.state.room, 0); assert.equal(m.state.pk.id, 1) }
+  ],
+  fixed: [
+    m => { assert.equal(m.view(0).panel, 'mode'); assert.equal(m.view(0).layoutDraft, 'fixed') },
+    m => { assert.equal(m.state.options[0].layout, 'fixed'); assert.equal(m.state.guest, null); assert.equal(m.view(0).panel, '') },
+    m => { assert.equal(m.state.guest.room, 0); assert.equal(m.guestPlacement(0), 'local'); assert.equal(m.guestPlacement(1), null) }
+  ],
+  group: [
+    m => { assert.equal(m.roster().length, 3); assert.equal(m.view(0).panel, 'pk'); assert.equal(m.state.draft, null) },
+    m => { assert.equal(m.roster().length, 3); assert.equal(m.state.draft.mode, 'team'); assert.equal(m.view(1).panel, 'multi-setup') },
+    m => { assert.deepEqual(m.state.draft.teams, { 0: 1, 1: 1, 2: 0 }); assert.match(m.state.toast[1].message, /至少各有1位/) },
+    m => { assert.equal(m.state.pk.mode, 'team'); assert.deepEqual(m.state.pk.teams, { 0: 1, 1: 1, 2: 0 }) }
+  ],
+  layouts: [
+    m => { assert.equal(m.roster().length, 4); assert.equal(m.focus(0), null) },
+    m => { assert.equal(m.focus(0), null); assert.equal(m.focus(1), 1) },
+    m => { assert.deepEqual([m.focus(0), m.focus(1)], [2, 2]) },
+    m => { assert.deepEqual([m.focus(0), m.focus(1)], [1, 1]) },
+    m => { assert.deepEqual([m.focus(0), m.focus(1)], [null, 1]) },
+    m => { assert.deepEqual([m.focus(0), m.focus(1)], [null, null]) }
+  ],
+  history: [m => { assert.equal(m.view(0).panel, 'pk-history'); assert.deepEqual(m.state.history, []) }],
+  random: [
+    m => { assert.equal(m.view(0).panel, 'random-confirm'); assert.equal(m.view(1).panel, 'random-confirm'); assert.equal(m.phase(), 'single') },
+    m => { assert.deepEqual(m.state.match.accepted, [0]); assert.equal(m.state.pk, null) },
+    m => { assert.equal(m.phase(), 'pk'); assert.equal(m.state.pk.id, 1) }
+  ],
+  review: [
+    m => { assert.equal(m.phase(), 'review'); assert.equal(Math.ceil((m.state.review.end - m.now()) / 1000), 60); assert.equal(m.state.result.id, 1); assert.equal(m.state.replay, null); assert.deepEqual(m.roster(), [0, 1]) },
+    m => { assert.equal(m.phase(), 'link'); assert.equal(m.state.pk, null); assert.equal(m.state.seq, 1); assert.equal(m.state.history.length, 1); assert.deepEqual(m.roster(), [0, 1]); assert.equal(m.state.room, 0); assert.equal(m.view(VIEWER).panel, '') },
+    m => { assert.equal(m.phase(), 'link'); assert.equal(m.state.result.id, 1); assert.equal(m.view(VIEWER).panel, 'last') }
+  ],
+  replay: [
+    m => { assert.equal(m.state.pk.end - m.now(), 8_000) },
+    m => { assert.equal(m.state.replay.from, 0); assert.equal(m.state.pk.id, 1) },
+    m => { assert.equal(m.state.review.end - m.now(), 59_999); assert.equal(m.view(1).panel, 'replay'); assert.equal(m.state.history[0].result, '平局') },
+    m => { assert.equal(m.state.pk.id, 2); assert.equal(m.state.history.length, 1) },
+    m => { assert.equal(m.phase(), 'link'); assert.equal(m.view(VIEWER).panel, 'last'); assert.equal(m.state.result.id, 2) }
+  ],
+  recovery: [
+    m => { assert.equal(m.state.pk.id, 1); assert.ok(0 in m.state.away) },
+    m => { assert.equal(m.state.pk.id, 1); assert.equal(m.state.pk.end - m.now(), 292_000); assert.equal(0 in m.state.away, false) },
+    m => { assert.equal(m.phase(), 'single'); assert.equal(m.state.room, 0); assert.deepEqual(m.state.on, [true, true]) }
+  ]
+}
+
+function restore(m, c, scene, index, count = 4) {
+  c.reset(); m.reset()
+  const run = action => applyWalkthroughAction(m, ms => { c.elapse(ms); m.tick() }, action)
+  for (const action of scene.seed ?? []) run(action)
+  if (scene.id === 'layouts') m.dispatch(VIEWER, 'layout-demo', count)
+  for (const beat of walkthroughSteps(scene, count).slice(0, index + 1)) for (const action of beat.actions) run(action)
+}
+
+test('all walkthrough stops are deterministic, including backwards and cross-scene navigation', () => {
+  const c = createWalkthroughClock(), m = createSession(c.now)
+  for (const scene of walkthroughs) {
+    assert.equal(scene.steps.length, checks[scene.id].length)
+    const indexes = scene.steps.map((_, i) => i)
+    for (const i of [...indexes, ...indexes.slice().reverse()]) {
+      restore(m, c, scene, i)
+      checks[scene.id][i](m)
+    }
+  }
+})
+
+test('three-host guide changes the shared main host, never local focus', () => {
+  const c = createWalkthroughClock(), m = createSession(c.now)
+  const scene = walkthroughs.find(s => s.id === 'layouts')
+  assert.equal(walkthroughSteps(scene, 3).length, 4)
+  const expected = [[null, null], [2, 2], [1, 1], [null, null]]
+  for (const i of [0, 1, 2, 3, 2, 1, 0]) {
+    restore(m, c, scene, i, 3)
+    assert.deepEqual(m.roster(), [0, 1, 2])
+    assert.deepEqual([m.focus(0), m.focus(1)], expected[i])
+    m.dispatch(1, 'toggle-local-focus')
+    assert.deepEqual(m.state.link.local, [null, null])
+  }
+})
+
+test('talking in guide mode does not change deadlines; free mode resumes from the same time', () => {
+  let wall = 1000
+  const c = createWalkthroughClock(() => wall)
+  c.elapse(500)
+  wall += 10000
+  assert.equal(c.now(), 500)
+  c.resume(); wall += 250
+  assert.equal(c.now(), 750)
+  c.pause(); wall += 5000
+  assert.equal(c.now(), 750)
+  c.reset()
+  assert.equal(c.now(), 0)
+})
+
+test('simulated operations expose named controls rather than pointing at empty space', () => {
+  assert.equal(walkthroughCue(['advance'], {}), '推进倒计时')
+  assert.equal(walkthroughCue(['advance', '走完赛后60秒'], {}), '走完赛后60秒')
+  assert.equal(walkthroughCue(['batch', [], '切换九人布局'], {}), '切换九人布局')
+  assert.equal(walkthroughCue([VIEWER, 'away-demo', 0], { away: {} }), '模拟主播 A 暂离')
+  assert.equal(walkthroughCue([VIEWER, 'away-demo', 0], { away: { 0: 30_000 } }), '恢复主播 A')
+  assert.equal(walkthroughCue([0, 'open-pk'], {}), '')
+})
