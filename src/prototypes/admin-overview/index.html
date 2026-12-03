@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>后台运营数据概览 · 模拟原型</title>
+  <style>html,body{margin:0;min-height:100%;color-scheme:light}#pa-admin-overview{min-height:100vh}</style>
+</head>
+<body>
+<section id="pa-admin-overview" aria-label="云麓后台运营数据概览原型">
+  <aside class="pa-side" aria-label="后台导航">
+    <div class="pa-side-header" aria-hidden="true"></div>
+    <div class="pa-side-current" aria-current="page" aria-label="首页"><i data-lucide="layout-dashboard" aria-hidden="true"></i></div>
+    <div class="pa-side-icons" aria-hidden="true">
+      <i data-lucide="user"></i><i data-lucide="monitor"></i><i data-lucide="users"></i>
+      <i data-lucide="star"></i><i data-lucide="circle-help"></i><i data-lucide="credit-card"></i>
+      <i data-lucide="gift"></i><i data-lucide="chart-no-axes-column"></i><i data-lucide="calendar"></i>
+      <i data-lucide="presentation"></i><i data-lucide="send"></i><i data-lucide="grid-3x3"></i>
+      <i data-lucide="settings"></i>
+    </div>
+  </aside>
+  <main class="pa-main">
+    <header class="pa-header">
+      <div class="pa-bar">
+        <span class="pa-crumb"><i data-lucide="menu" aria-hidden="true"></i>首页</span>
+        <span class="pa-toolbar" aria-hidden="true"><i data-lucide="search"></i><i data-lucide="maximize"></i><i data-lucide="sun"></i><i data-lucide="bell"></i><span>产品</span></span>
+      </div>
+      <div class="pa-page-tabs"><i data-lucide="chevron-left" aria-hidden="true"></i><span class="pa-page-active">首页</span><span class="pa-demo">模拟数据</span></div>
+    </header>
+    <div class="pa-content">
+      <div class="pa-heading">
+        <div><h1>运营数据概览</h1><p>主播开播、用户在线与充值表现</p></div>
+        <div class="pa-range-control">
+          <div class="pa-tabs" role="group" aria-label="统计时间范围" aria-describedby="pa-stat-period">
+            <button type="button" data-range="1" aria-pressed="true">今日</button>
+            <button type="button" data-range="7" aria-pressed="false">近 7 天</button>
+            <button type="button" data-range="30" aria-pressed="false">近 30 天</button>
+          </div>
+          <span class="pa-range-meta" id="pa-stat-period" data-out="range">—</span>
+        </div>
+      </div>
+      <section class="pa-metrics" aria-label="运营指标">
+        <article class="pa-panel pa-metric"><div class="pa-metric-label" data-out="liveHostsLabel">今日开播主播</div><div class="pa-value"><span data-out="liveHosts">—</span><small>人</small></div><p>区间内开过播，同一主播只计一次</p></article>
+        <article class="pa-panel pa-metric"><div class="pa-metric-label" data-out="onAirLabel">当前开播主播</div><div class="pa-value"><span data-out="onAir">—</span><small>人</small></div><p data-out="onAirCaption">当前正在直播的主播人数</p></article>
+        <article class="pa-panel pa-metric"><div class="pa-metric-label" data-out="onlineUsersLabel">当前在线用户</div><div class="pa-value"><span data-out="onlineUsers">—</span><small>人</small></div><p data-out="onlineUsersCaption">当前同时在线人数</p></article>
+        <article class="pa-panel pa-metric pa-metric-recharge"><div class="pa-metric-label" data-out="payersLabel">今日充值人数</div><div class="pa-value"><span data-out="payers">—</span><small>人</small></div><p>区间内充值成功，同一账号只计一次</p></article>
+        <article class="pa-panel pa-metric pa-metric-recharge"><div class="pa-metric-label" data-out="amountLabel">今日充值金额</div><div class="pa-value"><span data-out="amount">—</span><small>元</small></div><p>区间内各渠道成功充值金额合计</p></article>
+      </section>
+      <div class="pa-board">
+        <section class="pa-panel pa-widget pa-online" aria-labelledby="pa-online-title">
+          <div class="pa-widget-head"><div><h2 id="pa-online-title">在线用户趋势</h2><p data-out="onlineCaption">每小时内最高同时在线人数</p></div><span class="pa-mark" data-out="peak">—</span></div>
+          <div class="pa-plot" data-chart="online"></div>
+        </section>
+        <section class="pa-panel pa-widget pa-channels" aria-labelledby="pa-channels-title">
+          <div class="pa-widget-head"><div><h2 id="pa-channels-title">充值渠道</h2><p>各渠道金额及占比</p></div></div>
+          <div class="pa-channel-stack" data-out="stack" aria-hidden="true"></div>
+          <div class="pa-channel-list" data-out="channels"></div>
+        </section>
+        <section class="pa-panel pa-widget" aria-labelledby="pa-payers-title">
+          <div class="pa-widget-head"><div><h2 id="pa-payers-title">充值人数趋势</h2><p data-out="payersCaption">每小时内成功充值账号去重</p></div></div>
+          <div class="pa-plot" data-chart="payers"></div>
+        </section>
+        <section class="pa-panel pa-widget" aria-labelledby="pa-amount-title">
+          <div class="pa-widget-head"><div><h2 id="pa-amount-title">充值金额趋势</h2><p data-out="amountCaption">每小时成功充值金额合计</p></div>
+            <select aria-label="充值金额趋势渠道" data-input="channel"><option value="all">全部渠道</option><option value="0">微信</option><option value="1">支付宝</option><option value="2">抖音</option></select>
+          </div>
+          <div class="pa-plot" data-chart="amount"></div>
+        </section>
+      </div>
+      <footer class="pa-foot"><span data-out="grain">今日 · 按小时汇总</span><span>北京时间</span></footer>
+      <p class="pa-sr" data-out="announcement" aria-live="polite"></p>
+    </div>
+  </main>
+</section>
+
+<style>
+#pa-admin-overview {
+  --page: light-dark(#f8f8f8,#101621); --surface: light-dark(#fff,#171f2d);
+  --ink: light-dark(#243247,#e9effa); --soft: light-dark(#606f80,#aebdd4);
+  --edge: light-dark(#dde2e9,#344056); --blue: light-dark(#2c5fe8,#95b7ff);
+  --blue-bg: light-dark(#edf2ff,#253754); --teal: light-dark(#07978a,#74d8ca);
+  --purple: light-dark(#7b4bc3,#c9a7fe); --bar: light-dark(#4472d6,#89acff);
+  --nav: light-dark(#04192a,#0d1420); --nav-ink: light-dark(#b6c4d4,#dbe8fa); --nav-active: light-dark(#0b3052,#234771);
+  display:grid; grid-template-columns:56px minmax(0,1fr); width:100%;
+  font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif; color:var(--ink); background:var(--page);
+  font-variant-numeric:tabular-nums;
+}
+#pa-admin-overview * {box-sizing:border-box}
+#pa-admin-overview h1,#pa-admin-overview h2,#pa-admin-overview p {margin:0}
+#pa-admin-overview .pa-side {background:var(--nav);color:var(--nav-ink)}
+#pa-admin-overview .pa-side-header {height:74px}
+#pa-admin-overview .pa-side-current {display:grid;place-items:center;height:46px;background:var(--nav-active);box-shadow:inset 2px 0 var(--blue)}
+#pa-admin-overview .pa-side-icons {display:grid;justify-items:center;gap:25px;padding:18px 0}
+#pa-admin-overview .pa-side svg,#pa-admin-overview .pa-header svg {width:15px;height:15px;flex:none}
+#pa-admin-overview .pa-main {min-width:0}
+#pa-admin-overview .pa-header {background:var(--surface);border-bottom:1px solid var(--edge)}
+#pa-admin-overview .pa-bar,#pa-admin-overview .pa-page-tabs {display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--soft);font-size:13px}
+#pa-admin-overview .pa-bar {min-height:42px;justify-content:space-between}
+#pa-admin-overview .pa-crumb,#pa-admin-overview .pa-toolbar {display:flex;align-items:center;gap:13px}
+#pa-admin-overview .pa-toolbar {margin-right:82px}
+#pa-admin-overview .pa-page-tabs {min-height:32px}
+#pa-admin-overview .pa-page-active {padding:3px 9px;border-radius:2px;background:light-dark(#409eff,#1c62a3);color:#fff;font-size:12px}
+#pa-admin-overview .pa-demo {font-size:11px;white-space:nowrap}
+#pa-admin-overview .pa-content {padding:14px 16px 12px;display:grid;gap:12px}
+#pa-admin-overview .pa-heading,#pa-admin-overview .pa-widget-head {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#pa-admin-overview h1 {font-size:21px;font-weight:680}
+#pa-admin-overview h2 {font-size:15px;font-weight:660}
+#pa-admin-overview p,#pa-admin-overview .pa-range-meta,#pa-admin-overview .pa-foot {font-size:12px;color:var(--soft)}
+#pa-admin-overview .pa-heading p,#pa-admin-overview .pa-widget-head p {margin-top:3px}
+#pa-admin-overview .pa-range-control {display:grid;justify-items:end;gap:5px;max-width:100%}
+#pa-admin-overview .pa-foot {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#pa-admin-overview .pa-tabs {display:inline-flex;gap:3px;padding:3px;background:var(--surface);border:1px solid var(--edge);border-radius:8px}
+#pa-admin-overview button,#pa-admin-overview select {font:inherit;font-size:12px;color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:6px;padding:5px 8px;white-space:nowrap}
+#pa-admin-overview .pa-tabs button {border:0}
+#pa-admin-overview button[aria-pressed="true"] {color:var(--blue);background:var(--blue-bg);font-weight:650}
+#pa-admin-overview .pa-metrics {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#pa-admin-overview .pa-panel {background:var(--surface);border:1px solid var(--edge);border-radius:10px;min-width:0}
+#pa-admin-overview .pa-metric {padding:11px 12px;display:grid;gap:4px}
+#pa-admin-overview .pa-metric-label {font-size:13px;color:var(--soft)}
+#pa-admin-overview .pa-value {display:flex;gap:4px;align-items:baseline;font-size:clamp(17px,2.55vw,26px);font-weight:710;line-height:1.2;overflow-wrap:anywhere}
+#pa-admin-overview .pa-value span {min-width:0}
+#pa-admin-overview .pa-value small {font-size:11px;font-weight:500;color:var(--soft)}
+#pa-admin-overview .pa-board {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#pa-admin-overview .pa-widget {padding:11px 12px 7px}
+#pa-admin-overview .pa-mark {font-size:11px;color:var(--blue);background:var(--blue-bg);border-radius:5px;padding:3px 7px}
+#pa-admin-overview .pa-plot {width:100%;height:158px;margin-top:4px}
+#pa-admin-overview .pa-plot svg {display:block;width:100%;height:100%;overflow:visible}
+#pa-admin-overview .pa-plot text {fill:var(--soft);font:11px system-ui,"Microsoft YaHei",sans-serif}
+#pa-admin-overview .pa-channel-stack {display:flex;height:7px;overflow:hidden;border-radius:5px;margin:15px 0 8px}
+#pa-admin-overview .pa-channel-row {display:grid;grid-template-columns:minmax(54px,1fr) auto 43px;column-gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--edge);font-size:12px}
+#pa-admin-overview .pa-channel-row:last-child {border-bottom:0}
+#pa-admin-overview .pa-channel-name {display:flex;align-items:center;gap:6px}
+#pa-admin-overview .pa-channel-row small {font:inherit;color:var(--soft);text-align:right}
+#pa-admin-overview .pa-dot {width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+#pa-admin-overview .pa-sr {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:760px){#pa-admin-overview {grid-template-columns:1fr}#pa-admin-overview .pa-side {display:none}}
+@media(max-width:640px){
+  #pa-admin-overview .pa-toolbar {margin-right:0}
+  #pa-admin-overview .pa-range-control {justify-items:start}
+  #pa-admin-overview .pa-metrics {grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  #pa-admin-overview .pa-metric {grid-column:span 2}
+  #pa-admin-overview .pa-metric-recharge {grid-column:span 3}
+}
+@media(max-width:580px){#pa-admin-overview .pa-content {padding:12px}#pa-admin-overview .pa-board {grid-template-columns:1fr}#pa-admin-overview .pa-metric {padding:8px}#pa-admin-overview .pa-metric p {font-size:11px}}
+@media(pointer:coarse){#pa-admin-overview button,#pa-admin-overview select {min-height:44px}}
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('pa-admin-overview');
+  const out = key => root.querySelector(`[data-out="${key}"]`);
+  const rangeButtons = Array.from(root.querySelectorAll('[data-range]'));
+  const filter = root.querySelector('[data-input="channel"]');
+  const number = new Intl.NumberFormat('zh-CN');
+  const format = x => number.format(x);
+  const channels = ['微信','支付宝','抖音'];
+  const colors = ['var(--teal)','var(--blue)','var(--purple)'];
+  const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone:'Asia/Shanghai', year:'numeric', month:'numeric', day:'numeric',
+    hour:'numeric', minute:'numeric', hourCycle:'h23'
+  }).formatToParts(new Date()).filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]));
+  const sample = {year:dateParts.year,month:dateParts.month,day:dateParts.day,hour:dateParts.hour,minute:dateParts.minute};
+  const clock = (h,m=0) => `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  const sampleDate = `${sample.month}/${sample.day}`;
+  const sampleTime = clock(sample.hour,sample.minute);
+  const current = {onAir:176,online:1284};
+  const wave = [180,137,93,72,58,62,109,220,370,462,538,720,876,792,697,648,736,913,1105,1450,1736,1468,1195,691];
+  const amounts = [30,50,68,100,128,198,328,500,648,1000];
+  const region = ['今日','近 7 天','近 30 天'];
+  let days = 1;
+  const mix = (a,b,c) => ((Math.imul(a,104729) ^ Math.imul(b+3,174763) ^ Math.imul(c+19,1199540897)) >>> 0) % 100003;
+  const liveAnchorHistory = Array.from({length:30}, (_, day) => {
+    const count = day === 29 ? 386 : 260 + mix(day,21,12)%181;
+    return Array.from({length:count},(_,i)=>(day*97+i*17)%1600);
+  });
+  const mock = Array.from({length:30}, (_, dayIndex) => {
+    const date = new Date(Date.UTC(sample.year,sample.month-1,sample.day-29+dayIndex));
+    const mmdd = `${date.getUTCMonth()+1}/${date.getUTCDate()}`;
+    const hours = wave.slice(0, dayIndex === 29 ? sample.hour+1 : 24).map((v,h) => {
+      const f = dayIndex === 29 ? 1 : .78 + (mix(dayIndex,0,0)%47)/100;
+      const snapshot = dayIndex===29 && h===sample.hour;
+      const online = Math.max(Math.round(v*f+(mix(dayIndex,h,2)%67)-27),snapshot ? current.online : 0);
+      const estimatedOnAir = Math.round(online*(.11+(mix(dayIndex,12,9)%28)/1000));
+      const onAir = Math.min(liveAnchorHistory[dayIndex].length,
+        Math.max(1,estimatedOnAir,snapshot ? current.onAir : 0));
+      const totalTx = Math.max(2,Math.round(v*f/39+(mix(dayIndex,h,3)%18)-6));
+      const rows = Array.from({length:totalTx},(_,j) => {
+        const n=mix(dayIndex,h,j);
+        return {uid:n%3900, channel:n%100<52?0:n%100<86?1:2, amount:amounts[(n%761)%amounts.length]};
+      });
+      return {label:clock(h),period:`${clock(h)}–${snapshot ? sampleTime : clock(h+1)}`,online,onAir,rows};
+    });
+    return {label:mmdd,period:dayIndex===29 ? `${mmdd}（截至 ${sampleTime}）` : mmdd,online:Math.max(...hours.map(h=>h.online)),
+      onAir:Math.max(...hours.map(h=>h.onAir)),rows:hours.flatMap(h=>h.rows),hours};
+  });
+  const dedup = rows => new Set(rows.map(r=>r.uid)).size;
+  const sum = rows => rows.reduce((t,r)=>t+r.amount,0);
+  const pick = (rows,ch) => ch==='all'?rows:rows.filter(r=>r.channel===Number(ch));
+  const ns = 'http://www.w3.org/2000/svg';
+  function svgTag(tag,attrs={},content='') {
+    const node = document.createElementNS(ns,tag);
+    for(const [key,val] of Object.entries(attrs)) node.setAttribute(key,String(val));
+    if(content) node.textContent=content;
+    return node;
+  }
+  function draw(key, title, periods, values, unit, type, color, measurement, scaleHint=0) {
+    const host = root.querySelector(`[data-chart="${key}"]`);
+    const w = Math.round(host.clientWidth); const h = 158;
+    if(w<100) return;
+    const max = Math.max(1,scaleHint,...values);
+    const step = (max/3<=10?Math.ceil(max/3):Math.ceil(max/3/10**Math.floor(Math.log10(max/3)))*10**Math.floor(Math.log10(max/3)));
+    const top = step*3;
+    const left = unit==='元'?39:34,right=14, upper=15,bottom=h-24;
+    const inner = w-left-right;
+    const stride = inner / values.length;
+    const xpos = j => left+stride*(j+.5);
+    const ypos = v => bottom-v/top*(bottom-upper);
+    const axisText = v => v>=10000?`${Number((v/10000).toFixed(1))}万`:String(v);
+    const peak=Math.max(...values);
+    const svg=svgTag('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':`${title}，${values.length} 个时段，每个时段显示${measurement}，最高 ${format(peak)} ${unit}`});
+    svg.append(svgTag('text',{x:0,y:11},unit));
+    for(let i=0;i<=3;i++) {
+      const y=ypos(i*step);
+      svg.append(svgTag('line',{x1:left,y1:y,x2:w-right,y2:y,stroke:'var(--edge)'}));
+      svg.append(svgTag('text',{x:left-5,y:y+4,'text-anchor':'end'},axisText(i*step)));
+    }
+    const tickCount = Math.min(periods.length,Math.max(2,Math.floor(inner/48)+1));
+    for(let t=0;t<tickCount;t++){
+      const i=Math.round(t*(periods.length-1)/Math.max(1,tickCount-1));
+      svg.append(svgTag('text',{x:Math.max(left+8,Math.min(w-20,xpos(i))),y:h-6,'text-anchor':'middle'},periods[i].label));
+    }
+    const tooltip=(i,v)=>`${periods[i].period} · ${measurement}：${format(v)} ${unit}`;
+    if(type==='line') {
+      const line=values.map((v,i)=>`${i?'L':'M'}${xpos(i)},${ypos(v)}`).join(' ');
+      svg.append(svgTag('path',{d:`${line} L${xpos(values.length-1)},${bottom} L${xpos(0)},${bottom} Z`,fill:color,opacity:.11,'pointer-events':'none'}));
+      svg.append(svgTag('path',{d:line,fill:'none',stroke:color,'stroke-width':2.35,'stroke-linejoin':'round','pointer-events':'none'}));
+      values.forEach((v,i)=>{
+        if(v===peak)svg.append(svgTag('circle',{cx:xpos(i),cy:ypos(v),r:3.5,fill:color,'pointer-events':'none'}));
+        svg.append(svgTag('rect',{x:left+stride*i,y:upper,width:stride,height:bottom-upper,fill:'transparent','data-tooltip':tooltip(i,v)}));
+      });
+    } else {
+      const bar=Math.max(3,Math.min(20,stride*.67));
+      values.forEach((v,i)=>svg.append(svgTag('rect',{x:xpos(i)-bar/2,y:ypos(v),width:bar,height:Math.max(0,bottom-ypos(v)),rx:2,fill:color,'data-tooltip':tooltip(i,v)})));
+    }
+    host.replaceChildren(svg);
+  }
+  function render() {
+    const data = days===1 ? mock.at(-1).hours : mock.slice(-days);
+    const rows = data.flatMap(d=>d.rows);
+    const online = data.map(d=>d.online);
+    const amountsAll = data.map(d=>sum(d.rows));
+    const label = region[days===1?0:days===7?1:2];
+    const total=sum(rows);
+    const today=days===1;
+    const onlinePeak=Math.max(...online);
+    out('liveHostsLabel').textContent=`${label}开播主播`;
+    out('liveHosts').textContent=format(new Set(liveAnchorHistory.slice(-days).flat()).size);
+    out('onAirLabel').textContent=today?'当前开播主播':`${label}同时开播峰值`;
+    out('onAir').textContent=format(today?current.onAir:Math.max(...data.map(d=>d.onAir)));
+    out('onAirCaption').textContent=today?'正在直播的主播':'统计区间内最高同时开播人数';
+    out('onlineUsersLabel').textContent=today?'当前在线用户':`${label}同时在线峰值`;
+    out('onlineUsers').textContent=format(today?current.online:onlinePeak);
+    out('onlineUsersCaption').textContent=today?'当前同时在线人数':'统计区间内最高同时在线人数';
+    out('payersLabel').textContent=`${label}充值人数`;
+    out('payers').textContent=format(dedup(rows));
+    out('amountLabel').textContent=`${label}充值金额`;
+    out('amount').textContent=format(total);
+    out('peak').textContent=`峰值 ${format(onlinePeak)} 人`;
+    out('onlineCaption').textContent=today?'每小时内最高同时在线人数':'每日最高同时在线人数';
+    out('payersCaption').textContent=today?'每小时内成功充值账号去重':'每个自然日内成功充值账号去重';
+    const selected=filter.value;
+    const channelLabel=selected==='all'?'全部渠道':channels[Number(selected)];
+    out('amountCaption').textContent=today?'各小时充值金额（元）':'各自然日充值金额（元）';
+    const firstDate=today?sampleDate:data[0].label;
+    out('range').textContent=`${firstDate} 00:00 至 ${sampleDate} ${sampleTime}（北京时间）`;
+    out('grain').textContent=`${label} · ${today?'按小时汇总':'按自然日汇总'}`;
+    out('channels').replaceChildren();
+    out('stack').replaceChildren();
+    channels.forEach((ch,i)=>{
+      const amount=sum(pick(rows,String(i)));
+      const pct=total?amount/total*100:0;
+      const stripe=document.createElement('span');stripe.style.cssText=`width:${pct}%;background:${colors[i]}`;
+      stripe.setAttribute('data-tooltip',`${ch} · ¥${format(amount)}`);out('stack').append(stripe);
+      const line=document.createElement('div');line.className='pa-channel-row';
+      line.innerHTML=`<span class="pa-channel-name"><i class="pa-dot" style="background:${colors[i]}" aria-hidden="true"></i>${ch}</span><strong>¥${format(amount)}</strong><small>${pct.toFixed(1)}%</small>`;
+      out('channels').append(line);
+    });
+    draw('online','在线用户趋势',data,online,'人','line','var(--blue)','最高同时在线');
+    draw('payers','充值人数趋势',data,data.map(d=>dedup(d.rows)),'人','bars','var(--bar)','充值人数（去重）');
+    draw('amount',`${channelLabel}充值金额趋势`,data,data.map(d=>sum(pick(d.rows,selected))),'元','bars',selected==='all'?'var(--bar)':colors[Number(selected)],'成功充值金额',Math.max(...amountsAll));
+  }
+  function announce() {
+    out('announcement').textContent=`${out('liveHostsLabel').textContent} ${out('liveHosts').textContent} 人，充值金额趋势显示${filter.options[filter.selectedIndex].text}。`;
+  }
+  function restore(saved) {
+    if(!saved) return;
+    const candidate=Number(saved.days);
+    if([1,7,30].includes(candidate)) days=candidate;
+    if(['all','0','1','2'].includes(saved.channel))filter.value=saved.channel;
+    rangeButtons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.range)===days)));
+  }
+  function save() {window.openai?.setWidgetState?.({modelContent:{days,channel:filter.value}})?.catch(()=>{});}
+  restore(window.openai?.widgetState?.modelContent ?? window.openai?.widgetState);
+  rangeButtons.forEach(button=>button.addEventListener('click',()=>{restore({days:button.dataset.range});render();announce();save();}));
+  filter.addEventListener('change',()=>{render();announce();save();});
+  window.addEventListener('openai:set_globals',event=>{const state=event.detail?.globals?.widgetState;restore(state?.modelContent??state);render();});
+  let frame=0;
+  const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(render);});
+  observer.observe(root);
+  render();
+})();
+</script>
+<script>
+(() => {
+  // 原稿使用 data-lucide 占位符；本地补齐矢量图标，避免预览依赖外部资源。
+  const icons = {
+    'layout-dashboard': '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    monitor: '<rect x="2" y="3" width="20" height="15" rx="2"/><path d="M8 22h8m-4-4v4"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    star: '<path d="m12 2 3.1 6.3 7 1-5.05 4.92 1.2 6.96L12 17.9l-6.25 3.28 1.2-6.96L1.9 9.3l7-1z"/>',
+    'circle-help': '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01"/>',
+    'credit-card': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20m-15 6h3"/>',
+    gift: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M2 8h20M12 8v13M12 8H7a2.5 2.5 0 1 1 2.5-2.5L12 8Zm0 0h5a2.5 2.5 0 1 0-2.5-2.5L12 8Z"/>',
+    'chart-no-axes-column': '<path d="M4 20v-6h4v6m4 0V4h4v16m4 0v-9h4v9"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+    presentation: '<path d="M3 3h18v13H3zM8 21l4-5 4 5m-4-5v5"/>',
+    send: '<path d="m22 2-7 20-4-9-9-4Z M22 2 11 13"/>',
+    'grid-3x3': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>',
+    maximize: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+    'chevron-left': '<path d="m15 18-6-6 6-6"/>'
+  };
+  document.querySelectorAll('#pa-admin-overview [data-lucide]').forEach(node => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.7');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = icons[node.dataset.lucide] || icons['circle-help'];
+    node.replaceWith(svg);
+  });
+})();
+</script>
+</body>
+</html>

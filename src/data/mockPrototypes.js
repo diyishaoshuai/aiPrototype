@@ -108,6 +108,18 @@ export const mockPrototypes = [
     updatedAt: '2026-11-27'
   },
   {
+    _id: 'admin-overview',
+    title: '后台运营数据概览',
+    description: '云麓后台运营数据概览原型，使用模拟数据演示开播、在线与充值指标及时间范围切换。',
+    category: '网页端',
+    tags: ['运营后台', '数据概览', '网页端'],
+    filePath: '/src/prototypes/admin-overview/index.html',
+    status: 'PUBLISHED',
+    pageStructure: [],
+    createdAt: '2026-12-03',
+    updatedAt: '2026-12-03'
+  },
+  {
     _id: 'live-pk-link',
     title: '直播间重构',
     description: '两位主播和一位观众联动演示连麦、双人及多人 PK、随机匹配与赛后操作。',

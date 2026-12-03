@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => {
           'xingqu-client': resolve(__dirname, 'src/prototypes/xingqu-client/index.html'),
           'whale-recharge': resolve(__dirname, 'src/prototypes/whale-recharge/index.html'),
           'feedback-prototype': resolve(__dirname, 'src/prototypes/feedback-prototype/index.html'),
+          'admin-overview': resolve(__dirname, 'src/prototypes/admin-overview/index.html'),
           'live-pk-link': resolve(__dirname, 'src/prototypes/live-pk-link/index.html')
         },
         output: {
