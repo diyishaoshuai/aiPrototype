@@ -19,7 +19,7 @@ const checks = {
     m => { assert.equal(m.state.guest, null); assert.deepEqual(m.guestSeats(0), []); assert.equal(m.state.room, 0); assert.equal(m.state.pk.id, 1) }
   ],
   fixed: [
-    m => { assert.equal(m.view(0).panel, 'mode'); assert.equal(m.view(0).layoutDraft, 'fixed') },
+    m => { assert.equal(m.view(0).panel, 'guest-layout'); assert.equal(m.view(0).layoutDraft, 'fixed'); assert.equal(m.state.options[0].layout, 'float') },
     m => { assert.equal(m.state.options[0].layout, 'fixed'); assert.equal(m.state.guest, null); assert.equal(m.view(0).panel, '') },
     m => { assert.equal(m.state.guest.room, 0); assert.equal(m.guestPlacement(0), 'local'); assert.equal(m.guestPlacement(1), null) }
   ],

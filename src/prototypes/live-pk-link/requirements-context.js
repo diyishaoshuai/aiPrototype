@@ -3,6 +3,10 @@ import { createWorkbenchDemo, demoSections } from './workbench-scenes.js'
 
 export default {
   defaultEdition: 'standard',
+  downloads: {
+    word: new URL('./downloads/requirements.docx', import.meta.url).href,
+    markdown: new URL('./downloads/requirements.md', import.meta.url).href
+  },
   editionLabels: Object.fromEntries(Object.entries(editions).map(([id, edition]) => [id, edition.label])),
   intro: '按模块查阅直播间连线、观众连麦和 PK 的实现规则、异常处理与验收标准。',
   navigation: [

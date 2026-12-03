@@ -1,3 +1,4 @@
+import '../../styles/live-workspace.css'
 import './room.css'
 import { createSession, DEVICES, HOSTS, VIEWER, EXTRAS, people, demoGuestIds, PK_GUEST_LIMIT } from './session.js'
 import { applyWalkthroughAction, createWalkthroughClock, walkthroughSteps, editionWalkthroughs } from './walkthrough.js'
@@ -267,8 +268,7 @@ function room(i) {
   const guestOptions = s.options[r]
   const guestAction = s.guest?.room === r ? btn('连线中', 'guest-tools', '', 'tool') : !game.canApply(r) ? '' :
     s.request === r ? btn('等待连线', 'queue', '', 'tool') :
-    game.normalPK() && linked || !linked && guestOptions?.layout
-      ? btn('连线', 'apply', '', 'tool') : ''
+    btn('连线', 'apply', '', 'tool')
   const more = game.canApply(r)
   const toolbar = isViewer
     ? guestAction + (more && !s.guest && s.request !== r ? btn(glyph('···') + '更多', 'viewer-more', '', 'tool') : '')
@@ -352,9 +352,7 @@ const guestBody = i => {
   const s = game.state, v = game.view(i)
   const tabs = tab('申请消息' + (s.request === i ? ' · 1' : ''), 'guest-tab', 'requests', v.guestTab === 'requests') +
     tab('邀请连线', 'guest-tab', 'invite', v.guestTab === 'invite')
-  const standalone = s.options[i].layout && !s.link
-  const tools = (standalone || s.pk ? btn('⚙', 'guest-settings', '', '', 'aria-label="连线设置"') : '') +
-    (standalone ? btn('⏻', 'guest-mode-stop', '', 'power', 'aria-label="关闭观众连线"') : '')
+  const tools = game.canApply(i) ? btn('⚙', 'guest-settings', '', '', 'aria-label="连线设置"') : ''
   if (v.guestTab === 'invite') {
     const invitation = s.room === i ? row(VIEWER, '房内观众',
       s.guest?.room === i ? '<span class="muted-text">连线中</span>' : s.guestInvite?.room === i ? '<span class="muted-text">已邀请</span>' :
@@ -494,14 +492,14 @@ function sheet(i) {
         '<label class="checkbox"><input type="checkbox" name="skipMute">不再提醒</label>', '', 'peer-mute']
     case 'viewer-more':
       return ['更多', btn('↔ 连线', 'apply', '', 'tool-choice')]
-    case 'mode': {
+    case 'guest-layout': {
       const layoutOption = (text, key) => btn('<span class="layout-icon ' + key + '" aria-hidden="true"></span>' + text,
         'layout', key, 'layout-option', `aria-pressed="${v.layoutDraft === key}"`)
-      return ['连线模式',
-        '<div class="mode-select"><div class="horizontal-cards"><div class="mode-card"><b>观众连线</b><small>最多支持同时连线' + maxSoloGuests + '名观众</small></div></div></div>' +
-        btn('布局 ｜ 预览 ›', 'layout-preview', '', 'mode-preview-link') +
+      return ['观众麦位布局',
+        '<p class="empty">最多支持同时连线' + maxSoloGuests + '名观众。更换布局不影响连麦权限。</p>' +
+        btn('预览布局 ›', 'layout-preview', '', 'mode-preview-link') +
         '<div class="layout-options">' + edition.guestLayouts.map(key => layoutOption(key === 'float' ? '浮动小窗' : '固定小窗', key)).join('') + '</div>' +
-        btn('立即开启', 'enable', '', 'pink wide mode-confirm'), '', 'mode']
+        btn('应用布局', 'save-guest-layout', '', 'pink wide'), btn('‹', 'guest-settings', '', '', 'aria-label="返回连线设置"'), 'mode']
     }
     case 'layout-preview': {
       const floating = v.layoutDraft === 'float'
@@ -510,16 +508,18 @@ function sheet(i) {
       return [(floating ? '浮动' : '固定') + '小窗布局预览',
         '<div class="layout-photo' + (floating ? ' float' : '') + '" role="img" aria-label="主播主画面与右列嘉宾小窗示意">' +
         '<div class="layout-photo-seats" aria-hidden="true">' + seats + '</div></div>',
-        btn('‹', 'mode-back', '', 'preview-back', 'aria-label="返回连线模式"') + btn('立即开启', 'enable', '', 'preview-enable'), 'layout-preview']
+        btn('‹', 'mode-back', '', 'preview-back', 'aria-label="返回麦位布局"') + btn('应用布局', 'save-guest-layout', '', 'preview-enable'), 'layout-preview']
     }
     case 'requests': return guestBody(i)
     case 'guest-settings':
-      return ['观众连线设置', btn('连线申请权限 ›', 'permissions', '', 'tool-choice'), btn('‹', 'guest-back', '', '', 'aria-label="返回申请消息"')]
+      return ['观众连线设置', btn('连线申请权限 ›', 'permissions', '', 'tool-choice') +
+        (game.canSetGuestLayout(i) ? btn('观众麦位布局 ›', 'guest-layout', '', 'tool-choice') : ''),
+        btn('‹', 'guest-back', '', '', 'aria-label="返回申请消息"')]
     case 'permissions': {
       const p = s.options[i]
       const choice = (text, key, on, disabled = false) => btn(text + signed(on && !disabled, '✓'), 'permission', key, 'permission', `aria-pressed="${on}" ${disabled ? 'disabled' : ''}`)
       const toggle = (text, key) => btn(text + '<span aria-hidden="true" class="switch"></span>', 'permission', key, 'permission', `aria-pressed="${p[key]}"`)
-      return ['连线申请权限', choice('不需要申请', 'direct', !p.approval, p.inviteOnly) + choice('需要申请', 'required', p.approval, p.inviteOnly) +
+      return ['连线申请权限', choice('无需审批', 'direct', !p.approval, p.inviteOnly) + choice('需要审批', 'required', p.approval, p.inviteOnly) +
         (edition.advancedGuestPermissions ? toggle('仅接收粉丝的连线申请', 'fansOnly') + toggle('仅允许通过邀请连线', 'inviteOnly') : ''),
         btn('‹', 'guest-settings', '', '', 'aria-label="返回连线设置"')]
     }

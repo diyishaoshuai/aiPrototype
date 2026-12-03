@@ -1,5 +1,5 @@
 <template>
-  <div class="preview-page">
+  <div class="preview-page" :class="{ 'live-workspace-theme': requirements?.key === 'live-pk-link' }">
     <header class="preview-header">
       <div class="header-content" :class="{ 'with-requirements': requirements }">
         <div class="header-left">
@@ -20,6 +20,7 @@
             @click="showRequirements()">文档</button>
         </nav>
         <div class="header-right">
+          <div v-if="requirements" ref="downloadTarget" class="download-target"></div>
           <button class="share-btn" @click="handleShare" title="分享原型">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M9 12C9 13.3807 7.88071 14.5 6.5 14.5C5.11929 14.5 4 13.3807 4 12C4 10.6193 5.11929 9.5 6.5 9.5C7.88071 9.5 9 10.6193 9 12Z" stroke="currentColor" stroke-width="2"/>
@@ -157,7 +158,8 @@
     </div>
     <RequirementsPane v-if="requirements && hasOpenedRequirements" v-show="activeView === 'requirements'"
       id="requirements-preview-body" :key="requirements.key" :document-key="requirements.key"
-      :edition="documentEdition" :target="documentTarget" :active="activeView === 'requirements'" />
+      :edition="documentEdition" :target="documentTarget" :download-target="downloadTarget"
+      :active="activeView === 'requirements'" />
   </div>
 </template>
 
@@ -169,6 +171,7 @@ import { Document, Folder, FolderOpened, HomeFilled, List, Filter, TrendCharts }
 import { ElMessage } from 'element-plus'
 import { hasRequirementsDocument } from '@/data/requirementsDocuments'
 import { previewMessages } from '@/utils/prototypePreviewMessages'
+import '@/styles/live-workspace.css'
 
 const RequirementsPane = defineAsyncComponent(() => import('@/components/RequirementsPane.vue'))
 
@@ -186,6 +189,7 @@ const activeView = ref('prototype')
 const hasOpenedRequirements = ref(false)
 const documentTarget = ref(null)
 const documentEdition = ref('')
+const downloadTarget = ref(null)
 const requirements = computed(() => {
   const config = prototype.value?.requirementsDocument
   return config && hasRequirementsDocument(config.key) ? config : null
@@ -533,13 +537,38 @@ const getPageIcon = (data) => {
   color: #204c91;
   box-shadow: 0 1px 3px #23477210;
 }
+.preview-page.live-workspace-theme {
+  background: var(--ws-canvas) var(--ws-canvas-pattern) 0 0 / var(--ws-canvas-size);
+  font-family: var(--ws-font);
+}
+.live-workspace-theme .preview-header {
+  background: var(--ws-surface);
+  border-color: var(--ws-line);
+  box-shadow: var(--ws-shadow);
+}
+.live-workspace-theme .info h2 { color: var(--ws-ink); }
+.live-workspace-theme .category-badge { color: var(--ws-accent); background: var(--ws-accent-soft); }
+.live-workspace-theme .preview-switch,
+.live-workspace-theme .back-btn { color: var(--ws-muted); background: var(--ws-subtle); }
+.live-workspace-theme .preview-switch button { color: var(--ws-copy); border-radius: var(--ws-control-radius); }
+.live-workspace-theme .preview-switch button:hover,
+.live-workspace-theme .back-btn:hover { color: var(--ws-accent); background: var(--ws-accent-soft); }
+.live-workspace-theme .preview-switch button[aria-pressed="true"] {
+  color: var(--ws-accent);
+  background: var(--ws-surface);
+  border-color: var(--ws-accent-line);
+  box-shadow: var(--ws-shadow);
+}
+.live-workspace-theme .share-btn { background: var(--ws-accent); }
+.live-workspace-theme .share-btn:hover { background: var(--ws-accent-hover); box-shadow: var(--ws-shadow-raised); }
 @media (max-width: 660px) {
   .header-content.with-requirements { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-inline: 12px; }
   .with-requirements .preview-switch { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
   .with-requirements .header-right { grid-column: 2; grid-row: 1; }
-  .with-requirements .header-left { gap: 8px; }
-  .with-requirements .info { gap: 6px; }
-  .with-requirements .info h2 { font-size: 17px; }
+  .with-requirements .header-left { gap: 8px; min-width: 0; }
+  .with-requirements .back-btn { flex: none; }
+  .with-requirements .info { gap: 6px; min-width: 0; }
+  .with-requirements .info h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .with-requirements .category-badge { padding: 3px 6px; white-space: nowrap; }
 }
 
@@ -572,7 +601,10 @@ const getPageIcon = (data) => {
 .header-right {
   display: flex;
   align-items: center;
+  gap: 8px;
 }
+
+.download-target { display: contents; }
 
 .share-btn {
   display: flex;
@@ -822,6 +854,7 @@ const getPageIcon = (data) => {
   background-image: radial-gradient(#e8e3e8 0.8px, transparent 0.8px);
   background-size: 14px 14px;
 }
+.live-workspace-theme .preview-area.is-dotted { background: none; }
 
 .canvas-iframe {
   align-self: stretch;

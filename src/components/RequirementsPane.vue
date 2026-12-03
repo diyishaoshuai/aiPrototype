@@ -1,18 +1,34 @@
 <template>
   <main class="prd-workspace" aria-label="文档">
+    <Teleport v-if="active && downloadTarget && downloadOptions.length" :to="downloadTarget">
+      <details ref="downloadMenu" class="prd-download" @keydown.esc.stop="closeDownload(true)" @focusout="onDownloadFocusOut">
+        <summary aria-label="下载文档" title="下载文档">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4" /></svg>
+          <span class="prd-download-label">下载文档</span>
+          <svg class="prd-download-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <ul aria-label="下载格式">
+          <li v-for="option in downloadOptions" :key="option.extension">
+            <a :href="option.url" :download="`${document.title}.${option.extension}`" @click="closeDownload(true)">
+              <span>{{ option.label }}</span><small>.{{ option.extension }}</small>
+            </a>
+          </li>
+        </ul>
+      </details>
+    </Teleport>
     <div class="prd-shell" :class="{ 'has-workbench': workbench, 'has-demo': currentDemo, 'has-reference': showReference }">
       <aside class="prd-index">
         <header class="prd-index-head">
           <span class="prd-index-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4V20H6zM14 3.5V8h4M9 12h6m-6 4h6" /></svg>
           </span>
-          <div><strong>章节目录</strong><span v-if="document">{{ document.version }}</span></div>
+          <div class="prd-index-title"><strong>章节目录</strong><span v-if="document">{{ document.version }}</span></div>
         </header>
         <nav class="prd-nav" aria-label="章节目录">
           <button class="prd-nav-home" type="button" :aria-current="isHome ? 'page' : undefined"
             data-prd-chapter="document-home" @click="jump('document-home')">文档首页</button>
-          <section v-for="group in navigation" :key="group.label">
-            <h2>{{ group.label }}</h2>
+          <section v-for="group in navigation" :key="group.label" class="prd-nav-group">
+            <h2 class="prd-nav-group-title">{{ group.label }}</h2>
             <template v-for="item in group.items" :key="item.id">
               <button type="button" :data-prd-chapter="item.id"
                 :aria-current="currentId === item.id ? 'page' : undefined" @click="jump(item.id)">{{ item.label }}</button>
@@ -28,10 +44,10 @@
       <details ref="mobileIndex" class="prd-mobile-index">
         <summary><strong>章节目录</strong><span>{{ currentLabel }}</span></summary>
         <nav class="prd-nav" aria-label="文档模块">
-          <button type="button" data-prd-chapter="document-home"
+          <button class="prd-nav-home" type="button" data-prd-chapter="document-home"
             :aria-current="isHome ? 'page' : undefined" @click="jump('document-home')">文档首页</button>
-          <section v-for="group in navigation" :key="group.label">
-            <h2>{{ group.label }}</h2>
+          <section v-for="group in navigation" :key="group.label" class="prd-nav-group">
+            <h2 class="prd-nav-group-title">{{ group.label }}</h2>
             <button v-for="item in group.items" :key="item.id" type="button" :data-prd-chapter="item.id"
               :aria-current="currentId === item.id ? 'page' : undefined" @click="jump(item.id)">{{ item.label }}</button>
           </section>
@@ -129,6 +145,7 @@ const props = defineProps({
   documentKey: { type: String, required: true },
   edition: { type: String, default: '' },
   target: { type: Object, default: null },
+  downloadTarget: { type: Object, default: null },
   active: { type: Boolean, default: false }
 })
 const HOME = 'document-home'
@@ -142,7 +159,12 @@ const reading = ref(null)
 const content = ref(null)
 const homeHeading = ref(null)
 const mobileIndex = ref(null)
+const downloadMenu = ref(null)
 const document = shallowRef(null)
+const downloadOptions = computed(() => [
+  { label: 'Word', extension: 'docx', url: document.value?.downloads?.word },
+  { label: 'Markdown', extension: 'md', url: document.value?.downloads?.markdown }
+].filter(option => option.url))
 const sections = shallowRef([])
 const error = ref(false)
 const currentId = ref(HOME)
@@ -273,6 +295,17 @@ function handleAnchor(event) {
   jump(id)
 }
 
+function closeDownload(restoreFocus = false) {
+  const menu = downloadMenu.value
+  if (!menu?.open) return
+  if (restoreFocus) menu.querySelector('summary')?.focus()
+  menu.open = false
+}
+
+function onDownloadFocusOut(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) closeDownload()
+}
+
 function markVersion() {
   const data = document.value
   const id = editionId.value
@@ -295,7 +328,7 @@ function markVersion() {
 }
 
 watch([document, editionId, () => props.active, () => props.target], async () => {
-  if (!document.value || !props.active) { ++jumpRequest; return }
+  if (!document.value || !props.active) { closeDownload(); ++jumpRequest; return }
   await nextTick()
   if (!props.active) return
   if (props.target && props.target !== lastTarget) {

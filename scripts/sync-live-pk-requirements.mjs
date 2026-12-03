@@ -1,17 +1,30 @@
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
 
 const source = process.env.LIVE_PK_PRD_PATH ?? process.argv[2]
 if (!source) throw new Error('Usage: node scripts/sync-live-pk-requirements.mjs <path to requirements Markdown>')
 const documentPath = resolve(source)
-const sourceText = readFileSync(documentPath, 'utf8')
-const sha256 = createHash('sha256').update(sourceText.replace(/\r\n/g, '\n')).digest('hex')
+const sourceText = readFileSync(documentPath, 'utf8').replace(/\r\n/g, '\n')
+const hash = value => createHash('sha256').update(value).digest('hex')
+const sha256 = hash(sourceText)
 const out = new URL('../src/prototypes/live-pk-link/requirements.generated.json', import.meta.url)
+const downloads = new URL('./downloads/', out)
+const markdownOut = new URL('requirements.md', downloads)
+const wordOut = new URL('requirements.docx', downloads)
+const previous = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null
+const wordExport = 'pa-png-natural-pagination-v1'
+const wordIsCurrent = previous?.sha256 === sha256 && previous.wordExport === wordExport && Boolean(previous.wordSha256) &&
+  existsSync(wordOut) && hash(readFileSync(wordOut)) === previous.wordSha256
 if (process.argv.includes('--check')) {
-  if (JSON.parse(readFileSync(out, 'utf8')).sha256 !== sha256) throw new Error('Requirements snapshot is stale. Regenerate it from the Markdown source.')
-  console.log('Requirements snapshot matches the Markdown source.')
+  if (previous?.sha256 !== sha256 || !wordIsCurrent ||
+    !existsSync(markdownOut) || hash(readFileSync(markdownOut, 'utf8').replace(/\r\n/g, '\n')) !== sha256) {
+    throw new Error('The requirements snapshot or a downloadable file is stale. Regenerate them from the Markdown source.')
+  }
+  console.log('Requirements snapshot and both downloads match the Markdown source.')
   process.exit(0)
 }
 const toolDir = process.env.PA_MD_TOOL_DIR ?? join(dirname(documentPath), '..', 'tools', 'md-to-word')
@@ -93,6 +106,29 @@ if (diagramSources.length) {
   }
 }
 
-const snapshot = { generatedFrom: '直播间重构需求文档 ' + version, sha256, title, version, headings, html }
+function generateWord() {
+  if (process.platform !== 'win32') throw new Error('Generate the Word download on Windows with the PA Markdown to Word tool.')
+  const scratch = mkdtempSync(join(tmpdir(), 'live-pk-word-'))
+  const output = join(scratch, basename(documentPath).replace(/\.md$/i, '.docx'))
+  try {
+    execFileSync('powershell.exe', [
+      '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', resolve(toolDir, 'md-to-word.ps1'),
+      documentPath, '-DiagramFormat', 'png', '-OutputDir', scratch, '-SkipWordLayoutPolish'
+    ], { stdio: 'inherit' })
+    return readFileSync(output)
+  } finally {
+    if (existsSync(output)) unlinkSync(output)
+    rmdirSync(scratch)
+  }
+}
+
+const word = wordIsCurrent ? readFileSync(wordOut) : generateWord()
+if (hash(readFileSync(documentPath, 'utf8').replace(/\r\n/g, '\n')) !== sha256) {
+  throw new Error('The Markdown source changed during sync. Run the command again.')
+}
+const snapshot = { generatedFrom: '直播间重构需求文档 ' + version, sha256, wordExport, wordSha256: hash(word), title, version, headings, html }
+mkdirSync(downloads, { recursive: true })
+writeFileSync(markdownOut, sourceText, 'utf8')
+if (!wordIsCurrent) writeFileSync(wordOut, word)
 writeFileSync(out, JSON.stringify(snapshot, null, 2) + '\n', 'utf8')
 console.log(version + ': ' + headings.length + ' headings, ' + diagramSources.length + ' diagrams')

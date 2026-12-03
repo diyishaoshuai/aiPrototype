@@ -1,12 +1,12 @@
 const standard = Object.freeze({
   id: 'standard', label: '标准版', multi: true, team: true, spectatorMic: true,
-  visitorVideo: true, pkMic: true, guestLayouts: ['float', 'fixed'],
+  visitorVideo: true, pkMic: true, guestResult: true, guestLayouts: ['float', 'fixed'],
   advancedGuestPermissions: true, pkHistory: true, multiApproval: false,
   replay: true, spotlight: true
 })
 const yunlu = Object.freeze({
   ...standard, id: 'yunlu', label: '云麓版', team: false, visitorVideo: false,
-  pkMic: false, guestLayouts: ['float'], advancedGuestPermissions: false,
+  pkMic: false, guestResult: false, guestLayouts: ['float'], advancedGuestPermissions: false,
   pkHistory: false, multiApproval: true
 })
 const ranlive = Object.freeze({

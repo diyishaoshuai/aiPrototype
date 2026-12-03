@@ -74,7 +74,6 @@ export function createWorkbenchDemo(id, editionId) {
       title: '观众上麦与麦位',
       init() {
         if (edition.pkMic) connect('pk')
-        else if (edition.spectatorMic) { d(A, 'open-link'); d(A, 'enable') }
       },
       state: () => {
         if (!edition.spectatorMic) return { available: false, status: '燃 Live 版不开放观众上麦。' }
@@ -92,13 +91,13 @@ export function createWorkbenchDemo(id, editionId) {
         if (count && !solo) actions.push(action('other-guest', count === PK_GUEST_LIMIT ? '尝试让第 3 位上麦' : '让第 2 位观众上麦',
           () => d(A, 'join-demo-guest', demoGuestIds[A].find(guest => !model.guest(guest)))))
         return {
-          description: solo ? '仅单播支持浮动语音小窗；主播连线后，观众下麦但不退房。' :
+          description: solo ? '单播可直接申请语音连麦，不用主播先开启；主播连线后，观众下麦但不退房。' :
             `双人 PK 中，每房最多 ${PK_GUEST_LIMIT} 位观众。只占所属主播的半屏，不新增一整排。`,
           status: solo && linked ? '主播连线已开始，观众已下麦，仍留在直播间。' :
             model.state.request === A ? '观众申请已送达，等待主播审批。' : model.state.guestInvite ? '主播已发出邀请，等待观众接受。' :
               model.state.toast[A]?.message === '观众麦位已满' ? '本房麦位已满，第 3 位未上麦，PK 继续。' :
                 count ? (solo ? '观众已语音上麦。' : `A 房已上麦 ${count} / ${PK_GUEST_LIMIT}，PK 状态不变。`) :
-                  (solo ? '单播中，语音麦位已开启。' : '双人 PK 进行中，当前没有观众上麦。'),
+                  (solo ? '单播中，观众可发起语音连麦。' : '双人 PK 进行中，当前没有观众上麦。'),
           guestCount: count,
           actions
         }

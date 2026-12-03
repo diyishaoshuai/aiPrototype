@@ -23,8 +23,8 @@ const PK = 300_000
 const REVIEW = 60_000
 const peer = i => 1 - i
 const name = i => people[i].name
-const options = () => ({ layout: null, approval: true, fansOnly: false, inviteOnly: false })
-const phone = () => ({ panel: '', pkTab: 'pk', guestTab: 'requests', layoutDraft: 'fixed', query: '', searchDone: false, target: null })
+const options = () => ({ layout: 'float', approval: true, fansOnly: false, inviteOnly: false })
+const phone = () => ({ panel: '', pkTab: 'pk', guestTab: 'requests', layoutDraft: 'float', query: '', searchDone: false, target: null })
 
 export function createSession(getTime = Date.now, editionId = 'standard') {
   const edition = getEdition(editionId)
@@ -69,7 +69,7 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
   }
   const focus = r => edition.spotlight && inLink(r) && phase() === 'link' ? s.link.focus ?? (roster().length === 3 ? null : s.link.local[r]) : null
   const canApply = i => edition.spectatorMic && live(i) && (!inLink(i) || edition.pkMic && normalPK())
-  const hasGuestFlow = i => canApply(i) && (inLink(i) || s.options[i].layout)
+  const canSetGuestLayout = i => canApply(i) && !inLink(i) && edition.guestLayouts.length > 1
   const isCaller = i => s.link?.owner === i
   const dismissable = i => !['incoming', 'pk-kickoff-incoming', 'replay', 'guest-incoming', 'random-confirm', 'reshape-incoming', 'confirm-add-with-guests'].includes(view(i).panel)
 
@@ -189,7 +189,6 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
         for (const h of HOSTS) if (members.includes(h)) say(h, p.mode === 'team' && p.teams[h] !== p.teams[i] ? '由于对方主动结束PK，我方本场PK被判定为胜利' : '本场PK提前结束')
       }
       for (const host of HOSTS) open(host)
-      if (i === s.guest?.room && !s.options[i].layout) dropGuest()
       return
     }
     s.link = null; s.pk = null; s.review = null; s.result = null
@@ -199,9 +198,9 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
       say(i, '由于我方主动结束PK，本场PK被判定为失败')
       say(peer(i), '由于对方主动结束PK，我方本场PK被判定为胜利')
     }
-    if (s.guest && !s.options[s.guest.room].layout) dropGuest()
-    if (s.guestInvite && !s.options[s.guestInvite.room].layout) dismissGuestInvite()
-    if (s.request !== null && !s.options[s.request].layout) {
+    if (s.guest && !canApply(s.guest.room)) dropGuest()
+    if (s.guestInvite && !canApply(s.guestInvite.room)) dismissGuestInvite()
+    if (s.request !== null && !canApply(s.request)) {
       s.request = null
       if (['queue', 'withdraw-confirm'].includes(view(VIEWER).panel)) open(VIEWER)
     }
@@ -223,9 +222,10 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
   }
   function dropGuest(showResult = true) {
     if (!s.guest) return
-    const seconds = Math.max(0, Math.floor((now() - s.guest.since) / 1000))
+    const show = showResult && edition.guestResult
+    const seconds = show ? Math.max(0, Math.floor((now() - s.guest.since) / 1000)) : null
     s.guest = null
-    open(VIEWER, showResult ? 'guest-result' : '', seconds)
+    open(VIEWER, show ? 'guest-result' : '', seconds)
   }
   function changeRoom(room) {
     const old = s.room
@@ -699,26 +699,31 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
         if (member && edition.spectatorMic) {
           if (!canApply(i)) { feedback(i, '当前玩法不支持观众连线'); break }
           v.guestTab = 'requests'
-          if (hasGuestFlow(i)) open(i, 'requests')
-          else { v.layoutDraft = edition.guestLayouts.at(-1); open(i, 'mode') }
+          open(i, 'requests')
+        }
+        break
+      case 'guest-layout':
+        if (member && canSetGuestLayout(i) && v.panel === 'guest-settings') {
+          v.layoutDraft = s.options[i].layout
+          open(i, 'guest-layout')
         }
         break
       case 'layout':
-        if (member && v.panel === 'mode' && edition.guestLayouts.includes(arg)) v.layoutDraft = arg
+        if (member && canSetGuestLayout(i) && v.panel === 'guest-layout' && edition.guestLayouts.includes(arg)) v.layoutDraft = arg
         break
       case 'layout-preview':
-        if (member && v.panel === 'mode') open(i, 'layout-preview')
+        if (member && canSetGuestLayout(i) && v.panel === 'guest-layout') open(i, 'layout-preview')
         break
       case 'mode-back':
-        if (member && v.panel === 'layout-preview') open(i, 'mode')
+        if (member && canSetGuestLayout(i) && v.panel === 'layout-preview') open(i, 'guest-layout')
         break
-      case 'enable':
-        if (member && canApply(i) && !inLink(i) && edition.guestLayouts.includes(v.layoutDraft) && ['mode', 'layout-preview'].includes(v.panel)) {
-          s.options[i].layout = v.layoutDraft; v.guestTab = 'requests'; open(i, 'requests')
+      case 'save-guest-layout':
+        if (member && canSetGuestLayout(i) && ['guest-layout', 'layout-preview'].includes(v.panel) && edition.guestLayouts.includes(v.layoutDraft)) {
+          s.options[i].layout = v.layoutDraft; open(i, 'guest-settings')
         }
         break
       case 'guest-tab':
-        if (member && hasGuestFlow(i) && ['requests','invite'].includes(arg)) { v.guestTab = arg; open(i, 'requests') }
+        if (member && canApply(i) && ['requests','invite'].includes(arg)) { v.guestTab = arg; open(i, 'requests') }
         break
       case 'pk-guest-invite':
         if (member && edition.pkMic && normalPK() && inLink(i)) { v.guestTab = 'invite'; open(i, 'requests') }
@@ -730,7 +735,7 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
         open(i)
         break
       case 'guest-settings': case 'permissions':
-        if (member && hasGuestFlow(i)) open(i, op)
+        if (member && canApply(i)) open(i, op)
         break
       case 'permission':
         if (member && v.panel === 'permissions') {
@@ -740,16 +745,14 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
           if (s.request === i && (p.inviteOnly || (p.fansOnly && !s.follows[i]))) { s.request = null; open(VIEWER); feedback(VIEWER, '连线申请权限已变更') }
         }
         break
-      case 'guest-mode-stop':
-        if (member && s.options[i].layout) { s.options[i].layout = null; if (s.request === i) s.request = null; if (s.guest?.room === i) dropGuest(); if (s.guestInvite?.room === i) dismissGuestInvite(); open(i) }
-        break
       case 'apply': {
         if (!audience || !canApply(r) || s.guest) break
         const p = s.options[r]
-        if ((p.layout || s.pk) && p.inviteOnly) { open(i); feedback(i, '只能通过主播邀请连麦哦') }
+        if (p.inviteOnly) { open(i); feedback(i, '只能通过主播邀请连麦哦') }
         else if (p.fansOnly && !s.follows[r]) { open(i); feedback(i, '关注主播后可申请连线') }
         else if (guestFull(r)) { open(i); feedback(i, '观众麦位已满') }
-        else if ((p.layout || normalPK()) && !p.approval) joinGuest(r)
+        else if (s.request === r) open(i, 'queue')
+        else if (!p.approval) joinGuest(r)
         else { s.request = r; open(i, 'queue') }
         break
       }
@@ -763,20 +766,20 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
         if (audience && v.panel === 'withdraw-confirm' && live(r) && s.request === r) { s.request = null; open(i, 'queue') }
         break
       case 'accept-viewer':
-        if (member && s.room === i && s.request === i && hasGuestFlow(i) && !s.guest && !s.options[i].inviteOnly && (!s.options[i].fansOnly || s.follows[i])) joinGuest(i)
+        if (member && s.room === i && s.request === i && canApply(i) && !s.guest && !s.options[i].inviteOnly && (!s.options[i].fansOnly || s.follows[i])) joinGuest(i)
         break
       case 'reject-viewer':
         if (member && s.request === i) { s.request = null; open(VIEWER); feedback(VIEWER, '主播未接受本次连线申请') }
         break
       case 'invite-viewer':
-        if (member && s.room === i && hasGuestFlow(i) && !s.guest && !s.guestInvite) {
+        if (member && s.room === i && canApply(i) && !s.guest && !s.guestInvite) {
           if (guestFull(i)) { feedback(i, '观众麦位已满'); break }
           s.guestInvite = { room: i, expires: now() + INVITATION }
           open(VIEWER, 'guest-incoming')
         }
         break
       case 'guest-accept':
-        if (audience && s.guestInvite && s.guestInvite.room === r && hasGuestFlow(r)) joinGuest(r)
+        if (audience && s.guestInvite && s.guestInvite.room === r && canApply(r)) joinGuest(r)
         break
       case 'guest-reject':
         if (audience && s.guestInvite) dismissGuestInvite()
@@ -822,6 +825,6 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
     tick()
   }
 
-  return { edition, get state() { return s }, now, phase, view, watch, live, watchable, watchRooms, focus, roster, inLink, normalPK, guestPlacement, guest, guestSeats, guestFull, isCaller, dismissable, pending, hasGuestFlow, canApply,
+  return { edition, get state() { return s }, now, phase, view, watch, live, watchable, watchRooms, focus, roster, inLink, normalPK, guestPlacement, guest, guestSeats, guestFull, isCaller, dismissable, pending, canSetGuestLayout, canApply,
     dispatch, tick, advance, reset() { s = fresh() } }
 }

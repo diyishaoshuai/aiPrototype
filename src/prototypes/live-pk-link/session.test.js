@@ -202,7 +202,7 @@ test('the first invited anchor inherits all-room spotlight when the original cal
 
 test('guest permissions and video preview never reset a seat or the PK clock', () => {
   const { model: m, d, connect } = rig()
-  d(0, 'open-link'); d(0, 'enable')
+  d(0, 'open-link')
   d(VIEWER, 'apply'); assert.equal(m.state.request, 0)
   d(VIEWER, 'withdraw'); assert.equal(m.state.request, 0)
   d(VIEWER, 'withdraw-confirm'); assert.equal(m.state.request, null)
@@ -228,8 +228,8 @@ test('guest permissions and video preview never reset a seat or the PK clock', (
 
 test('regular PK preserves room permissions, queue and invited guest without replacing the match', () => {
   const { model: m, d, connect } = rig()
-  d(0, 'open-link'); d(0, 'enable')
-  d(0, 'permissions'); d(0, 'permission', 'inviteOnly'); d(0, 'guest-mode-stop')
+  d(0, 'open-link')
+  d(0, 'permissions'); d(0, 'permission', 'inviteOnly')
   connect('pk')
   const pk = m.state.pk
   const link = m.state.link
@@ -273,7 +273,7 @@ test('guest placement follows the owning host in both views and never becomes a 
   for (const owner of [0, 1]) {
     const { model: m, d, connect } = rig()
     if (owner === 1) d(VIEWER, 'visit', owner)
-    d(owner, 'open-link'); d(owner, 'enable')
+    d(owner, 'open-link')
     d(owner, 'invite-viewer'); d(VIEWER, 'guest-accept')
     assert.equal(m.guestPlacement(owner), 'local')
     assert.equal(m.guestPlacement(1 - owner), null)
@@ -461,7 +461,9 @@ test('linked pair PK does not start on the sender alone, a rejection, or a stale
 
 test('Yunlu audience mic is floating, voice only and limited to solo rooms', () => {
   const { model: m, d, connect } = rig('yunlu')
-  d(0, 'open-link'); d(0, 'layout', 'fixed'); d(0, 'enable')
+  d(0, 'open-link'); d(0, 'guest-settings'); d(0, 'guest-layout')
+  assert.equal(m.canSetGuestLayout(0), false)
+  assert.equal(m.view(0).panel, 'guest-settings')
   assert.equal(m.state.options[0].layout, 'float')
   d(0, 'permissions'); d(0, 'permission', 'fansOnly'); d(0, 'permission', 'inviteOnly')
   assert.equal(m.state.options[0].fansOnly, false)
@@ -470,13 +472,68 @@ test('Yunlu audience mic is floating, voice only and limited to solo rooms', () 
   assert.equal(m.state.guest.media, 'voice')
   assert.notEqual(m.view(VIEWER).panel, 'guest-preview')
   connect('anchor'); assert.equal(m.state.guest, null); assert.equal(m.canApply(0), false)
+  assert.equal(m.view(VIEWER).panel, '')
   d(0, 'start-pk'); d(1, 'kickoff-accept')
   d(0, 'open-link'); d(VIEWER, 'apply'); d(0, 'join-demo-guest', 10)
   assert.equal(m.state.request, null); assert.equal(m.guestSeats(0).length, 0)
-  assert.equal(m.hasGuestFlow(0), false)
+  assert.equal(m.canApply(0), false)
   m.advance(); m.advance(); d(0, 'pk-history')
   assert.notEqual(m.view(0).panel, 'pk-history')
   d(0, 'last'); assert.equal(m.view(0).panel, 'last')
+})
+
+test('Yunlu removes the guest result, not the confirmation or the room', () => {
+  const endMic = [
+    ['viewer disconnects', d => {
+      d(VIEWER, 'guest-tools'); d(VIEWER, 'guest-down')
+      return VIEWER
+    }],
+    ['host disconnects the viewer', d => {
+      d(0, 'guest-seat', VIEWER); d(0, 'guest-down')
+      return 0
+    }]
+  ]
+  for (const edition of ['yunlu', 'standard']) for (const [caseName, end] of endMic) {
+    const { model: m, d, elapse } = rig(edition)
+    d(0, 'open-link')
+    d(0, 'invite-viewer'); d(VIEWER, 'guest-accept')
+    assert.equal(m.state.guest?.room, 0, caseName)
+    elapse(3500)
+    const confirmer = end(d)
+    assert.equal(m.view(confirmer).panel, 'guest-down', caseName)
+    assert.equal(m.state.guest?.room, 0, caseName)
+    d(confirmer, 'guest-disconnect')
+    assert.equal(m.state.guest, null, caseName)
+    assert.equal(m.watch(VIEWER), 0, caseName)
+    assert.equal(m.view(VIEWER).panel, edition === 'yunlu' ? '' : 'guest-result', caseName)
+    assert.equal(m.view(VIEWER).target, edition === 'yunlu' ? null : 3, caseName)
+    if (edition === 'yunlu') {
+      d(VIEWER, 'apply')
+      assert.equal(m.state.request, 0, caseName)
+    }
+  }
+})
+
+test('eligible rooms receive applications before host interaction, and direct mode skips new applications', () => {
+  for (const edition of ['standard', 'yunlu']) {
+    const { model: m, d } = rig(edition)
+    assert.equal(m.view(0).panel, '')
+    d(VIEWER, 'apply')
+    assert.equal(m.state.request, 0)
+    assert.equal(m.state.guest, null)
+    d(0, 'open-link')
+    assert.equal(m.view(0).panel, 'requests')
+    d(0, 'reject-viewer')
+    assert.equal(m.state.request, null)
+    d(VIEWER, 'apply')
+    d(0, 'guest-settings'); d(0, 'permissions'); d(0, 'permission', 'direct')
+    assert.equal(m.state.request, 0)
+    assert.equal(m.state.guest, null)
+    d(VIEWER, 'withdraw'); d(VIEWER, 'withdraw-confirm')
+    d(VIEWER, 'apply')
+    assert.equal(m.state.request, null)
+    assert.equal(m.state.guest.room, 0)
+  }
 })
 
 test('Yunlu free-for-all invites all current anchors, handles refusal, and settles on remote exit', () => {

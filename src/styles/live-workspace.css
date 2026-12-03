@@ -1,0 +1,27 @@
+/* Shared by the preview shell and the separate live-prototype iframe. */
+.live-workspace-theme {
+  --ws-font: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --ws-canvas: #f6f6fb;
+  --ws-surface: #fff;
+  --ws-subtle: #f6f5fb;
+  --ws-line: #e2e0ec;
+  --ws-ink: #242336;
+  --ws-copy: #3e4056;
+  --ws-muted: #61637c;
+  --ws-accent: #51438f;
+  --ws-accent-hover: #443576;
+  --ws-accent-soft: #eeebf9;
+  --ws-accent-line: #dcd4f1;
+  --ws-marker: #7462b5;
+  --ws-group: #eae8f3;
+  --ws-group-ink: #41405d;
+  --ws-focus: #7462b5;
+  --ws-scroll: #cecadf;
+  --ws-radius: 12px;
+  --ws-control-radius: 7px;
+  --ws-gap: 12px;
+  --ws-shadow: 0 3px 12px #2621410a;
+  --ws-shadow-raised: 0 8px 24px #2621411c;
+  --ws-canvas-pattern: radial-gradient(#dedbea .8px, transparent .8px);
+  --ws-canvas-size: 14px 14px;
+}

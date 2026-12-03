@@ -36,8 +36,9 @@ export const walkthroughs = [
   },
   {
     id: 'fixed', name: '固定小窗', steps: [
-      step('选择固定小窗', '主播从底栏「连线」进入连线模式，选择「固定小窗」。', [A], [[A, 'open-link'], [A, 'layout', 'fixed']]),
-      step('刚开启，没人上麦', '左侧是主播画面，右列预留 5 个观众麦位。观众还没上麦，不显示真实头像或摄像头画面。', [A, W], [[A, 'enable'], close(A)]),
+      step('选择固定小窗', '主播从底栏「连线 → 连线设置 → 观众麦位布局」选择「固定小窗」。布局不影响申请。', [A],
+        [[A, 'open-link'], [A, 'guest-settings'], [A, 'guest-layout'], [A, 'layout', 'fixed']]),
+      step('应用布局，还没有人上麦', '左侧是主播画面，右列预留 5 个观众麦位。观众还没上麦，不显示真实头像或摄像头画面。', [A, W], [[A, 'save-guest-layout'], close(A)]),
       step('第一位观众上麦', '主播同意申请后，第一位观众占据右列第一个麦位，其他空位和主画面不跳动。', [A, W], [[W, 'apply'], [A, 'open-link'], [A, 'accept-viewer']])
     ]
   },
@@ -115,11 +116,11 @@ export const walkthroughs = [
 const yunluGuest = {
   id: 'yunlu-guest', name: '单播观众语音连麦',
   steps: [
-    step('只提供浮动小窗', '单播主播可开启观众连线；不提供固定小窗。', [A], [[A, 'open-link']]),
-    step('只保留申请审批设置', '开启后，到「连线设置 → 连线申请权限」查看「需要申请／不需要申请」。', [A], [[A, 'enable'], [A, 'guest-settings'], [A, 'permissions']]),
-    step('观众申请并上麦', '主播同意后，观众以语音上麦，不提供视频切换。', [A, W], [close(A), [W, 'apply'], [A, 'open-link'], [A, 'accept-viewer']]),
-    step('主播互连后结束观众连麦', '进入主播连线后，观众回到看播，双方都不再提供观众连麦入口。', everyone,
-      [[A, 'open-pk'], [A, 'pk-tab', 'anchor'], send(A, 'anchor'), accept, close(A), close(B), close(W)])
+    step('可直接发起连麦申请', '单播时观众直接点「连线」，不用主播先开启；默认由主播处理申请。', [A, W], [[W, 'apply'], [A, 'open-link']]),
+    step('查看申请审批设置', '到「连线设置 → 连线申请权限」可选「需要审批／无需审批」。本次演示保留需要审批。', [A], [[A, 'guest-settings'], [A, 'permissions']]),
+    step('主播同意后，观众上麦', '主播在申请列表点「接受」，观众以语音上麦，不提供视频切换。', [A, W], [[A, 'open-link'], [A, 'accept-viewer']]),
+    step('主播互连后结束观众连麦', '观众下麦后直接留在原房，不弹下麦结果；主播连线期间不再开放观众连麦。', everyone,
+      [[A, 'open-pk'], [A, 'pk-tab', 'anchor'], send(A, 'anchor'), accept, close(A), close(B)])
   ]
 }
 const yunluMulti = {
