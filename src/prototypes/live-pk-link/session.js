@@ -4,6 +4,7 @@ export const HOSTS = [0, 1]
 export const VIEWER = 9
 export const DEVICES = [...HOSTS, VIEWER]
 export const PK_GUEST_LIMIT = 2
+export const GUEST_INVITE_TIMEOUT_TEXT = '连麦邀请已超时，对方未响应'
 export const demoGuestIds = [[10, 11], [12, 13]]
 export const people = {
   0: { name: '小岚', uid: '920100', tone: '#78546f' },
@@ -26,20 +27,22 @@ const name = i => people[i].name
 const options = () => ({ layout: 'float', approval: true, fansOnly: false, inviteOnly: false })
 const phone = () => ({ panel: '', pkTab: 'pk', guestTab: 'requests', layoutDraft: 'float', query: '', searchDone: false, target: null })
 
-export function createSession(getTime = Date.now, editionId = 'standard') {
+export function createSession(getTime = Date.now, editionId = 'standard', getGuestInviteTime = getTime) {
   const edition = getEdition(editionId)
   const fresh = () => ({
     on: [true, true], extraRooms: [], room: 0, previousRoom: null,
     screens: Object.fromEntries(DEVICES.map(i => [i, phone()])),
     options: [options(), options()], toast: {}, messages: {},
     invite: null, kickoff: null, replay: null, link: null, pk: null, review: null, result: null, seq: 0,
-    request: null, guestInvite: null, guest: null, demoGuests: {}, guestOrder: 0, offset: 0,
+    request: null, guestInvite: null, guest: null, demoGuests: {}, guestOrder: 0, offset: 0, guestInviteOffset: 0,
     follows: [true, true], queueAt: {}, match: null, draft: null,
     addInvite: null, reshape: null, history: [], duration: [PK, PK],
     away: {}, viewerEnded: false
   })
   let s = fresh()
   const now = () => getTime() + s.offset
+  const guestInviteNow = () => getGuestInviteTime() + s.offset + s.guestInviteOffset
+  const guestInviteRemaining = () => s.guestInvite ? Math.max(0, s.guestInvite.expires - guestInviteNow()) : null
   const view = i => s.screens[i]
   const open = (i, panel = '', target = null) => Object.assign(view(i), { panel, target })
   const live = i => HOSTS.includes(i) && s.on[i]
@@ -48,9 +51,12 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
   const registerRooms = members => { s.extraRooms = [...new Set([...s.extraRooms, ...members.filter(h => EXTRAS.includes(h))])] }
   const phase = () => s.pk ? 'pk' : s.review ? 'review' : s.link ? 'link' : 'single'
   const watch = i => i === VIEWER ? s.room : i
-  const feedback = (i, message) => { s.toast[i] = { message, expires: now() + 3200 } }
+  const feedback = (i, message, guestClock = false) => {
+    s.toast[i] = { message, expires: (guestClock ? guestInviteNow() : now()) + 3200, ...(guestClock ? { guestClock } : {}) }
+  }
   const say = (i, message) => { s.messages[i] = message }
-  const pending = () => [s.invite?.expires, s.kickoff?.expires, s.guestInvite?.expires, s.pk?.end, s.review?.end,
+  const pending = () => [s.invite?.expires, s.kickoff?.expires,
+    s.guestInvite ? now() + guestInviteRemaining() : undefined, s.pk?.end, s.review?.end,
     s.replay?.expires, s.match?.expires, s.addInvite?.expires, s.reshape?.expires, ...Object.values(s.queueAt), ...Object.values(s.away)].filter(Number.isFinite)
   const roster = () => s.link?.members ?? []
   const inLink = i => roster().includes(i)
@@ -132,9 +138,11 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
     s.reshape = null
     for (const i of HOSTS) if (view(i).panel === 'reshape-incoming') open(i)
   }
-  function dismissGuestInvite() {
+  function dismissGuestInvite(message = '') {
+    const inv = s.guestInvite
     s.guestInvite = null
     if (view(VIEWER).panel === 'guest-incoming') open(VIEWER)
+    if (inv && message) feedback(inv.room, message, true)
   }
   function createLink(owner, members = [owner, peer(owner)]) {
     registerRooms(members)
@@ -152,7 +160,10 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
     const p = s.pk
     const loser = ender == null ? null : p.mode === 'team' ? p.teams[ender] : ender
     const item = { id: p.id, own: 0, opponent: 0, result: loser === null ? '平局' : '提前结束',
-      mode: p.mode, members: [...p.members], teams: { ...p.teams }, reason, loser }
+      mode: p.mode, members: [...p.members], teams: { ...p.teams }, reason, loser,
+      // The interactive model has no gift scoring; capture the same zero scores shown in the live view.
+      scores: Object.fromEntries(p.members.map(h => [h, 0])),
+      ...(p.mode === 'team' ? { teamScores: { 0: 0, 1: 0 } } : {}) }
     s.result = item
     s.history.push(item)
   }
@@ -283,7 +294,7 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
       rejectKickoff(s.kickoff.targets.filter(h => !s.kickoff.accepted.includes(h)))
       changed = true
     }
-    if (s.guestInvite && s.guestInvite.expires <= t) { dismissGuestInvite(); changed = true }
+    if (guestInviteRemaining() === 0) { dismissGuestInvite(GUEST_INVITE_TIMEOUT_TEXT); changed = true }
     if (s.match?.expires <= t) { clearMatch('匹配确认已超时'); changed = true }
     if (Object.values(s.queueAt).some(at => at <= t)) { clearMatch('暂未匹配到合适的主播'); changed = true }
     if (s.replay?.expires <= t) { dismissReplay(); changed = true }
@@ -321,7 +332,8 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
       }
     }
     for (const i of DEVICES) {
-      if (s.toast[i]?.expires <= t) { delete s.toast[i]; changed = true }
+      const notice = s.toast[i]
+      if (notice && notice.expires <= (notice.guestClock ? guestInviteNow() : t)) { delete s.toast[i]; changed = true }
     }
     return changed
   }
@@ -487,6 +499,9 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
         break
       case 'pk-history':
         if (member && edition.pkHistory) open(i, 'pk-history')
+        break
+      case 'pk-history-detail':
+        if (member && edition.pkHistory && v.panel === 'pk-history') open(i, 'pk-history', v.target === arg ? null : arg)
         break
       case 'random-join':
         if (!member || inLink(i) || s.invite || s.match || i in s.queueAt) break
@@ -774,7 +789,7 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
       case 'invite-viewer':
         if (member && s.room === i && canApply(i) && !s.guest && !s.guestInvite) {
           if (guestFull(i)) { feedback(i, '观众麦位已满'); break }
-          s.guestInvite = { room: i, expires: now() + INVITATION }
+          s.guestInvite = { room: i, expires: guestInviteNow() + INVITATION }
           open(VIEWER, 'guest-incoming')
         }
         break
@@ -782,7 +797,7 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
         if (audience && s.guestInvite && s.guestInvite.room === r && canApply(r)) joinGuest(r)
         break
       case 'guest-reject':
-        if (audience && s.guestInvite) dismissGuestInvite()
+        if (audience && s.guestInvite?.room === r) dismissGuestInvite(name(VIEWER) + '未接受连线邀请')
         break
       case 'guest-tools':
         if (audience && s.guest?.room === r) open(i, 'guest-tools')
@@ -824,7 +839,12 @@ export function createSession(getTime = Date.now, editionId = 'standard') {
     s.offset += Math.max(0, deadline - now()) + 1
     tick()
   }
+  function advanceGuestInvite() {
+    if (!s.guestInvite) return
+    s.guestInviteOffset += guestInviteRemaining()
+    tick()
+  }
 
   return { edition, get state() { return s }, now, phase, view, watch, live, watchable, watchRooms, focus, roster, inLink, normalPK, guestPlacement, guest, guestSeats, guestFull, isCaller, dismissable, pending, canSetGuestLayout, canApply,
-    dispatch, tick, advance, reset() { s = fresh() } }
+    dispatch, tick, advance, advanceGuestInvite, guestInviteRemaining, reset() { s = fresh() } }
 }

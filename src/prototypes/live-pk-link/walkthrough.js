@@ -27,11 +27,14 @@ export const walkthroughs = [
     id: 'guest', name: '观众上麦', seed: [...directPK, [A, 'permissions'], [A, 'permission', 'fansOnly'], close(A), [W, 'follow-demo']],
     steps: [
       step('非粉丝点连线', '当前房间仅接收粉丝申请；未关注的观众主动点连线会被拦截。', [W], [[W, 'apply']]),
-      step('主播主动邀请', '仅粉丝限制针对主动申请；主播仍可邀请这位房内观众。', [A, W], [['elapse', 3_300], [A, 'open-link'], [A, 'guest-tab', 'invite'], [A, 'invite-viewer']]),
+      step('主播主动邀请', '仅粉丝限制针对主动申请；观众可在 10 秒内接受或拒绝本次邀请。', [A, W], [['elapse', 3_300], [A, 'open-link'], [A, 'guest-tab', 'invite'], [A, 'invite-viewer']]),
       step('第一位上麦，占用主播半屏内的区域', '本房主播的画面缩短，腾出的区域分成两格：一格是观众，另一格仍为空。对方主播画面和 PK 总高度不变。', everyone, [[W, 'guest-accept'], close(A)]),
       step('第二位上麦，填入同一侧空位', '从主播端「连线 → 邀请连线」模拟第二位观众上麦。两个麦位并排，不再挤压主播画面。', everyone, [[A, 'open-link'], [A, 'guest-tab', 'invite'], [A, 'join-demo-guest', guest2]]),
       step('请下麦，不影响另一位观众或 PK', '先移除模拟观众，再将第一位观众请下麦。两格都空后，主播画面恢复原高；观众仍留房，PK 继续。', everyone,
-        [[A, 'guest-seat', guest2], [A, 'guest-down'], [A, 'guest-disconnect'], [A, 'guest-seat', W], [A, 'guest-down'], [A, 'guest-disconnect'], close(W)])
+        [[A, 'guest-seat', guest2], [A, 'guest-down'], [A, 'guest-disconnect'], [A, 'guest-seat', W], [A, 'guest-down'], [A, 'guest-disconnect'], close(W)]),
+      step('再次邀请，观众不应答', '可以等倒计时归零，也可以点「下一步」直接看超时结果。', [A, W],
+        [[A, 'open-link'], [A, 'guest-tab', 'invite'], [A, 'invite-viewer']]),
+      step('邀请超时，PK 继续', '观众端收起弹窗并留在原房。主播看到超时提示，恢复「邀请」，本局 PK 不受影响。', [A, W], [['guest-timeout']])
     ]
   },
   {
@@ -73,7 +76,9 @@ export const walkthroughs = [
   },
   {
     id: 'history', name: 'PK记录', steps: [
-      step('第一次打开也有数据', '从主播端「PK → PK记录」进入，可直接展示对手、比分、日期和胜负。预置条目标记为演示样例。', [A], [[A, 'open-pk'], [A, 'pk-history']])
+      step('先看本场胜负与比分', '从主播端「PK → PK记录」进入。双人对战一行看清比分；预置条目标记为演示样例。', [A], [[A, 'open-pk'], [A, 'pk-history']]),
+      step('组队：队伍总分与个人得分分开', '我方始终在左，保留真实队色。点「查看明细」可逐个核对队员和个人得分。', [A], [[A, 'pk-history-detail', 'demo-2']]),
+      step('多人：看自己的排名和全员得分', '各自为战显示个人得分排名。展开后能看到每位主播，包括同分并列的名次。', [A], [[A, 'pk-history-detail', 'demo-multi']])
     ]
   },
   {
@@ -116,7 +121,10 @@ export const walkthroughs = [
 const yunluGuest = {
   id: 'yunlu-guest', name: '单播观众语音连麦',
   steps: [
-    step('可直接发起连麦申请', '单播时观众直接点「连线」，不用主播先开启；默认由主播处理申请。', [A, W], [[W, 'apply'], [A, 'open-link']]),
+    step('主播主动邀请，观众不应答', '受邀弹窗显示 10 秒倒计时。可以等归零，或点「下一步」直接看超时结果。', [A, W],
+      [[A, 'open-link'], [A, 'guest-tab', 'invite'], [A, 'invite-viewer']]),
+    step('邀请超时，仍在原直播间', '观众端收起弹窗，不上麦、不退房；主播收到超时提示，可以再次邀请。', [A, W], [['guest-timeout']]),
+    step('可直接发起连麦申请', '单播时观众直接点「连线」，不用主播先开启；默认由主播处理申请。', [A, W], [[W, 'apply'], [A, 'open-link'], [A, 'guest-tab', 'requests']]),
     step('查看申请审批设置', '到「连线设置 → 连线申请权限」可选「需要审批／无需审批」。本次演示保留需要审批。', [A], [[A, 'guest-settings'], [A, 'permissions']]),
     step('主播同意后，观众上麦', '主播在申请列表点「接受」，观众以语音上麦，不提供视频切换。', [A, W], [[A, 'open-link'], [A, 'accept-viewer']]),
     step('主播互连后结束观众连麦', '观众下麦后直接留在原房，不弹下麦结果；主播连线期间不再开放观众连麦。', everyone,
@@ -143,6 +151,7 @@ export function editionWalkthroughs(id) {
 export function applyWalkthroughAction(game, elapse, action) {
   const [who, op, value] = action
   if (who === 'advance') game.advance()
+  else if (who === 'guest-timeout') game.advanceGuestInvite()
   else if (who === 'elapse') elapse(op)
   else if (who === 'batch') for (const item of op) applyWalkthroughAction(game, elapse, item)
   else game.dispatch(who, op, value)

@@ -14,7 +14,7 @@ const picker = root.querySelector('#pk-device-picker')
 const demo = root.querySelector('#pk-simulated-controls')
 const clockSource = createWalkthroughClock()
 let edition = getEdition(new URLSearchParams(location.search).get('edition'))
-let game = createSession(clockSource.now, edition.id)
+let game = createSession(clockSource.now, edition.id, Date.now)
 const tiles = new Map()
 let selected = 0
 const walkthrough = { mode: 'guide', scene: null, index: -1, run: 0, busy: false, layoutCount: 3 }
@@ -129,14 +129,14 @@ async function showBeat(scene, index, animated = true) {
   if (walkthrough.busy) render()
   for (const action of beat.actions) {
     if (!current()) return
-    if (doAnimate && action[0] !== 'elapse') {
+    if (doAnimate && !['elapse', 'guest-timeout'].includes(action[0])) {
       const target = chooseWalkthroughTarget(action)
       if (target) await pointer.click(target, current)
       else await hold(200)
     }
     if (!current()) return
     demoAction(action)
-    if (doAnimate && action[0] !== 'elapse') {
+    if (doAnimate && !['elapse', 'guest-timeout'].includes(action[0])) {
       render()
       await hold(350)
     }
@@ -171,7 +171,7 @@ function changeEdition(id) {
   postWorkspace(previewMessages.context)
   clockSource.reset()
   if (walkthrough.mode === 'free') clockSource.resume()
-  game = createSession(clockSource.now, id)
+  game = createSession(clockSource.now, id, Date.now)
   Object.assign(walkthrough, { scene: null, index: -1, busy: false, layoutCount: 3 })
   selected = 0
   paintScenarios(); render()
@@ -413,12 +413,41 @@ function sheet(i) {
     case 'pk-history': {
       const records = [...s.history.slice().reverse(), ...demoHistory].filter(entry => entry.members.includes(i))
       const display = n => Number.isFinite(n) ? n.toLocaleString('zh-CN') : '—'
+      const personLine = ({ id, score, rank }) => `<li class="history-person${id === i ? ' self' : ''}">
+        ${rank != null ? `<span class="history-rank">${rank}</span>` : ''}${avatar(id)}
+        <span class="history-person-name">${esc(name(id))}${id === i ? ' <em>我</em>' : ''}</span><b>${display(score)}</b></li>`
       return ['PK记录', records.map(entry => {
         const h = historySummary(entry, i)
         const tone = h.outcome === '胜利' ? 'win' : h.outcome === '失败' ? 'loss' : 'neutral'
-        return `<article class="history-row"><div class="history-top"><b>${modeTitle(entry.mode)}</b><span class="history-result ${tone}">${h.outcome}</span></div>
-          <div class="history-main"><span>对阵 ${h.others.map(name).join('、')}</span><b>${display(h.own)} : ${display(h.opponent)}</b></div>
-          <small>${entry.date ?? '本次演示'} · ${entry.scores ? '演示样例' : entry.reason}</small></article>`
+        const expanded = v.target === entry.id
+        let summary, detail = ''
+        if (entry.mode === 'team') {
+          const teamName = id => id === 0 ? '红队' : '蓝队'
+          const teamMembers = members => [members.find(person => person.id === i), ...members.filter(person => person.id !== i)].filter(Boolean)
+          summary = `<div class="history-matchup">${h.sides.map((side, n) => {
+            const members = teamMembers(side.members)
+            const preview = members.slice(0, 2).map(person => person.id === i ? '我' : esc(name(person.id))).join('、')
+            return `<div class="history-team team-${side.id}"><span>${n === 0 ? '我方' : '对方'} · ${teamName(side.id)}</span>
+              <strong>${display(side.score)}</strong><small>${preview}${members.length > 2 ? '等' + members.length + '人' : ''}</small></div>`
+          }).join('')}</div>`
+          if (expanded) detail = `<div class="history-detail">${h.sides.map((side, n) =>
+            `<section><div class="history-detail-title"><b>${n === 0 ? '我方' : '对方'} · ${teamName(side.id)}</b><span>个人得分</span></div>
+              <ul>${teamMembers(side.members).map(personLine).join('')}</ul></section>`).join('')}</div>`
+        } else if (entry.mode === 'multi') {
+          const { self, standings } = h
+          summary = `<div class="history-ffa"><div><span>我的得分</span><strong>${display(self?.score)}</strong></div>
+            <div><span>${self?.rank == null ? '参赛人数' : '我的得分排名'}</span>
+              <b>${self?.rank == null ? standings.length + ' 人' : '第 ' + self.rank + ' / ' + standings.length + ' 名'}</b></div></div>`
+          if (expanded) detail = `<section class="history-detail"><div class="history-detail-title">
+            <b>${self?.rank == null ? '结束时得分' : '全员得分排名'}</b><span>个人得分</span></div>
+            <ul>${standings.map(personLine).join('')}</ul></section>`
+        } else summary = `<div class="history-main"><span>对阵 ${h.others.map(h => esc(name(h))).join('、')}</span>
+          <b>${display(h.own)} : ${display(h.opponent)}</b></div>`
+        const toggle = entry.mode === 'pair' ? '' : btn(expanded ? '收起明细 ⌃' : '查看明细 ›', 'pk-history-detail', entry.id, 'history-toggle', `aria-expanded="${expanded}"`)
+        return `<article class="history-row" data-history-mode="${entry.mode}"><div class="history-top">
+          <div><b>${modeTitle(entry.mode)}</b>${entry.mode === 'multi' ? ' <span class="history-mode-note">各自为战</span>' : ''}</div>
+          <span class="history-result ${tone}">${h.outcome}</span></div>${summary}
+          <div class="history-meta"><small>${entry.date ?? '本次演示'} · ${entry.sample ? '演示样例' : entry.reason}</small>${toggle}</div>${detail}</article>`
       }).join(''), btn('‹', 'back-pk', '', '', 'aria-label="返回PK面板"'), 'history']
     }
     case 'more-hosts':
@@ -534,8 +563,9 @@ function sheet(i) {
       const inv = s.guestInvite
       if (!inv) return
       return [s.link ? '主播邀请你加入连线' : '主播邀请你连线', `<div class="invite-card">${avatar(inv.room)}<b>${name(inv.room)}</b></div>` +
-        (s.link ? actions(btn('拒绝(' + clock(inv.expires, 'raw') + ')', 'guest-reject', '', '', 'aria-label="拒绝"'), btn('接受', 'guest-accept', '', 'pink')) :
-          btn('接受', 'guest-accept', '', 'pink wide')), '', 'incoming']
+        '<div class="guest-invite-actions">' + btn('接受', 'guest-accept', '', 'pink') +
+        btn('拒绝（' + clock(inv.expires, 'guest-seconds') + '）', 'guest-reject', '', 'guest-invite-reject') +
+        '</div>', '', 'incoming']
     }
     case 'guest-tools':
       if (s.guest) return ['连线互动', actions(...(edition.visitorVideo ? [tab('语音聊天', 'guest-voice', '', s.guest.media === 'voice'),
@@ -612,8 +642,9 @@ function updateClocks() {
   const t = game.now()
   for (const el of grid.querySelectorAll('[data-clock]')) {
     const kind = el.dataset.clock, at = Number(el.dataset.time)
-    const seconds = Math.max(0, kind === 'up' ? Math.floor((t - at) / 1000) : Math.ceil((at - t) / 1000))
-    const value = kind === 'raw' ? String(seconds) : kind === 'seconds' ? seconds + 's' :
+    const seconds = Math.max(0, kind === 'guest-seconds' ? Math.ceil(game.guestInviteRemaining() / 1000) :
+      kind === 'up' ? Math.floor((t - at) / 1000) : Math.ceil((at - t) / 1000))
+    const value = kind === 'raw' ? String(seconds) : kind === 'seconds' || kind === 'guest-seconds' ? seconds + 's' :
       String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
     if (el.textContent !== value) el.textContent = value
   }

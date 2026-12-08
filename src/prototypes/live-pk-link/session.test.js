@@ -12,6 +12,68 @@ function rig(edition = 'standard') {
   return { model, d, send, connect, elapse(n) { t += n; model.tick() } }
 }
 
+test('观众拒绝上麦邀请时只通知邀请主播，单播和 PK 状态保持不变', () => {
+  for (const [edition, inPK, room] of [['standard', false, 0], ['yunlu', false, 0], ['standard', true, 1]]) {
+    const { model: m, d, connect } = rig(edition)
+    if (room !== 0) d(VIEWER, 'visit', room)
+    if (inPK) connect('pk')
+    const pk = m.state.pk
+    const link = m.state.link
+    d(room, 'invite-viewer')
+    assert.equal(m.view(VIEWER).panel, 'guest-incoming')
+    assert.equal(m.state.guestInvite.expires - m.now(), 10_000)
+    d(VIEWER, 'guest-reject')
+    d(VIEWER, 'guest-accept')
+    assert.equal(m.state.guestInvite, null)
+    assert.equal(m.view(VIEWER).panel, '')
+    assert.equal(m.state.guest, null)
+    assert.equal(m.state.room, room)
+    assert.equal(m.state.pk, pk)
+    assert.equal(m.state.link, link)
+    assert.deepEqual(Object.keys(m.state.toast), [String(room)])
+    assert.equal(m.state.toast[room].message, '小橙未接受连线邀请')
+    d(room, 'invite-viewer'); d(VIEWER, 'guest-accept')
+    assert.equal(m.state.guest.room, room)
+  }
+})
+
+test('观众连麦邀请到期失效，迟到的接受和拒绝不改变状态', () => {
+  const { model: m, d, elapse } = rig('yunlu')
+  d(0, 'invite-viewer')
+  elapse(10_000)
+  d(VIEWER, 'guest-accept'); d(VIEWER, 'guest-reject')
+  assert.equal(m.state.guestInvite, null)
+  assert.equal(m.view(VIEWER).panel, '')
+  assert.equal(m.state.guest, null)
+  assert.equal(m.state.room, 0)
+  assert.deepEqual(Object.keys(m.state.toast), ['0'])
+  assert.equal(m.state.toast[0].message, '连麦邀请已超时，对方未响应')
+})
+
+test('观众邀请在演示时钟暂停时仍倒计时，超时只取消本次邀请', () => {
+  let wall = 900_000
+  const model = createSession(() => 100_000, 'standard', () => wall)
+  const d = model.dispatch
+  d(0, 'send', 'pk'); d(1, 'accept'); d(0, 'invite-viewer')
+  const pk = model.state.pk
+  assert.equal(model.guestInviteRemaining(), 10_000)
+  wall += 9999
+  model.tick()
+  assert.equal(model.guestInviteRemaining(), 1)
+  assert.equal(model.view(VIEWER).panel, 'guest-incoming')
+  wall += 1
+  d(VIEWER, 'guest-accept')
+  assert.equal(model.state.pk, pk)
+  assert.equal(model.now(), 100_000)
+  assert.equal(model.state.guest, null)
+  assert.equal(model.state.guestInvite, null)
+  assert.equal(model.state.room, 0)
+  assert.equal(model.state.toast[0].message, '连麦邀请已超时，对方未响应')
+  wall += 3200
+  model.tick()
+  assert.equal(model.state.toast[0], undefined)
+})
+
 test('two hosts plus one audience; ordinary anchor invitation never starts PK', () => {
   const { model: m, d, send, elapse } = rig()
   assert.deepEqual(DEVICES, [0, 1, VIEWER])
@@ -414,11 +476,32 @@ test('opening the team panel again does not reset someone else’s team switch',
 test('history demo scores honor the current host’s perspective and are not live results', () => {
   const { model: m } = rig()
   assert.deepEqual(m.state.history, [])
-  assert.equal(demoHistory.filter(entry => entry.members.includes(0)).length, 3)
-  assert.equal(demoHistory.filter(entry => entry.members.includes(1)).length, 3)
+  assert.equal(demoHistory.filter(entry => entry.members.includes(0)).length, 4)
+  assert.equal(demoHistory.filter(entry => entry.members.includes(1)).length, 4)
   assert.equal(historySummary(demoHistory[0], 0).outcome, '胜利')
   assert.equal(historySummary(demoHistory[0], 1).outcome, '失败')
-  assert.deepEqual(historySummary(demoHistory[1], 0), { others: [1, 2], own: 21550, opponent: 18300, outcome: '胜利' })
+  const team = historySummary(demoHistory[1], 0)
+  assert.deepEqual(team.sides, [
+    { id: 1, score: 21550, members: [{ id: 0, score: 21550 }] },
+    { id: 0, score: 18300, members: [{ id: 1, score: 11300 }, { id: 2, score: 7000 }] }
+  ])
+  assert.equal(team.outcome, '胜利')
+  assert.equal(historySummary(demoHistory[1], 1).outcome, '失败')
+  assert.deepEqual(historySummary(demoHistory[1], 1).sides, [...team.sides].reverse())
+  const multi = historySummary(demoHistory[2], 0)
+  assert.deepEqual(multi.self, { id: 0, rank: 2, score: 15800 })
+  assert.equal(multi.outcome, '失败')
+  assert.deepEqual(multi.standings.map(row => row.rank), [1, 2, 3, 3])
+})
+
+test('history preserves settled quit outcomes and does not turn scores into a result', () => {
+  const team = { ...demoHistory[1], sample: false, loser: 1, result: '提前结束', teamScores: { 0: 0, 1: 0 } }
+  assert.equal(historySummary(team, 0).outcome, '失败')
+  assert.equal(historySummary(team, 1).outcome, '胜利')
+  const multi = { ...demoHistory[2], sample: false, outcomes: undefined, loser: 1, result: '提前结束', reason: '主动退出' }
+  assert.equal(historySummary(multi, 1).outcome, '失败')
+  assert.equal(historySummary(multi, 0).outcome, '提前结束')
+  assert(historySummary(multi, 0).standings.every(row => row.rank === null))
 })
 
 test('anchor invitations are not cancellable and report rejection, timeout and acceptance', () => {

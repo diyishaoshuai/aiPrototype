@@ -1,4 +1,4 @@
-import { createSession, VIEWER, EXTRAS, demoGuestIds, PK_GUEST_LIMIT } from './session.js'
+import { createSession, VIEWER, EXTRAS, demoGuestIds, PK_GUEST_LIMIT, GUEST_INVITE_TIMEOUT_TEXT } from './session.js'
 
 const A = 0, B = 1, C = EXTRAS[0]
 const anchor = id => '主播 ' + String.fromCharCode(65 + id)
@@ -10,9 +10,9 @@ export const demoSections = Object.freeze({
   'fr-04': 'audience', pk: 'kickoff', 'fr-05': 'kickoff', 'fr-06': 'random', 'fr-07': 'review'
 })
 
-export function createWorkbenchDemo(id, editionId) {
+export function createWorkbenchDemo(id, editionId, wall = Date.now) {
   // The same state machine as the full prototype, with its own clock and room.
-  const model = createSession(() => 100_000, editionId)
+  const model = createSession(() => 100_000, editionId, wall)
   const d = model.dispatch
   let feedback = ''
   const connect = kind => { d(A, 'send', kind); d(B, 'accept') }
@@ -81,8 +81,13 @@ export function createWorkbenchDemo(id, editionId) {
         const solo = !edition.pkMic
         const linked = model.inLink(A)
         const actions = []
+        const remaining = model.guestInviteRemaining()
         if (model.state.request === A) actions.push(action('approve', 'A 同意上麦', () => d(A, 'accept-viewer')))
-        else if (model.state.guestInvite) actions.push(action('accept', '观众接受邀请', () => d(VIEWER, 'guest-accept')))
+        else if (model.state.guestInvite) actions.push(
+          action('accept', '观众接受邀请', () => d(VIEWER, 'guest-accept')),
+          action('reject', '观众拒绝邀请', () => d(VIEWER, 'guest-reject')),
+          action('timeout', '快进到邀请超时', model.advanceGuestInvite)
+        )
         else if (!model.state.guest && (!solo || !linked)) {
           actions.push(action('apply', '观众申请上麦', () => d(VIEWER, 'apply')))
           actions.push(action('invite', 'A 邀请观众', () => d(A, 'invite-viewer')))
@@ -94,11 +99,14 @@ export function createWorkbenchDemo(id, editionId) {
           description: solo ? '单播可直接申请语音连麦，不用主播先开启；主播连线后，观众下麦但不退房。' :
             `双人 PK 中，每房最多 ${PK_GUEST_LIMIT} 位观众。只占所属主播的半屏，不新增一整排。`,
           status: solo && linked ? '主播连线已开始，观众已下麦，仍留在直播间。' :
-            model.state.request === A ? '观众申请已送达，等待主播审批。' : model.state.guestInvite ? '主播已发出邀请，等待观众接受。' :
+            model.state.request === A ? '观众申请已送达，等待主播审批。' : model.state.guestInvite ? '主播显示「已邀请」，等待观众应答。' :
+              model.state.toast[A]?.message === GUEST_INVITE_TIMEOUT_TEXT ? '邀请已结束，观众留在原直播间。主播恢复「邀请」，收到「' + GUEST_INVITE_TIMEOUT_TEXT + '」。' :
+              model.state.toast[A]?.message.endsWith('未接受连线邀请') ? '观众已拒绝，本次邀请结束，直播状态不变。' :
               model.state.toast[A]?.message === '观众麦位已满' ? '本房麦位已满，第 3 位未上麦，PK 继续。' :
                 count ? (solo ? '观众已语音上麦。' : `A 房已上麦 ${count} / ${PK_GUEST_LIMIT}，PK 状态不变。`) :
                   (solo ? '单播中，观众可发起语音连麦。' : '双人 PK 进行中，当前没有观众上麦。'),
           guestCount: count,
+          countdown: remaining === null ? null : Math.ceil(remaining / 1000),
           actions
         }
       }
@@ -156,16 +164,17 @@ export function createWorkbenchDemo(id, editionId) {
   reset()
   return {
     getSnapshot() {
+      model.tick()
       const state = scene.state()
       const phase = model.phase()
       return {
         title: scene.title, phase: phaseName[phase], phaseId: phase, available: state.available !== false,
         description: state.description, status: state.status, layout: state.layout ?? 'grid',
-        result: state.result, tiles: state.available === false ? [] : tiles(),
+        result: state.result, countdown: state.countdown ?? null, tiles: state.available === false ? [] : tiles(),
         actions: (state.actions ?? []).map(({ id, label }) => ({ id, label }))
       }
     },
-    dispatch(id) { scene.state().actions?.find(item => item.id === id)?.run() },
+    dispatch(id) { model.tick(); scene.state().actions?.find(item => item.id === id)?.run() },
     reset
   }
 }

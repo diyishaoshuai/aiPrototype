@@ -44,6 +44,20 @@ test('guest preview follows per-edition eligibility and preserves an active PK',
   assert.equal(createWorkbenchDemo('audience', 'ranlive').getSnapshot().available, false)
 })
 
+test('观众邀请原型对照显示实时剩余时间和超时结果', () => {
+  let wall = 700_000
+  const demo = createWorkbenchDemo('audience', 'yunlu', () => wall)
+  assert.equal(run(demo, 'invite').countdown, 10)
+  wall += 2000
+  assert.equal(demo.getSnapshot().countdown, 8)
+  wall += 8000
+  const expired = demo.getSnapshot()
+  assert.equal(expired.countdown, null)
+  assert.match(expired.status, /超时/)
+  assert.deepEqual(expired.actions.map(x => x.id), ['apply', 'invite'])
+  assert.equal(run(demo, 'invite', 'timeout').countdown, null)
+})
+
 test('last result appears after review and remains until the next PK starts', () => {
   const demo = createWorkbenchDemo('review', 'ranlive')
   let state = run(demo, 'settle')

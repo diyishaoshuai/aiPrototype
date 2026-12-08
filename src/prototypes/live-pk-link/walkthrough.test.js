@@ -16,7 +16,9 @@ const checks = {
     m => { assert.equal(m.view(VIEWER).panel, 'guest-incoming'); assert.equal(m.state.toast[VIEWER], undefined) },
     m => { assert.equal(m.state.guest.room, 0); assert.equal(m.state.pk.id, 1) },
     m => { assert.deepEqual(m.guestSeats(0).map(g => g.id), [VIEWER, 10]); assert.equal(m.state.pk.id, 1) },
-    m => { assert.equal(m.state.guest, null); assert.deepEqual(m.guestSeats(0), []); assert.equal(m.state.room, 0); assert.equal(m.state.pk.id, 1) }
+    m => { assert.equal(m.state.guest, null); assert.deepEqual(m.guestSeats(0), []); assert.equal(m.state.room, 0); assert.equal(m.state.pk.id, 1) },
+    m => { assert.equal(m.view(VIEWER).panel, 'guest-incoming'); assert.equal(m.guestInviteRemaining(), 10_000) },
+    m => { assert.equal(m.state.guestInvite, null); assert.equal(m.state.guest, null); assert.equal(m.view(VIEWER).panel, ''); assert.equal(m.state.pk.id, 1); assert.match(m.state.toast[0].message, /已超时/) }
   ],
   fixed: [
     m => { assert.equal(m.view(0).panel, 'guest-layout'); assert.equal(m.view(0).layoutDraft, 'fixed'); assert.equal(m.state.options[0].layout, 'float') },
@@ -37,7 +39,11 @@ const checks = {
     m => { assert.deepEqual([m.focus(0), m.focus(1)], [null, 1]) },
     m => { assert.deepEqual([m.focus(0), m.focus(1)], [null, null]) }
   ],
-  history: [m => { assert.equal(m.view(0).panel, 'pk-history'); assert.deepEqual(m.state.history, []) }],
+  history: [
+    m => { assert.equal(m.view(0).panel, 'pk-history'); assert.deepEqual(m.state.history, []) },
+    m => { assert.equal(m.view(0).panel, 'pk-history'); assert.equal(m.view(0).target, 'demo-2'); assert.equal(m.view(1).target, null) },
+    m => { assert.equal(m.view(0).target, 'demo-multi'); assert.deepEqual(m.state.history, []) }
+  ],
   random: [
     m => { assert.equal(m.view(0).panel, 'random-confirm'); assert.equal(m.view(1).panel, 'random-confirm'); assert.equal(m.phase(), 'single') },
     m => { assert.deepEqual(m.state.match.accepted, [0]); assert.equal(m.state.pk, null) },
@@ -108,8 +114,9 @@ test('Yunlu and Ran Live walkthroughs expose only their edition’s actions', ()
   const y = createSession(c.now, 'yunlu')
   const yunlu = editionWalkthroughs('yunlu')
   const guest = yunlu.find(s => s.id === 'yunlu-guest')
-  restore(y, c, guest, 2); assert.equal(y.state.guest.media, 'voice')
-  restore(y, c, guest, 3); assert.equal(y.state.guest, null); assert.equal(y.canApply(0), false)
+  restore(y, c, guest, 1); assert.match(y.state.toast[0].message, /已超时/); assert.equal(y.state.guestInvite, null)
+  restore(y, c, guest, 4); assert.equal(y.state.guest.media, 'voice')
+  restore(y, c, guest, 5); assert.equal(y.state.guest, null); assert.equal(y.canApply(0), false)
   const multi = yunlu.find(s => s.id === 'yunlu-multi')
   restore(y, c, multi, 1); assert.deepEqual(y.state.kickoff.accepted, [1])
   restore(y, c, multi, 2); assert.equal(y.state.pk.mode, 'multi')
