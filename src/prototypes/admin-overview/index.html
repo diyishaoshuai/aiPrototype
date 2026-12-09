@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>后台运营数据概览 · 模拟原型</title>
-  <style>html,body{margin:0;min-height:100%;color-scheme:light}#pa-admin-overview{min-height:100vh}</style>
+  <style>html,body{margin:0;min-height:100%;color-scheme:light}#pa-admin-overview .pa-shell{min-height:100vh}</style>
 </head>
 <body>
 <section id="pa-admin-overview" aria-label="云麓后台运营数据概览原型">
+<div class="pa-shell">
   <aside class="pa-side" aria-label="后台导航">
-    <div class="pa-side-header" aria-hidden="true"></div>
+    <div class="pa-side-header" aria-hidden="true"><span>麓</span></div>
     <div class="pa-side-current" aria-current="page" aria-label="首页"><i data-lucide="layout-dashboard" aria-hidden="true"></i></div>
     <div class="pa-side-icons" aria-hidden="true">
       <i data-lucide="user"></i><i data-lucide="monitor"></i><i data-lucide="users"></i>
@@ -23,7 +24,7 @@
     <header class="pa-header">
       <div class="pa-bar">
         <span class="pa-crumb"><i data-lucide="menu" aria-hidden="true"></i>首页</span>
-        <span class="pa-toolbar" aria-hidden="true"><i data-lucide="search"></i><i data-lucide="maximize"></i><i data-lucide="sun"></i><i data-lucide="bell"></i><span>产品</span></span>
+        <span class="pa-toolbar" aria-hidden="true"><i data-lucide="search"></i><i data-lucide="scan"></i><i data-lucide="sun"></i><i data-lucide="bell"></i><span>产品</span></span>
       </div>
       <div class="pa-page-tabs"><i data-lucide="chevron-left" aria-hidden="true"></i><span class="pa-page-active">首页</span><span class="pa-demo">模拟数据</span></div>
     </header>
@@ -31,37 +32,46 @@
       <div class="pa-heading">
         <div><h1>运营数据概览</h1><p>主播开播、用户在线与充值表现</p></div>
         <div class="pa-range-control">
-          <div class="pa-tabs" role="group" aria-label="统计时间范围" aria-describedby="pa-stat-period">
+          <div class="pa-tabs" role="group" aria-label="统计时间范围">
             <button type="button" data-range="1" aria-pressed="true">今日</button>
             <button type="button" data-range="7" aria-pressed="false">近 7 天</button>
             <button type="button" data-range="30" aria-pressed="false">近 30 天</button>
+            <button type="button" data-range="date" class="cursor-interaction" aria-pressed="false" aria-expanded="false"><i data-lucide="calendar-days" aria-hidden="true"></i><span data-calendar-label>指定日期</span></button>
+            <div class="pa-calendar" role="group" aria-label="选择单日" hidden>
+              <div class="pa-cal-head">
+                <button type="button" class="cursor-interaction" data-month-step="-1" aria-label="上个月"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+                <strong data-cal-month aria-live="polite"></strong>
+                <button type="button" class="cursor-interaction" data-month-step="1" aria-label="下个月"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+              </div>
+              <div class="pa-cal-grid pa-cal-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+              <div class="pa-cal-grid" data-cal-days></div>
+            </div>
           </div>
-          <span class="pa-range-meta" id="pa-stat-period" data-out="range">—</span>
         </div>
       </div>
       <section class="pa-metrics" aria-label="运营指标">
-        <article class="pa-panel pa-metric"><div class="pa-metric-label" data-out="liveHostsLabel">今日开播主播</div><div class="pa-value"><span data-out="liveHosts">—</span><small>人</small></div><p>区间内开过播，同一主播只计一次</p></article>
+        <article class="pa-panel pa-metric"><div class="pa-metric-label" data-out="liveHostsLabel">今日开播主播</div><div class="pa-value"><span data-out="liveHosts">—</span><small>人</small></div><p>所选区间内去重后的开播主播数</p></article>
         <article class="pa-panel pa-metric"><div class="pa-metric-label" data-out="onAirLabel">当前开播主播</div><div class="pa-value"><span data-out="onAir">—</span><small>人</small></div><p data-out="onAirCaption">当前正在直播的主播人数</p></article>
         <article class="pa-panel pa-metric"><div class="pa-metric-label" data-out="onlineUsersLabel">当前在线用户</div><div class="pa-value"><span data-out="onlineUsers">—</span><small>人</small></div><p data-out="onlineUsersCaption">当前同时在线人数</p></article>
-        <article class="pa-panel pa-metric pa-metric-recharge"><div class="pa-metric-label" data-out="payersLabel">今日充值人数</div><div class="pa-value"><span data-out="payers">—</span><small>人</small></div><p>区间内充值成功，同一账号只计一次</p></article>
-        <article class="pa-panel pa-metric pa-metric-recharge"><div class="pa-metric-label" data-out="amountLabel">今日充值金额</div><div class="pa-value"><span data-out="amount">—</span><small>元</small></div><p>区间内各渠道成功充值金额合计</p></article>
+        <article class="pa-panel pa-metric pa-metric-recharge"><div class="pa-metric-label" data-out="payersLabel">今日充值人数</div><div class="pa-value"><span data-out="payers">—</span><small>人</small></div><p>所选区间内去重后的成功充值用户数</p></article>
+        <article class="pa-panel pa-metric pa-metric-recharge"><div class="pa-metric-label" data-out="amountLabel">今日充值金额</div><div class="pa-value"><span data-out="amount">—</span><small>元</small></div><p>各渠道成功充值金额</p></article>
       </section>
       <div class="pa-board">
-        <section class="pa-panel pa-widget pa-online" aria-labelledby="pa-online-title">
-          <div class="pa-widget-head"><div><h2 id="pa-online-title">在线用户趋势</h2><p data-out="onlineCaption">每小时内最高同时在线人数</p></div><span class="pa-mark" data-out="peak">—</span></div>
+        <section class="pa-panel pa-widget pa-online" aria-label="在线用户趋势">
+          <div class="pa-widget-head"><div><h2>在线用户趋势</h2><p data-out="onlineCaption">每小时内最高同时在线人数</p></div><span class="pa-mark" data-out="peak">—</span></div>
           <div class="pa-plot" data-chart="online"></div>
         </section>
-        <section class="pa-panel pa-widget pa-channels" aria-labelledby="pa-channels-title">
-          <div class="pa-widget-head"><div><h2 id="pa-channels-title">充值渠道</h2><p>各渠道金额及占比</p></div></div>
+        <section class="pa-panel pa-widget pa-channels" aria-label="充值渠道">
+          <div class="pa-widget-head"><div><h2>充值渠道</h2><p>各渠道金额及占比</p></div></div>
           <div class="pa-channel-stack" data-out="stack" aria-hidden="true"></div>
           <div class="pa-channel-list" data-out="channels"></div>
         </section>
-        <section class="pa-panel pa-widget" aria-labelledby="pa-payers-title">
-          <div class="pa-widget-head"><div><h2 id="pa-payers-title">充值人数趋势</h2><p data-out="payersCaption">每小时内成功充值账号去重</p></div></div>
+        <section class="pa-panel pa-widget" aria-label="充值人数趋势">
+          <div class="pa-widget-head"><div><h2>充值人数趋势</h2><p data-out="payersCaption">各小时成功充值人数</p></div></div>
           <div class="pa-plot" data-chart="payers"></div>
         </section>
-        <section class="pa-panel pa-widget" aria-labelledby="pa-amount-title">
-          <div class="pa-widget-head"><div><h2 id="pa-amount-title">充值金额趋势</h2><p data-out="amountCaption">每小时成功充值金额合计</p></div>
+        <section class="pa-panel pa-widget" aria-label="充值金额趋势">
+          <div class="pa-widget-head"><div><h2>充值金额趋势</h2><p data-out="amountCaption">各小时充值金额（元）</p></div>
             <select aria-label="充值金额趋势渠道" data-input="channel"><option value="all">全部渠道</option><option value="0">微信</option><option value="1">支付宝</option><option value="2">抖音</option></select>
           </div>
           <div class="pa-plot" data-chart="amount"></div>
@@ -71,6 +81,7 @@
       <p class="pa-sr" data-out="announcement" aria-live="polite"></p>
     </div>
   </main>
+</div>
 </section>
 
 <style>
@@ -81,6 +92,11 @@
   --blue-bg: light-dark(#edf2ff,#253754); --teal: light-dark(#07978a,#74d8ca);
   --purple: light-dark(#7b4bc3,#c9a7fe); --bar: light-dark(#4472d6,#89acff);
   --nav: light-dark(#04192a,#0d1420); --nav-ink: light-dark(#b6c4d4,#dbe8fa); --nav-active: light-dark(#0b3052,#234771);
+  width:100%;
+}
+#pa-admin-overview {color-scheme:light}
+#pa-admin-overview [hidden] {display:none!important}
+#pa-admin-overview .pa-shell {
   display:grid; grid-template-columns:56px minmax(0,1fr); width:100%;
   font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif; color:var(--ink); background:var(--page);
   font-variant-numeric:tabular-nums;
@@ -88,7 +104,8 @@
 #pa-admin-overview * {box-sizing:border-box}
 #pa-admin-overview h1,#pa-admin-overview h2,#pa-admin-overview p {margin:0}
 #pa-admin-overview .pa-side {background:var(--nav);color:var(--nav-ink)}
-#pa-admin-overview .pa-side-header {height:74px}
+#pa-admin-overview .pa-side-header {height:74px;display:grid;place-items:center}
+#pa-admin-overview .pa-side-header span {background:light-dark(#fff0f5,#5e3046);color:light-dark(#b53560,#ffb7cf);border-radius:3px;padding:3px 6px;font-size:13px}
 #pa-admin-overview .pa-side-current {display:grid;place-items:center;height:46px;background:var(--nav-active);box-shadow:inset 2px 0 var(--blue)}
 #pa-admin-overview .pa-side-icons {display:grid;justify-items:center;gap:25px;padding:18px 0}
 #pa-admin-overview .pa-side svg,#pa-admin-overview .pa-header svg {width:15px;height:15px;flex:none}
@@ -105,14 +122,30 @@
 #pa-admin-overview .pa-heading,#pa-admin-overview .pa-widget-head {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #pa-admin-overview h1 {font-size:21px;font-weight:680}
 #pa-admin-overview h2 {font-size:15px;font-weight:660}
-#pa-admin-overview p,#pa-admin-overview .pa-range-meta,#pa-admin-overview .pa-foot {font-size:12px;color:var(--soft)}
+#pa-admin-overview p,#pa-admin-overview .pa-foot {font-size:12px;color:var(--soft)}
 #pa-admin-overview .pa-heading p,#pa-admin-overview .pa-widget-head p {margin-top:3px}
-#pa-admin-overview .pa-range-control {display:grid;justify-items:end;gap:5px;max-width:100%}
+#pa-admin-overview .pa-range-control {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:100%}
 #pa-admin-overview .pa-foot {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#pa-admin-overview .pa-tabs {display:inline-flex;gap:3px;padding:3px;background:var(--surface);border:1px solid var(--edge);border-radius:8px}
-#pa-admin-overview button,#pa-admin-overview select {font:inherit;font-size:12px;color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:6px;padding:5px 8px;white-space:nowrap}
-#pa-admin-overview .pa-tabs button {border:0}
+#pa-admin-overview .pa-tabs {position:relative;display:inline-flex;gap:3px;padding:3px;background:var(--surface);border:1px solid var(--edge);border-radius:8px}
+#pa-admin-overview .pa-shell button,#pa-admin-overview select,#pa-admin-overview input {font:inherit;font-size:12px;color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:6px;padding:5px 8px;white-space:nowrap}
+#pa-admin-overview .pa-tabs button {border:0;display:inline-flex;align-items:center;gap:4px}
+#pa-admin-overview .pa-tabs svg {width:13px;height:13px}
 #pa-admin-overview button[aria-pressed="true"] {color:var(--blue);background:var(--blue-bg);font-weight:650}
+#pa-admin-overview .pa-calendar {
+  position:absolute;top:calc(100% + 6px);right:0;z-index:5;box-sizing:border-box;
+  width:min(278px,calc(100vw - 40px));padding:8px;background:var(--surface);
+  border:1px solid var(--edge);border-radius:8px;
+  box-shadow:0 6px 22px light-dark(#14223b26,#0008);
+}
+#pa-admin-overview .pa-cal-head {display:flex;align-items:center;justify-content:space-between;padding-bottom:4px}
+#pa-admin-overview .pa-cal-head strong {font-size:13px}
+#pa-admin-overview .pa-cal-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+#pa-admin-overview .pa-cal-week {font-size:12px;color:var(--soft);padding:6px 0}
+#pa-admin-overview .pa-cal-grid button,#pa-admin-overview .pa-cal-head button {display:grid;place-items:center;min-height:32px;padding:0 4px}
+#pa-admin-overview .pa-cal-head button {min-width:33px}
+#pa-admin-overview .pa-cal-grid button:not(:disabled):hover,#pa-admin-overview .pa-cal-head button:not(:disabled):hover {background:var(--blue-bg);color:var(--blue)}
+#pa-admin-overview .pa-cal-grid button[aria-current="date"]:not([aria-pressed="true"]) {color:var(--blue);font-weight:650}
+#pa-admin-overview .pa-calendar button:disabled {color:var(--soft);opacity:.48}
 #pa-admin-overview .pa-metrics {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 #pa-admin-overview .pa-panel {background:var(--surface);border:1px solid var(--edge);border-radius:10px;min-width:0}
 #pa-admin-overview .pa-metric {padding:11px 12px;display:grid;gap:4px}
@@ -133,16 +166,16 @@
 #pa-admin-overview .pa-channel-row small {font:inherit;color:var(--soft);text-align:right}
 #pa-admin-overview .pa-dot {width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 #pa-admin-overview .pa-sr {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-@media(max-width:760px){#pa-admin-overview {grid-template-columns:1fr}#pa-admin-overview .pa-side {display:none}}
+@media(max-width:760px){#pa-admin-overview .pa-shell {grid-template-columns:1fr}#pa-admin-overview .pa-side {display:none}}
 @media(max-width:640px){
   #pa-admin-overview .pa-toolbar {margin-right:0}
-  #pa-admin-overview .pa-range-control {justify-items:start}
+  #pa-admin-overview .pa-range-control {justify-content:flex-start}
   #pa-admin-overview .pa-metrics {grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
   #pa-admin-overview .pa-metric {grid-column:span 2}
   #pa-admin-overview .pa-metric-recharge {grid-column:span 3}
 }
-@media(max-width:580px){#pa-admin-overview .pa-content {padding:12px}#pa-admin-overview .pa-board {grid-template-columns:1fr}#pa-admin-overview .pa-metric {padding:8px}#pa-admin-overview .pa-metric p {font-size:11px}}
-@media(pointer:coarse){#pa-admin-overview button,#pa-admin-overview select {min-height:44px}}
+@media(max-width:580px){#pa-admin-overview .pa-content {padding:12px}#pa-admin-overview .pa-board {grid-template-columns:1fr}#pa-admin-overview .pa-metric {padding:8px}#pa-admin-overview .pa-metric p {font-size:11px}#pa-admin-overview .pa-calendar {right:auto;left:0}}
+@media(pointer:coarse){#pa-admin-overview .pa-shell button,#pa-admin-overview select {min-height:44px}}
 </style>
 
 <script>
@@ -160,46 +193,61 @@
     hour:'numeric', minute:'numeric', hourCycle:'h23'
   }).formatToParts(new Date()).filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]));
   const sample = {year:dateParts.year,month:dateParts.month,day:dateParts.day,hour:dateParts.hour,minute:dateParts.minute};
+  const sampleUTC = Date.UTC(sample.year,sample.month-1,sample.day);
+  const daySize = 86400000;
+  const sampleISO = new Date(sampleUTC).toISOString().slice(0,10);
+  const dateButton = root.querySelector('[data-range="date"]');
+  const dateButtonLabel = dateButton.querySelector('[data-calendar-label]');
+  const calendar = root.querySelector('.pa-calendar');
+  const daysGrid = calendar.querySelector('[data-cal-days]');
+  const monthLabel = calendar.querySelector('[data-cal-month]');
+  const nextMonth = calendar.querySelector('[data-month-step="1"]');
+  let selectedISO = sampleISO;
+  let shownMonth = new Date(sampleUTC);
+  const iso = stamp => new Date(stamp).toISOString().slice(0,10);
+  const shortDate = date => Number(date.slice(5,7))+'月'+Number(date.slice(8,10))+'日';
   const clock = (h,m=0) => `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-  const sampleDate = `${sample.month}/${sample.day}`;
   const sampleTime = clock(sample.hour,sample.minute);
-  const current = {onAir:176,online:1284};
-  const wave = [180,137,93,72,58,62,109,220,370,462,538,720,876,792,697,648,736,913,1105,1450,1736,1468,1195,691];
-  const amounts = [30,50,68,100,128,198,328,500,648,1000];
+  const current = {onAir:76,online:163};
+  const wave = [235,228,213,142,108,103,91,85,105,140,164,157,151,194,222,208,174,169,163,185,219,230,213,191];
+  const amounts = [30,50,68,100,198,328,500,648,998,2000];
   const region = ['今日','近 7 天','近 30 天'];
-  let days = 1;
+  let range = '1';
   const mix = (a,b,c) => ((Math.imul(a,104729) ^ Math.imul(b+3,174763) ^ Math.imul(c+19,1199540897)) >>> 0) % 100003;
-  const liveAnchorHistory = Array.from({length:30}, (_, day) => {
-    const count = day === 29 ? 386 : 260 + mix(day,21,12)%181;
-    return Array.from({length:count},(_,i)=>(day*97+i*17)%1600);
-  });
-  const mock = Array.from({length:30}, (_, dayIndex) => {
-    const date = new Date(Date.UTC(sample.year,sample.month-1,sample.day-29+dayIndex));
+  function sampleDay(stamp) {
+    const dayIndex = Math.round((stamp - sampleUTC)/daySize)+29;
+    const date = new Date(stamp);
+    const anchorCount = dayIndex === 29 ? 519 : 390 + mix(dayIndex,21,12)%201;
+    const hosts = Array.from({length:anchorCount},(_,i)=>((dayIndex*97+i*17)%2600+2600)%2600);
     const mmdd = `${date.getUTCMonth()+1}/${date.getUTCDate()}`;
     const hours = wave.slice(0, dayIndex === 29 ? sample.hour+1 : 24).map((v,h) => {
       const f = dayIndex === 29 ? 1 : .78 + (mix(dayIndex,0,0)%47)/100;
       const snapshot = dayIndex===29 && h===sample.hour;
-      const online = Math.max(Math.round(v*f+(mix(dayIndex,h,2)%67)-27),snapshot ? current.online : 0);
-      const estimatedOnAir = Math.round(online*(.11+(mix(dayIndex,12,9)%28)/1000));
-      const onAir = Math.min(liveAnchorHistory[dayIndex].length,
+      const online = Math.max(Math.round(v*f+(mix(dayIndex,h,2)%23)-11),snapshot ? current.online : 0);
+      const estimatedOnAir = Math.round(online*(.43+(mix(dayIndex,12,9)%42)/1000));
+      const onAir = Math.min(anchorCount,
         Math.max(1,estimatedOnAir,snapshot ? current.onAir : 0));
-      const totalTx = Math.max(2,Math.round(v*f/39+(mix(dayIndex,h,3)%18)-6));
+      const totalTx = Math.max(2,Math.round(v*f/7+(mix(dayIndex,h,3)%18)-6));
       const rows = Array.from({length:totalTx},(_,j) => {
         const n=mix(dayIndex,h,j);
-        return {uid:n%3900, channel:n%100<52?0:n%100<86?1:2, amount:amounts[(n%761)%amounts.length]};
+        return {uid:n%1600, channel:n%100<61?0:n%100<98?1:2, amount:amounts[(n%761)%amounts.length]};
       });
-      return {label:clock(h),period:`${clock(h)}–${snapshot ? sampleTime : clock(h+1)}`,online,onAir,rows};
+      return {label:clock(h),period:mmdd+' '+clock(h)+'–'+(snapshot ? sampleTime : clock(h+1)),online,onAir,rows};
     });
-    return {label:mmdd,period:dayIndex===29 ? `${mmdd}（截至 ${sampleTime}）` : mmdd,online:Math.max(...hours.map(h=>h.online)),
-      onAir:Math.max(...hours.map(h=>h.onAir)),rows:hours.flatMap(h=>h.rows),hours};
-  });
+    return {label:mmdd,period:dayIndex===29 ? mmdd+'（截至 '+sampleTime+'）' : mmdd,online:Math.max(...hours.map(h=>h.online)),
+      onAir:Math.max(...hours.map(h=>h.onAir)),rows:hours.flatMap(h=>h.rows),hours,hosts};
+  }
+  const mock = Array.from({length:30},(_,i)=>sampleDay(sampleUTC-(29-i)*daySize));
   const dedup = rows => new Set(rows.map(r=>r.uid)).size;
   const sum = rows => rows.reduce((t,r)=>t+r.amount,0);
   const pick = (rows,ch) => ch==='all'?rows:rows.filter(r=>r.channel===Number(ch));
   const ns = 'http://www.w3.org/2000/svg';
   function svgTag(tag,attrs={},content='') {
     const node = document.createElementNS(ns,tag);
-    for(const [key,val] of Object.entries(attrs)) node.setAttribute(key,String(val));
+    for(const [key,val] of Object.entries(attrs)) {
+      if(key==='data-tooltip')node.append(svgTag('title',{},String(val)));
+      else node.setAttribute(key,String(val));
+    }
     if(content) node.textContent=content;
     return node;
   }
@@ -216,7 +264,8 @@
     const xpos = j => left+stride*(j+.5);
     const ypos = v => bottom-v/top*(bottom-upper);
     const axisText = v => v>=10000?`${Number((v/10000).toFixed(1))}万`:String(v);
-    const peak=Math.max(...values);
+    const valid = values.flatMap((v,i)=>v===null?[]:[i]);
+    const peak=Math.max(...valid.map(i=>values[i]));
     const svg=svgTag('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':`${title}，${values.length} 个时段，每个时段显示${measurement}，最高 ${format(peak)} ${unit}`});
     svg.append(svgTag('text',{x:0,y:11},unit));
     for(let i=0;i<=3;i++) {
@@ -231,49 +280,52 @@
     }
     const tooltip=(i,v)=>`${periods[i].period} · ${measurement}：${format(v)} ${unit}`;
     if(type==='line') {
-      const line=values.map((v,i)=>`${i?'L':'M'}${xpos(i)},${ypos(v)}`).join(' ');
-      svg.append(svgTag('path',{d:`${line} L${xpos(values.length-1)},${bottom} L${xpos(0)},${bottom} Z`,fill:color,opacity:.11,'pointer-events':'none'}));
+      const line=valid.map((i,j)=>(j?'L':'M')+xpos(i)+','+ypos(values[i])).join(' ');
+      svg.append(svgTag('path',{d:line+' L'+xpos(valid.at(-1))+','+bottom+' L'+xpos(valid[0])+','+bottom+' Z',fill:color,opacity:.11,'pointer-events':'none'}));
       svg.append(svgTag('path',{d:line,fill:'none',stroke:color,'stroke-width':2.35,'stroke-linejoin':'round','pointer-events':'none'}));
       values.forEach((v,i)=>{
+        if(v===null)return;
         if(v===peak)svg.append(svgTag('circle',{cx:xpos(i),cy:ypos(v),r:3.5,fill:color,'pointer-events':'none'}));
         svg.append(svgTag('rect',{x:left+stride*i,y:upper,width:stride,height:bottom-upper,fill:'transparent','data-tooltip':tooltip(i,v)}));
       });
     } else {
       const bar=Math.max(3,Math.min(20,stride*.67));
-      values.forEach((v,i)=>svg.append(svgTag('rect',{x:xpos(i)-bar/2,y:ypos(v),width:bar,height:Math.max(0,bottom-ypos(v)),rx:2,fill:color,'data-tooltip':tooltip(i,v)})));
+      values.forEach((v,i)=>{if(v!==null)svg.append(svgTag('rect',{x:xpos(i)-bar/2,y:ypos(v),width:bar,height:Math.max(0,bottom-ypos(v)),rx:2,fill:color,'data-tooltip':tooltip(i,v)}));});
     }
     host.replaceChildren(svg);
   }
   function render() {
-    const data = days===1 ? mock.at(-1).hours : mock.slice(-days);
-    const rows = data.flatMap(d=>d.rows);
+    const specified = range==='date';
+    const hourly = range==='1' || specified;
+    const today = range==='1' || (specified && selectedISO===sampleISO);
+    const selectedDay = specified ? sampleDay(Date.parse(selectedISO+'T00:00:00Z')) : mock.at(-1);
+    const selectedDays = hourly ? [selectedDay] : mock.slice(-Number(range));
+    const data = hourly ? Array.from({length:24},(_,i)=>selectedDay.hours[i] ?? {label:clock(i),online:null,rows:null}) : selectedDays;
+    const rows = selectedDays.flatMap(d=>d.rows);
     const online = data.map(d=>d.online);
-    const amountsAll = data.map(d=>sum(d.rows));
-    const label = region[days===1?0:days===7?1:2];
+    const amountsAll = data.map(d=>d.rows===null?null:sum(d.rows));
+    const label = specified ? shortDate(selectedISO) : region[range==='1'?0:range==='7'?1:2];
     const total=sum(rows);
-    const today=days===1;
     const onlinePeak=Math.max(...online);
     out('liveHostsLabel').textContent=`${label}开播主播`;
-    out('liveHosts').textContent=format(new Set(liveAnchorHistory.slice(-days).flat()).size);
+    out('liveHosts').textContent=format(new Set(selectedDays.flatMap(d=>d.hosts)).size);
     out('onAirLabel').textContent=today?'当前开播主播':`${label}同时开播峰值`;
-    out('onAir').textContent=format(today?current.onAir:Math.max(...data.map(d=>d.onAir)));
-    out('onAirCaption').textContent=today?'正在直播的主播':'统计区间内最高同时开播人数';
+    out('onAir').textContent=format(today?current.onAir:Math.max(...selectedDays.map(d=>d.onAir)));
+    out('onAirCaption').textContent=today?'正在直播的主播':specified?'当日最高同时开播人数':'所选区间内最高同时开播人数';
     out('onlineUsersLabel').textContent=today?'当前在线用户':`${label}同时在线峰值`;
     out('onlineUsers').textContent=format(today?current.online:onlinePeak);
-    out('onlineUsersCaption').textContent=today?'当前同时在线人数':'统计区间内最高同时在线人数';
+    out('onlineUsersCaption').textContent=today?'当前在线用户':specified?'当日最高同时在线人数':'所选区间内最高同时在线人数';
     out('payersLabel').textContent=`${label}充值人数`;
     out('payers').textContent=format(dedup(rows));
     out('amountLabel').textContent=`${label}充值金额`;
     out('amount').textContent=format(total);
     out('peak').textContent=`峰值 ${format(onlinePeak)} 人`;
-    out('onlineCaption').textContent=today?'每小时内最高同时在线人数':'每日最高同时在线人数';
-    out('payersCaption').textContent=today?'每小时内成功充值账号去重':'每个自然日内成功充值账号去重';
+    out('onlineCaption').textContent=hourly?'每小时内最高同时在线人数':'每日最高同时在线人数';
+    out('payersCaption').textContent=hourly?'各小时成功充值人数':'每日成功充值人数';
     const selected=filter.value;
     const channelLabel=selected==='all'?'全部渠道':channels[Number(selected)];
-    out('amountCaption').textContent=today?'各小时充值金额（元）':'各自然日充值金额（元）';
-    const firstDate=today?sampleDate:data[0].label;
-    out('range').textContent=`${firstDate} 00:00 至 ${sampleDate} ${sampleTime}（北京时间）`;
-    out('grain').textContent=`${label} · ${today?'按小时汇总':'按自然日汇总'}`;
+    out('amountCaption').textContent=hourly?'各小时充值金额（元）':'每日充值金额（元）';
+    out('grain').textContent=(specified?selectedISO:label)+' · '+(hourly?'按小时汇总':'按日汇总');
     out('channels').replaceChildren();
     out('stack').replaceChildren();
     channels.forEach((ch,i)=>{
@@ -286,24 +338,103 @@
       out('channels').append(line);
     });
     draw('online','在线用户趋势',data,online,'人','line','var(--blue)','最高同时在线');
-    draw('payers','充值人数趋势',data,data.map(d=>dedup(d.rows)),'人','bars','var(--bar)','充值人数（去重）');
-    draw('amount',`${channelLabel}充值金额趋势`,data,data.map(d=>sum(pick(d.rows,selected))),'元','bars',selected==='all'?'var(--bar)':colors[Number(selected)],'成功充值金额',Math.max(...amountsAll));
+    draw('payers','充值人数趋势',data,data.map(d=>d.rows===null?null:dedup(d.rows)),'人','bars','var(--bar)','充值人数（去重）');
+    draw('amount',`${channelLabel}充值金额趋势`,data,data.map(d=>d.rows===null?null:sum(pick(d.rows,selected))),'元','bars',selected==='all'?'var(--bar)':colors[Number(selected)],'成功充值金额',Math.max(...amountsAll));
   }
   function announce() {
     out('announcement').textContent=`${out('liveHostsLabel').textContent} ${out('liveHosts').textContent} 人，充值金额趋势显示${filter.options[filter.selectedIndex].text}。`;
   }
   function restore(saved) {
-    if(!saved) return;
-    const candidate=Number(saved.days);
-    if([1,7,30].includes(candidate)) days=candidate;
+    saved = saved ?? {};
+    if(['1','7','30'].includes(saved.range) || (saved.range==='date')) range=saved.range;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(saved.date ?? '') && saved.date<=sampleISO && Number.isFinite(Date.parse(saved.date)) && iso(Date.parse(saved.date))===saved.date) selectedISO=saved.date;
     if(['all','0','1','2'].includes(saved.channel))filter.value=saved.channel;
-    rangeButtons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.range)===days)));
+    rangeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.range===range)));
+    dateButtonLabel.textContent = range==='date' ? shortDate(selectedISO) : '指定日期';
+    dateButton.setAttribute('aria-label', range==='date' ? '指定日期，已选'+shortDate(selectedISO) : '指定日期');
   }
-  function save() {window.openai?.setWidgetState?.({modelContent:{days,channel:filter.value}})?.catch(()=>{});}
-  restore(window.openai?.widgetState?.modelContent ?? window.openai?.widgetState);
-  rangeButtons.forEach(button=>button.addEventListener('click',()=>{restore({days:button.dataset.range});render();announce();save();}));
-  filter.addEventListener('change',()=>{render();announce();save();});
-  window.addEventListener('openai:set_globals',event=>{const state=event.detail?.globals?.widgetState;restore(state?.modelContent??state);render();});
+  function commit(next) {restore(next);render();announce();}
+  function drawCalendar() {
+    const year = shownMonth.getUTCFullYear();
+    const month = shownMonth.getUTCMonth();
+    const first = Date.UTC(year,month,1);
+    const blanks = (new Date(first).getUTCDay()+6)%7;
+    const count = new Date(Date.UTC(year,month+1,0)).getUTCDate();
+    monthLabel.textContent = year+'年'+(month+1)+'月';
+    nextMonth.disabled = first >= Date.UTC(sample.year,sample.month-1,1);
+    const items = Array.from({length:blanks},()=>document.createElement('span'));
+    for(let n=1;n<=count;n++) {
+      const date = iso(first+(n-1)*daySize);
+      const cell = document.createElement('button');
+      cell.type='button';
+      cell.className='cursor-interaction';
+      cell.dataset.date=date;
+      cell.textContent=String(n);
+      cell.disabled=date>sampleISO;
+      cell.setAttribute('aria-label',year+'年'+shortDate(date));
+      cell.setAttribute('aria-pressed',String(range==='date' && selectedISO===date));
+      if(date===sampleISO)cell.setAttribute('aria-current','date');
+      items.push(cell);
+    }
+    daysGrid.replaceChildren(...items);
+  }
+  function focusDay(date) {
+    daysGrid.querySelector('[data-date="'+date+'"]:not(:disabled)')?.focus();
+  }
+  function closeCalendar(returnFocus=false) {
+    if(calendar.hidden)return;
+    calendar.hidden=true;
+    dateButton.setAttribute('aria-expanded','false');
+    if(returnFocus)dateButton.focus();
+  }
+  restore();
+  rangeButtons.filter(button=>button!==dateButton).forEach(button=>button.addEventListener('click',()=>{
+    closeCalendar();commit({range:button.dataset.range});
+  }));
+  {
+    dateButton.addEventListener('click',()=>{
+      if(!calendar.hidden){closeCalendar(true);return;}
+      shownMonth=new Date(selectedISO.slice(0,7)+'-01T00:00:00Z');
+      drawCalendar();
+      calendar.hidden=false;
+      dateButton.setAttribute('aria-expanded','true');
+      focusDay(selectedISO);
+    });
+    calendar.addEventListener('click',event=>{
+      const step=event.target.closest('[data-month-step]');
+      if(step && !step.disabled) {
+        shownMonth.setUTCMonth(shownMonth.getUTCMonth()+Number(step.dataset.monthStep));
+        drawCalendar();
+        if(step.disabled) calendar.querySelector('[data-month-step="-1"]').focus();
+      }
+      const chosen=event.target.closest('[data-date]');
+      if(chosen && !chosen.disabled) {
+        commit({range:'date',date:chosen.dataset.date});
+        closeCalendar(true);
+      }
+    });
+    root.addEventListener('keydown',event=>{
+      if(calendar.hidden)return;
+      if(event.key==='Escape'){event.preventDefault();closeCalendar(true);return;}
+      const jumps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
+      const cell=event.target.closest('[data-date]');
+      if(!cell || !(event.key in jumps))return;
+      event.preventDefault();
+      const date=iso(Date.parse(cell.dataset.date)+jumps[event.key]*daySize);
+      if(date>sampleISO)return;
+      if(date.slice(0,7)!==cell.dataset.date.slice(0,7)){
+        shownMonth=new Date(date.slice(0,7)+'-01T00:00:00Z');drawCalendar();
+      }
+      focusDay(date);
+    });
+    document.addEventListener('click',event=>{
+      if(!calendar.contains(event.target) && !dateButton.contains(event.target))closeCalendar();
+    });
+    document.addEventListener('focusin',event=>{
+      if(!calendar.contains(event.target) && !dateButton.contains(event.target))closeCalendar();
+    });
+  }
+  filter.addEventListener('change',()=>{commit();});
   let frame=0;
   const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(render);});
   observer.observe(root);
@@ -333,7 +464,8 @@
     maximize: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
-    'chevron-left': '<path d="m15 18-6-6 6-6"/>'
+    'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+    'chevron-right': '<path d="m9 18 6-6-6-6"/>'
   };
   document.querySelectorAll('#pa-admin-overview [data-lucide]').forEach(node => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -344,7 +476,7 @@
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = icons[node.dataset.lucide] || icons['circle-help'];
+    svg.innerHTML = icons[({scan:'maximize','calendar-days':'calendar'})[node.dataset.lucide] ?? node.dataset.lucide] || icons['circle-help'];
     node.replaceWith(svg);
   });
 })();
