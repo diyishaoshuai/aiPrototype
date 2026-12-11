@@ -3,12 +3,26 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 from site_release import HISTORY_FILE, MARKER_FILE, next_version, publish, release_history
+
+
+def stage_templates(folder):
+    source = Path(__file__).resolve().parents[1] / "src/prototypes/live-pk-link/downloads"
+    paths = {}
+    for ext in ("md", "docx"):
+        relative = Path(ext) / ("requirements-test." + ext)
+        staged = folder / relative
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / ("requirements." + ext), staged)
+        paths[ext] = relative.as_posix()
+    return paths
 
 
 class SiteReleaseTests(unittest.TestCase):
@@ -78,6 +92,7 @@ class SiteReleaseTests(unittest.TestCase):
         (workspace / "releases" / "notes.json").write_text(
             json.dumps(self.metadata["notes"]), encoding="utf-8"
         )
+        templates = stage_templates(workspace / "dist")
         output = workspace / "outputs"
         subprocess.run([sys.executable, str(script), "prepare"], cwd=workspace, check=True, env={
             **os.environ, "RELEASE_TARGET": str(self.target), "RELEASE_BEFORE": "",
@@ -88,8 +103,45 @@ class SiteReleaseTests(unittest.TestCase):
         subprocess.run([sys.executable, "-", "check", args["metadata"]], input=program, check=True, capture_output=True)
         self.assertFalse((self.target / HISTORY_FILE).exists())
         (workspace / "dist" / MARKER_FILE).replace(self.target / MARKER_FILE)
+        for source in templates.values():
+            dest = self.target / source
+            dest.parent.mkdir(exist_ok=True)
+            (workspace / "dist" / source).replace(dest)
         subprocess.run([sys.executable, "-", "publish", args["metadata"]], input=program, check=True, capture_output=True)
         self.assertEqual(self.history()[0]["changes"], self.metadata["notes"][0]["changes"])
+        self.assertIs(self.history()[0]["documents"], True)
+
+    def test_unified_version_uses_existing_published_history_in_both_formats(self):
+        legacy = publish(self.target, self.metadata, self.time)
+        self.marker("b")
+        templates = stage_templates(self.target)
+        metadata = dict(self.metadata, run=101, commit="b" * 40, templates=templates)
+        new = publish(self.target, metadata, self.time)
+        folder = self.target / "release-documents" / "v1.2"
+        markdown = (folder / "requirements.md").read_text(encoding="utf-8")
+        self.assertTrue(markdown.startswith("# 直播间重构需求文档 v1.2\n"))
+        for version in ("v1.2", "v1.1", "v1.0"):
+            self.assertEqual(markdown.count("| " + version + " |"), 1)
+        with ZipFile(folder / "requirements.docx") as live, ZipFile(self.target / templates["docx"]) as draft:
+            body = live.read("word/document.xml").decode("utf-8")
+            self.assertIn("直播间重构需求文档 v1.2", body)
+            self.assertIn("2026-12-12", body)
+            for version in ("v1.2", "v1.1", "v1.0"):
+                self.assertEqual(body.count(">" + version + "<"), 1)
+            media = [name for name in draft.namelist() if name.startswith("word/media/")]
+            self.assertGreater(len(media), 0)
+            self.assertTrue(all(live.read(name) == draft.read(name) for name in media))
+        self.assertEqual(self.history(), [legacy, new])
+        self.assertEqual(publish(self.target, metadata, self.time), new)
+
+    def test_missing_export_cannot_register_new_version(self):
+        first = publish(self.target, self.metadata, self.time)
+        self.marker("b")
+        templates = stage_templates(self.target)
+        (self.target / templates["docx"]).unlink()
+        with self.assertRaises(FileNotFoundError):
+            publish(self.target, dict(self.metadata, run=101, commit="b" * 40, templates=templates), self.time)
+        self.assertEqual(self.history(), [first])
 
 
 if __name__ == "__main__":

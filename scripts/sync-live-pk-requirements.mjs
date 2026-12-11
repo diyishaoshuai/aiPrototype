@@ -16,7 +16,7 @@ const downloads = new URL('./downloads/', out)
 const markdownOut = new URL('requirements.md', downloads)
 const wordOut = new URL('requirements.docx', downloads)
 const previous = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null
-const wordExport = 'pa-png-natural-pagination-v1'
+const wordExport = 'pa-png-unversioned-source-v2'
 const wordIsCurrent = previous?.sha256 === sha256 && previous.wordExport === wordExport && Boolean(previous.wordSha256) &&
   existsSync(wordOut) && hash(readFileSync(wordOut)) === previous.wordSha256
 if (process.argv.includes('--check')) {
@@ -42,8 +42,10 @@ const diagramSources = []
 const renderer = new marked.Renderer()
 const title = sourceText.match(/^#\s+(.+)$/m)?.[1]?.trim()
 if (!title) throw new Error('Missing document title')
-const version = title.match(/v\d+(?:\.\d+)+/i)?.[0]
-if (!version) throw new Error('Missing version in title')
+if (/\s+v\d+\.\d+$/i.test(title)) throw new Error('The working source must not declare a separate document version')
+const revision = sourceText.match(/^\| (v\d+\.\d) \| (\d{4}-\d{2}-\d{2}) \| ([^|]+) \| ([^|]+) \|$/m)
+if (!revision || revision[1] !== 'v1.0') throw new Error('Missing original v1.0 revision record')
+const baselineRevision = { version: revision[1], deployedOn: revision[2], author: revision[3].trim(), changes: [revision[4].trim()] }
 
 renderer.html = escape
 renderer.image = (_href, _title, alt) => escape(alt)
@@ -126,9 +128,9 @@ const word = wordIsCurrent ? readFileSync(wordOut) : generateWord()
 if (hash(readFileSync(documentPath, 'utf8').replace(/\r\n/g, '\n')) !== sha256) {
   throw new Error('The Markdown source changed during sync. Run the command again.')
 }
-const snapshot = { generatedFrom: '直播间重构需求文档 ' + version, sha256, wordExport, wordSha256: hash(word), title, version, headings, html }
+const snapshot = { generatedFrom: title, sha256, wordExport, wordSha256: hash(word), title, baselineRevision, headings, html }
 mkdirSync(downloads, { recursive: true })
 writeFileSync(markdownOut, sourceText, 'utf8')
 if (!wordIsCurrent) writeFileSync(wordOut, word)
 writeFileSync(out, JSON.stringify(snapshot, null, 2) + '\n', 'utf8')
-console.log(version + ': ' + headings.length + ' headings, ' + diagramSources.length + ' diagrams')
+console.log(title + ': ' + headings.length + ' headings, ' + diagramSources.length + ' diagrams')

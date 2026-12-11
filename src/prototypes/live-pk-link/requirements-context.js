@@ -1,9 +1,10 @@
 import { editions } from './editions.js'
 import { createWorkbenchDemo, demoSections } from './workbench-scenes.js'
+import { releaseHistoryUrl } from '../../data/releaseHistory.js'
 
 export default {
   defaultEdition: 'standard',
-  releaseHistoryUrl: import.meta.env.BASE_URL + 'release-history.json',
+  releaseHistoryUrl,
   downloads: {
     word: new URL('./downloads/requirements.docx', import.meta.url).href,
     markdown: new URL('./downloads/requirements.md', import.meta.url).href

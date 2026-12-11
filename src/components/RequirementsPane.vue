@@ -9,7 +9,7 @@
         </summary>
         <ul aria-label="下载格式">
           <li v-for="option in downloadOptions" :key="option.extension">
-            <a :href="option.url" :download="`${document.title}.${option.extension}`" @click="closeDownload(true)">
+            <a :href="option.url" :download="`${versionedTitle}.${option.extension}`" @click="closeDownload(true)">
               <span>{{ option.label }}</span><small>.{{ option.extension }}</small>
             </a>
           </li>
@@ -22,7 +22,7 @@
           <span class="prd-index-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4V20H6zM14 3.5V8h4M9 12h6m-6 4h6" /></svg>
           </span>
-          <div class="prd-index-title"><strong>章节目录</strong><span v-if="document">{{ document.version }}</span></div>
+          <div class="prd-index-title"><strong>章节目录</strong></div>
         </header>
         <nav class="prd-nav" aria-label="章节目录">
           <button class="prd-nav-home" type="button" :aria-current="isHome ? 'page' : undefined"
@@ -63,10 +63,10 @@
           <header class="prd-cover" ref="homeHeading" tabindex="-1">
             <div class="prd-cover-labels">
               <span class="prd-kicker">研发指南</span>
-              <span class="prd-version">文档基线 {{ document.version }}</span>
+              <span v-if="versionLabel" class="prd-version">{{ versionLabel }}</span>
               <button v-if="document.releaseHistoryUrl && hasHeading('revisions')" type="button" class="prd-release-link" @click="jump('revisions')">版本管理</button>
             </div>
-            <h1>{{ document.title.replace(/\s+v\d+(?:\.\d+)+$/i, '') }}</h1>
+            <h1>{{ document.title }}</h1>
             <p v-if="document.intro">{{ document.intro }}</p>
             <span v-if="editionName" class="prd-edition" data-prd-current-edition>{{ editionName }} · 原型当前版本</span>
           </header>
@@ -106,7 +106,8 @@
           </details>
           <!-- 本地发布脚本从 Markdown 生成正文，不接受用户输入的 HTML。 -->
           <div ref="content" class="prd-content" v-html="chapter.html" @click="handleAnchor"></div>
-          <ReleaseHistory v-if="chapter.id === 'revisions' && document.releaseHistoryUrl" :url="document.releaseHistoryUrl" />
+          <ReleaseHistory v-if="chapter.id === 'revisions' && document.releaseHistoryUrl"
+            :entries="revisionRows" :state="releaseState" @retry="loadReleases" />
           <nav class="prd-pagination" aria-label="上一章与下一章">
             <button v-if="previousChapter" type="button" @click="jump(previousChapter.id)">
               <span>← 上一章</span><strong>{{ previousChapter.label }}</strong>
@@ -140,6 +141,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { loadRequirementsDocument } from '@/data/requirementsDocuments'
+import { loadReleaseHistory, releaseCommit } from '@/data/releaseHistory'
 import RequirementsWorkbench from './RequirementsWorkbench.vue'
 import ReleaseHistory from './ReleaseHistory.vue'
 import './requirements.css'
@@ -151,6 +153,7 @@ const props = defineProps({
   downloadTarget: { type: Object, default: null },
   active: { type: Boolean, default: false }
 })
+const emit = defineEmits(['release-version'])
 const HOME = 'document-home'
 const icons = {
   layers: 'm3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5',
@@ -164,10 +167,25 @@ const homeHeading = ref(null)
 const mobileIndex = ref(null)
 const downloadMenu = ref(null)
 const document = shallowRef(null)
-const downloadOptions = computed(() => [
-  { label: 'Word', extension: 'docx', url: document.value?.downloads?.word },
-  { label: 'Markdown', extension: 'md', url: document.value?.downloads?.markdown }
-].filter(option => option.url))
+const releaseState = ref('loading')
+const releases = shallowRef([])
+const activeRelease = computed(() => releases.value[releases.value.length - 1])
+const revisionRows = computed(() => [...releases.value].reverse().concat(document.value?.baselineRevision ?? []))
+const versionLabel = computed(() => activeRelease.value?.version || (releaseState.value === 'local' ? '本地预览' : ''))
+const versionedTitle = computed(() => [document.value?.title, versionLabel.value].filter(Boolean).join(' '))
+let revisionRequest = 0
+const downloadOptions = computed(() => {
+  const data = document.value
+  if (!data) return []
+  const release = activeRelease.value
+  const root = release && import.meta.env.BASE_URL + 'release-documents/' + release.version + '/requirements.'
+  const urls = data.releaseHistoryUrl && releaseState.value !== 'local'
+    ? { word: root && root + 'docx', markdown: root && root + 'md' } : data.downloads
+  return [
+    { label: 'Word', extension: 'docx', url: urls?.word },
+    { label: 'Markdown', extension: 'md', url: urls?.markdown }
+  ].filter(option => option.url)
+})
 const sections = shallowRef([])
 const error = ref(false)
 const currentId = ref(HOME)
@@ -232,7 +250,9 @@ function splitDocument(data) {
       anchors.set(meta.id, current.id)
       if (meta.level === 3) current.subheadings.push(meta)
     }
-    current.html += node.outerHTML
+    if (!(data.releaseHistoryUrl && current.id === 'revisions' && node.classList.contains('prd-table-wrap'))) {
+      current.html += node.outerHTML
+    }
   }
   return result
 }
@@ -246,8 +266,28 @@ async function load() {
     sections.value = splitDocument(data)
     if (!sections.value.length) throw new Error('Document has no sections')
     document.value = data
+    loadReleases()
   } catch {
     if (request === loadRequest) error.value = true
+  }
+}
+
+async function loadReleases() {
+  const data = document.value
+  if (!data?.releaseHistoryUrl) return
+  const ticket = ++revisionRequest
+  releases.value = []
+  if (!releaseCommit) { releaseState.value = 'local'; return }
+  releaseState.value = 'loading'
+  try {
+    const list = await loadReleaseHistory()
+    if (ticket === revisionRequest) {
+      releases.value = list
+      releaseState.value = 'ready'
+      emit('release-version', activeRelease.value.version)
+    }
+  } catch {
+    if (ticket === revisionRequest) releaseState.value = 'error'
   }
 }
 
@@ -346,5 +386,5 @@ watch([document, editionId, () => props.active, () => props.target], async () =>
 
 onMounted(load)
 watch(currentDemo, () => { demoExpanded.value = false })
-onBeforeUnmount(() => { ++loadRequest; ++jumpRequest; if (pendingFrame) cancelAnimationFrame(pendingFrame) })
+onBeforeUnmount(() => { ++loadRequest; ++jumpRequest; ++revisionRequest; if (pendingFrame) cancelAnimationFrame(pendingFrame) })
 </script>

@@ -32,6 +32,8 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build project
+        env:
+          VITE_RELEASE_COMMIT: ${{ github.sha }}
         run: npm run build
 
       - name: Prepare deployment version metadata
@@ -50,7 +52,7 @@ jobs:
           REMOTE_PORT: ${{ secrets.REMOTE_PORT }}
           SOURCE: "dist/"
           TARGET: ${{ secrets.REMOTE_TARGET }}
-          EXCLUDE: "/node_modules/, /.git/, /release-history.json"
+          EXCLUDE: "/node_modules/, /.git/, /release-history.json, /release-documents/"
           SCRIPT_BEFORE_REQUIRED: "true"
           SCRIPT_AFTER_REQUIRED: "true"
           SCRIPT_BEFORE: |

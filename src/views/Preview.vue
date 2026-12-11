@@ -11,6 +11,7 @@
           <div class="info">
             <h2>{{ prototype?.title }}</h2>
             <span class="category-badge">{{ prototype?.category }}</span>
+            <span v-if="releaseVersion" class="category-badge" data-project-release>{{ releaseVersion }}</span>
           </div>
         </div>
         <nav v-if="requirements" class="preview-switch" aria-label="项目内容">
@@ -159,7 +160,7 @@
     <RequirementsPane v-if="requirements && hasOpenedRequirements" v-show="activeView === 'requirements'"
       id="requirements-preview-body" :key="requirements.key" :document-key="requirements.key"
       :edition="documentEdition" :target="documentTarget" :download-target="downloadTarget"
-      :active="activeView === 'requirements'" />
+      :active="activeView === 'requirements'" @release-version="releaseVersion = $event" />
   </div>
 </template>
 
@@ -170,6 +171,7 @@ import { usePrototypeStore } from '@/stores/prototype'
 import { Document, Folder, FolderOpened, HomeFilled, List, Filter, TrendCharts } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { hasRequirementsDocument } from '@/data/requirementsDocuments'
+import { loadReleaseHistory, releaseCommit } from '@/data/releaseHistory'
 import { previewMessages } from '@/utils/prototypePreviewMessages'
 import '@/styles/live-workspace.css'
 
@@ -193,6 +195,17 @@ const downloadTarget = ref(null)
 const requirements = computed(() => {
   const config = prototype.value?.requirementsDocument
   return config && hasRequirementsDocument(config.key) ? config : null
+})
+const releaseVersion = ref('')
+watch(() => requirements.value?.key, async (key, _, onCleanup) => {
+  releaseVersion.value = ''
+  if (key !== 'live-pk-link' || !releaseCommit) return
+  let current = true
+  onCleanup(() => { current = false })
+  try {
+    const list = await loadReleaseHistory()
+    if (current) releaseVersion.value = list[list.length - 1].version
+  } catch { /* The document can retry after the release is ready. */ }
 })
 
 const isSharedMode = computed(() => route.query.shared === 'true')
