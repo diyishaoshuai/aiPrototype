@@ -83,7 +83,10 @@ def publish(target, metadata, at=None):
         temp_path.chmod(0o644)
         temp_path.replace(path)
     finally:
-        temp_path.unlink(missing_ok=True)
+        try:
+            temp_path.unlink()
+        except FileNotFoundError:
+            pass
     return entry
 
 
@@ -96,7 +99,7 @@ def fallback_summary(before, commit):
         ("src/views/", "原型中心页面更新"),
     )
     if re.fullmatch(r"[0-9a-f]{40}", before):
-        diff = subprocess.run(["git", "diff", "--name-only", before, commit], capture_output=True, text=True, errors="replace")
+        diff = subprocess.run(["git", "diff", "--name-only", before, commit], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
         if diff.returncode == 0:
             matches = [label for prefix, label in labels if any(line.startswith(prefix) for line in diff.stdout.splitlines())]
             if matches:
@@ -133,8 +136,8 @@ def prepare():
 
 
 def main():
-    if sys.version_info < (3, 8):
-        raise RuntimeError("Version management requires Python 3.8 or later")
+    if sys.version_info < (3, 6):
+        raise RuntimeError("Version management requires Python 3.6 or later")
     if sys.argv[1:] == ["prepare"]:
         prepare()
         return
