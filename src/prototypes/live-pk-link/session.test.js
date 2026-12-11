@@ -12,6 +12,60 @@ function rig(edition = 'standard') {
   return { model, d, send, connect, elapse(n) { t += n; model.tick() } }
 }
 
+test('标准版与云麓版在上麦后能查看双方资料卡并独立切换两种静音', () => {
+  for (const edition of ['standard', 'yunlu']) {
+    const { model: m, d } = rig(edition)
+    d(0, 'invite-viewer'); d(VIEWER, 'guest-accept')
+    const seat = m.state.guest
+    assert.ok(seat)
+    d(1, 'guest-seat', VIEWER); d(1, 'guest-host-mute')
+    assert.equal(m.view(1).panel, '')
+    assert.equal(seat.hostMuted, false)
+    d(0, 'guest-seat', VIEWER); d(0, 'guest-profile')
+    assert.equal(m.view(0).panel, 'guest-profile')
+    assert.equal(m.view(0).target, VIEWER)
+    d(VIEWER, 'guest-tools'); d(VIEWER, 'guest-profile')
+    assert.equal(m.view(VIEWER).panel, 'guest-profile')
+    assert.equal(m.view(VIEWER).target, 0)
+    d(VIEWER, 'guest-tools'); d(VIEWER, 'guest-mute')
+    d(0, 'guest-seat'); d(0, 'guest-host-mute')
+    assert.equal(seat.hostMuted, true)
+    assert.equal(seat.muted, true)
+    d(VIEWER, 'guest-mute')
+    assert.equal(seat.muted, false)
+    assert.equal(seat.hostMuted, true)
+    d(VIEWER, 'guest-mute'); d(0, 'guest-host-mute')
+    assert.equal(seat.hostMuted, false)
+    assert.equal(seat.muted, true)
+    assert.equal(m.state.guest, seat)
+    d(0, 'guest-down')
+    assert.equal(m.view(0).panel, 'guest-down')
+    d(0, 'guest-seat')
+    assert.equal(m.state.guest, seat)
+    d(0, 'guest-down'); d(0, 'guest-disconnect')
+    assert.equal(m.state.guest, null)
+    assert.equal(m.state.room, 0)
+    assert.equal(m.view(VIEWER).panel, edition === 'standard' ? 'guest-result' : '')
+  }
+})
+
+test('标准版 PK 只操作指定的本房麦位，资料卡、静音和下麦不改 PK', () => {
+  const { model: m, d, connect } = rig()
+  connect('pk')
+  d(0, 'invite-viewer'); d(VIEWER, 'guest-accept'); d(0, 'join-demo-guest', 10)
+  const pk = m.state.pk
+  d(0, 'guest-seat', 10); d(0, 'guest-profile')
+  assert.equal(m.view(0).target, 10)
+  d(0, 'guest-seat'); d(0, 'guest-host-mute')
+  assert.equal(m.guest(10).hostMuted, true)
+  assert.equal(m.guest(VIEWER).hostMuted, false)
+  assert.equal(m.state.toast[VIEWER], undefined)
+  d(0, 'guest-down'); d(0, 'guest-disconnect')
+  assert.equal(m.guest(10), undefined)
+  assert.equal(m.state.guest.room, 0)
+  assert.equal(m.state.pk, pk)
+})
+
 test('观众拒绝上麦邀请时只通知邀请主播，单播和 PK 状态保持不变', () => {
   for (const [edition, inPK, room] of [['standard', false, 0], ['yunlu', false, 0], ['standard', true, 1]]) {
     const { model: m, d, connect } = rig(edition)

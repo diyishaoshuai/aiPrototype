@@ -209,7 +209,7 @@ function videoTile(i, r, who, flat = false) {
   return `<div class="feed camera-${who}${voice ? ' voice' : ''}${competing && round.mode === 'team' ? ' team-' + round.teams[who] : ''}" style="--feed-tone:${people[who].tone}" data-feed="${who}" aria-label="${name(who)}${voice ? '，语音' : ''}">
     ${voice ? avatar(who) : ''}${away ? '<span class="away-cover">主播暂时离开</span>' : ''}${interactive}
     ${s.link && phase === 'link' && !isGuest ? '<span class="link-value">▣ 0</span>' : ''}
-    ${flat ? '' : `<span class="feed-name">${name(who)}${guest?.muted ? ' · 静音' : ''}${competing && round.mode === 'multi' ? ' · 0' : ''}</span>`}
+    ${flat ? '' : `<span class="feed-name">${name(who)}${guest?.muted || guest?.hostMuted ? ' · 静音' : ''}${competing && round.mode === 'multi' ? ' · 0' : ''}</span>`}
   </div>`
 }
 
@@ -568,15 +568,34 @@ function sheet(i) {
         '</div>', '', 'incoming']
     }
     case 'guest-tools':
-      if (s.guest) return ['连线互动', actions(...(edition.visitorVideo ? [tab('语音聊天', 'guest-voice', '', s.guest.media === 'voice'),
-        tab('视频聊天', 'guest-video', '', s.guest.media === 'video')] : []), btn(s.guest.muted ? '取消静音' : '静音', 'guest-mute')),
+      if (s.guest?.room === r) return ['连线互动',
+        (edition.visitorVideo ? actions(tab('语音聊天', 'guest-voice', '', s.guest.media === 'voice'),
+          tab('视频聊天', 'guest-video', '', s.guest.media === 'video')) : '') +
+        (s.guest.hostMuted ? '<p class="empty" role="status">已被主播静音</p>' : '') +
+        actions(btn('查看资料卡', 'guest-profile'), btn(s.guest.muted ? '解除静音' : '静音', 'guest-mute', '', '', `aria-pressed="${s.guest.muted}"`)),
         btn('断开连线', 'guest-down', '', 'power'), 'guest-tools']
       break
     case 'guest-preview':
       return ['美颜预览', '<div class="video-preview camera-9" aria-label="摄像头仅本机预览"></div>' +
         pairActions('guest-tools', s.link ? '开启视频连线' : '确定', 'guest-video-confirm'), '', 'guest-preview']
-    case 'guest-seat':
-      return ['对 ' + name(v.target ?? VIEWER), btn('断开连线', 'guest-down', '', 'tool-choice power')]
+    case 'guest-seat': {
+      const guest = game.guest(v.target)
+      if (guest?.room !== i) break
+      return ['对 ' + name(guest.id),
+        (guest.muted ? '<p class="empty" role="status">观众已自行静音</p>' : '') +
+        '<div class="option-stack">' + btn('查看资料卡', 'guest-profile', '', 'tool-choice') +
+        btn(guest.hostMuted ? '解除静音' : '静音', 'guest-host-mute', '', 'tool-choice', `aria-pressed="${guest.hostMuted}"`) +
+        btn('断开连线', 'guest-down', '', 'tool-choice power') + '</div>', '', 'guest-seat']
+    }
+    case 'guest-profile': {
+      const isViewer = i === VIEWER
+      if (isViewer ? s.guest?.room !== r : game.guest(v.target)?.room !== i) break
+      const person = v.target
+      const label = isViewer ? '主播' : '观众'
+      return [label + '资料卡', `<div class="profile">${avatar(person)}<div><b>${esc(name(person))}</b>
+        ${people[person].uid ? '<small>' + label + 'ID：' + people[person].uid + '</small>' : ''}</div></div>`,
+        btn('‹', isViewer ? 'guest-tools' : 'guest-seat', '', '', 'aria-label="返回连线操作"'), 'profile']
+    }
     case 'guest-down':
       return ['确认要与 ' + name(i === VIEWER ? r : v.target ?? VIEWER) + '断开连线吗？',
         pairActions(i === VIEWER ? 'guest-tools' : 'guest-seat', '断开', 'guest-disconnect'), '', 'guest-down']

@@ -20,6 +20,14 @@ const checks = {
     m => { assert.equal(m.view(VIEWER).panel, 'guest-incoming'); assert.equal(m.guestInviteRemaining(), 10_000) },
     m => { assert.equal(m.state.guestInvite, null); assert.equal(m.state.guest, null); assert.equal(m.view(VIEWER).panel, ''); assert.equal(m.state.pk.id, 1); assert.match(m.state.toast[0].message, /已超时/) }
   ],
+  'guest-controls': [
+    m => assert.equal(m.view(0).panel, 'guest-seat'),
+    m => assert.equal(m.view(0).panel, 'guest-profile'),
+    m => assert.equal(m.state.guest.hostMuted, true),
+    m => assert.equal(m.state.guest.hostMuted, false),
+    m => { assert.equal(m.view(0).panel, 'guest-down'); assert.ok(m.state.guest) },
+    m => { assert.equal(m.state.guest, null); assert.equal(m.state.room, 0); assert.equal(m.view(VIEWER).panel, 'guest-result') }
+  ],
   fixed: [
     m => { assert.equal(m.view(0).panel, 'guest-layout'); assert.equal(m.view(0).layoutDraft, 'fixed'); assert.equal(m.state.options[0].layout, 'float') },
     m => { assert.equal(m.state.options[0].layout, 'fixed'); assert.equal(m.state.guest, null); assert.equal(m.view(0).panel, '') },
@@ -117,6 +125,9 @@ test('Yunlu and Ran Live walkthroughs expose only their edition’s actions', ()
   restore(y, c, guest, 1); assert.match(y.state.toast[0].message, /已超时/); assert.equal(y.state.guestInvite, null)
   restore(y, c, guest, 4); assert.equal(y.state.guest.media, 'voice')
   restore(y, c, guest, 5); assert.equal(y.state.guest, null); assert.equal(y.canApply(0), false)
+  const controls = yunlu.find(s => s.id === 'guest-controls')
+  restore(y, c, controls, 2); assert.equal(y.state.guest.hostMuted, true)
+  restore(y, c, controls, 5); assert.equal(y.state.guest, null); assert.equal(y.view(VIEWER).panel, '')
   const multi = yunlu.find(s => s.id === 'yunlu-multi')
   restore(y, c, multi, 1); assert.deepEqual(y.state.kickoff.accepted, [1])
   restore(y, c, multi, 2); assert.equal(y.state.pk.mode, 'multi')

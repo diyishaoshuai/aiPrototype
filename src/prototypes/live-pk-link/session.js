@@ -10,8 +10,8 @@ export const people = {
   0: { name: '小岚', uid: '920100', tone: '#78546f' },
   1: { name: '阿澈', uid: '920101', tone: '#3d6584' },
   9: { name: '小橙', uid: '920102', tone: '#9a6252' },
-  10: { name: '海盐', tone: '#547b88' }, 11: { name: '桃子', tone: '#83576f' },
-  12: { name: '小鹿', tone: '#80634e' }, 13: { name: '晚风', tone: '#685b90' }
+  10: { name: '海盐', uid: '920120', tone: '#547b88' }, 11: { name: '桃子', uid: '920121', tone: '#83576f' },
+  12: { name: '小鹿', uid: '920122', tone: '#80634e' }, 13: { name: '晚风', uid: '920123', tone: '#685b90' }
 }
 const extraNames = ['橙子', '小满', '一诺', '阿梨', '米粒', '晴川', '北辰']
 export const EXTRAS = extraNames.map((person, n) => {
@@ -224,7 +224,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
       open(VIEWER); feedback(VIEWER, '观众麦位已满')
       return
     }
-    s.guest = { id: VIEWER, room, since: now(), order: ++s.guestOrder, media: 'voice', muted: false }
+    s.guest = { id: VIEWER, room, since: now(), order: ++s.guestOrder, media: 'voice', muted: false, hostMuted: false }
     s.request = null
     dismissGuestInvite()
     const panel = view(room).panel
@@ -233,9 +233,11 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   }
   function dropGuest(showResult = true) {
     if (!s.guest) return
+    const owner = s.guest.room
     const show = showResult && edition.guestResult
     const seconds = show ? Math.max(0, Math.floor((now() - s.guest.since) / 1000)) : null
     s.guest = null
+    if (view(owner)?.target === VIEWER && ['guest-seat', 'guest-profile', 'guest-down'].includes(view(owner).panel)) open(owner)
     open(VIEWER, show ? 'guest-result' : '', seconds)
   }
   function changeRoom(room) {
@@ -279,7 +281,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     if (inLink(s.request)) {
       s.request = null; open(VIEWER); feedback(VIEWER, '主播正在连线，观众申请已取消')
     }
-    for (const h of HOSTS) if (inLink(h) && ['guest-seat', 'guest-down', 'requests', 'guest-settings', 'permissions', 'invite-viewers'].includes(view(h).panel)) open(h)
+    for (const h of HOSTS) if (inLink(h) && ['guest-seat', 'guest-profile', 'guest-down', 'requests', 'guest-settings', 'permissions', 'invite-viewers'].includes(view(h).panel)) open(h)
     if (s.pk) { saveResult('新增主播'); s.pk = null; dismissReplay() }
     s.draft = null
     clearAddInvite()
@@ -313,7 +315,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
       if (s.result?.mode === 'pair') {
         s.demoGuests = {}
         for (const h of HOSTS) {
-          if (['guest-seat', 'guest-down'].includes(view(h).panel) && view(h).target !== VIEWER) open(h)
+          if (['guest-seat', 'guest-profile', 'guest-down'].includes(view(h).panel) && view(h).target !== VIEWER) open(h)
         }
       }
       s.link.since = s.review.end
@@ -746,7 +748,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
       case 'join-demo-guest':
         if (!edition.pkMic || !member || !normalPK() || !inLink(i) || !demoGuestIds[i].includes(arg) || guest(arg)) break
         if (guestFull(i)) { feedback(i, '观众麦位已满'); break }
-        s.demoGuests[arg] = { id: arg, room: i, since: now(), order: ++s.guestOrder, media: 'voice', muted: false }
+        s.demoGuests[arg] = { id: arg, room: i, since: now(), order: ++s.guestOrder, media: 'voice', muted: false, hostMuted: false }
         open(i)
         break
       case 'guest-settings': case 'permissions':
@@ -800,11 +802,24 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
         if (audience && s.guestInvite?.room === r) dismissGuestInvite(name(VIEWER) + '未接受连线邀请')
         break
       case 'guest-tools':
-        if (audience && s.guest?.room === r) open(i, 'guest-tools')
+        if (edition.spectatorMic && audience && live(r) && s.guest?.room === r) open(i, 'guest-tools')
         break
       case 'guest-seat': {
         const target = typeof arg === 'number' ? arg : v.target ?? VIEWER
-        if (member && guest(target)?.room === i) open(i, 'guest-seat', target)
+        if (edition.spectatorMic && member && guest(target)?.room === i) open(i, 'guest-seat', target)
+        break
+      }
+      case 'guest-profile':
+        if (!edition.spectatorMic) break
+        if (audience && v.panel === 'guest-tools' && live(r) && s.guest?.room === r) open(i, 'guest-profile', r)
+        if (member && v.panel === 'guest-seat' && guest(v.target)?.room === i) open(i, 'guest-profile', v.target)
+        break
+      case 'guest-host-mute': {
+        const target = guest(v.target)
+        if (edition.spectatorMic && member && v.panel === 'guest-seat' && target?.room === i) {
+          target.hostMuted = !target.hostMuted
+          if (target.id === VIEWER) feedback(VIEWER, target.hostMuted ? '你已被主播静音' : '主播已解除对你的静音')
+        }
         break
       }
       case 'guest-video':
@@ -821,7 +836,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
         break
       case 'guest-down': {
         const target = audience ? VIEWER : v.target ?? VIEWER
-        if (guest(target)?.room === r) open(i, 'guest-down', target)
+        if (edition.spectatorMic && (member || audience && live(r)) && guest(target)?.room === r) open(i, 'guest-down', target)
         break
       }
       case 'guest-disconnect':

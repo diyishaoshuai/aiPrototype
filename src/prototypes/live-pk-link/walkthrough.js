@@ -38,6 +38,17 @@ export const walkthroughs = [
     ]
   },
   {
+    id: 'guest-controls', name: '上麦后操作', seed: [[A, 'invite-viewer'], [W, 'guest-accept']],
+    steps: [
+      step('打开观众麦位操作', '本房主播点已上麦观众的小窗，可查看资料卡、静音或断开连线。', [A], [[A, 'guest-seat', W]]),
+      step('查看观众资料卡', '显示观众头像、昵称和 ID，连麦保持。', [A], [[A, 'guest-profile']]),
+      step('主播静音这位观众', '返回麦位菜单点「静音」；观众端收到提示，小窗保留并显示静音状态。', [A, W], [[A, 'guest-seat'], [A, 'guest-host-mute']]),
+      step('解除主播静音', '只解除主播设置的静音，不会取消观众自行设置的静音。', [A, W], [[A, 'guest-host-mute']]),
+      step('断开前先确认', '主播点「断开连线」后先确认；取消时观众继续连麦。', [A], [[A, 'guest-down']]),
+      step('确认断开，只让观众下麦', '只释放这个麦位，观众留在直播间。标准版显示下麦结果；云麓版直接回直播画面。', [A, W], [[A, 'guest-disconnect']])
+    ]
+  },
+  {
     id: 'fixed', name: '固定小窗', steps: [
       step('选择固定小窗', '主播从底栏「连线 → 连线设置 → 观众麦位布局」选择「固定小窗」。布局不影响申请。', [A],
         [[A, 'open-link'], [A, 'guest-settings'], [A, 'guest-layout'], [A, 'layout', 'fixed']]),
