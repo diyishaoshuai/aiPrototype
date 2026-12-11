@@ -36,7 +36,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     invite: null, kickoff: null, replay: null, link: null, pk: null, review: null, result: null, seq: 0,
     request: null, guestInvite: null, guest: null, demoGuests: {}, guestOrder: 0, offset: 0, guestInviteOffset: 0,
     follows: [true, true], queueAt: {}, match: null, draft: null,
-    addInvite: null, reshape: null, history: [], duration: [PK, PK],
+    addInvite: null, history: [], duration: [PK, PK],
     away: {}, viewerEnded: false
   })
   let s = fresh()
@@ -57,7 +57,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   const say = (i, message) => { s.messages[i] = message }
   const pending = () => [s.invite?.expires, s.kickoff?.expires,
     s.guestInvite ? now() + guestInviteRemaining() : undefined, s.pk?.end, s.review?.end,
-    s.replay?.expires, s.match?.expires, s.addInvite?.expires, s.reshape?.expires, ...Object.values(s.queueAt), ...Object.values(s.away)].filter(Number.isFinite)
+    s.replay?.expires, s.match?.expires, s.addInvite?.expires, ...Object.values(s.queueAt), ...Object.values(s.away)].filter(Number.isFinite)
   const roster = () => s.link?.members ?? []
   const inLink = i => roster().includes(i)
   const normalPK = () => s.pk?.mode === 'pair'
@@ -77,7 +77,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   const canApply = i => edition.spectatorMic && live(i) && (!inLink(i) || edition.pkMic && normalPK())
   const canSetGuestLayout = i => canApply(i) && !inLink(i) && edition.guestLayouts.length > 1
   const isCaller = i => s.link?.owner === i
-  const dismissable = i => !['incoming', 'pk-kickoff-incoming', 'replay', 'guest-incoming', 'random-confirm', 'reshape-incoming', 'confirm-add-with-guests'].includes(view(i).panel)
+  const dismissable = i => !['incoming', 'pk-kickoff-incoming', 'replay', 'guest-incoming', 'random-confirm', 'confirm-add-with-guests'].includes(view(i).panel)
 
   function dismissInvite(reason) {
     const inv = s.invite
@@ -100,7 +100,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   function requestKickoff(from, mode) {
     const members = [...roster()]
     const targets = members.filter(h => h !== from)
-    if (s.kickoff || s.addInvite || s.reshape || !targets.length) return
+    if (s.kickoff || s.addInvite || !targets.length) return
     s.kickoff = { from, mode, members, targets, accepted: [], duration: mode === 'pair' ? s.duration[from] : PK, expires: now() + INVITATION }
     open(from, 'pk-kickoff-wait')
     for (const h of targets) if (HOSTS.includes(h)) open(h, 'pk-kickoff-incoming')
@@ -132,11 +132,6 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
       if (view(i).panel.startsWith('random-')) open(i)
       if (message) feedback(i, message)
     }
-  }
-  function endReshape(message = '') {
-    if (message && s.reshape) feedback(s.reshape.from, message)
-    s.reshape = null
-    for (const i of HOSTS) if (view(i).panel === 'reshape-incoming') open(i)
   }
   function dismissGuestInvite(message = '') {
     const inv = s.guestInvite
@@ -175,7 +170,6 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     s.link.local = [null, null]
     clearKickoff()
     dismissReplay()
-    endReshape()
     clearMatch()
     for (const i of HOSTS) { delete s.messages[i]; open(i) }
     // The guest mic, guest panels and room do not belong to the PK lifecycle.
@@ -186,7 +180,6 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     if (wasActive) saveResult('主动退出', i)
     dismissReplay()
     clearKickoff('连线成员已变化，PK邀请已失效')
-    endReshape()
     s.draft = null; clearAddInvite()
     const members = roster().filter(h => h !== i)
     if (pairPicture()) s.demoGuests = {}
@@ -303,7 +296,6 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     if (s.addInvite?.expires <= t) {
       clearAddInvite(s.addInvite.confirm ? '未确认结束观众连麦，未加入新主播' : '连线邀请已超时'); changed = true
     }
-    if (s.reshape?.expires <= t) { endReshape('连线邀请已超时'); changed = true }
     if (s.pk && s.pk.end <= t) {
       clearAddInvite('当前PK已结束，本次连线邀请已失效')
       saveResult('自然结算')
@@ -352,25 +344,6 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     }
   }
 
-  function reshapeReply(i, accept) {
-    const x = s.reshape
-    if (!x?.targets.includes(i) || x.accepted.includes(i)) return
-    if (!accept) { endReshape(name(i) + '拒绝了你的邀请'); return }
-    x.accepted.push(i)
-    if (HOSTS.includes(i)) open(i)
-    if (!x.targets.every(h => x.accepted.includes(h))) return
-    if (s.pk) saveResult(x.kind === 'team' ? '队伍退出' : '重新连线', x.kind === 'team' ? x.from : null)
-    s.pk = null; s.review = null; s.result = null; s.draft = null
-    dismissReplay()
-    const next = [x.from, ...x.targets]
-    const retained = roster().filter(h => !next.includes(h))
-    // The demo operates one linked group at a time; prefer the group with both visible anchors.
-    const visibleGroup = next.some(h => HOSTS.includes(h)) ? next : retained
-    createLink(visibleGroup[0], visibleGroup)
-    endReshape()
-    for (const i of HOSTS) open(i)
-  }
-
   function dispatch(i, op, arg) {
     tick()
     if (i === VIEWER && op === 'layout-demo') {
@@ -416,7 +389,6 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
         } else finishAdd()
       } else if (s.kickoff?.targets.includes(h)) kickoffReply(h, accept)
       else if (s.replay?.targets.includes(h)) replayReply(h, accept)
-      else if (s.reshape?.targets.includes(h)) reshapeReply(h, accept)
       return
     }
     if (i === VIEWER && op === 'remote-exit') {
@@ -574,7 +546,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
         }
         break
       case 'replay-send':
-        if (edition.replay && member && s.pk?.members.includes(i) && !s.replay && !s.reshape) {
+        if (edition.replay && member && s.pk?.members.includes(i) && !s.replay) {
           const p = s.pk, targets = p.members.filter(h => h !== i)
           s.replay = { from: i, to: targets[0], targets, accepted: [], members: [...p.members], teams: { ...p.teams },
             mode: p.mode, duration: p.duration, expires: Math.min(now() + REVIEW, p.end + REVIEW) }
@@ -587,26 +559,6 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
         break
       case 'replay-accept':
         replayReply(i, true)
-        break
-      case 'reshape-select':
-        if (edition.multi && member && inLink(i) && roster().length >= 3) { v.reform = [i]; open(i, 'reshape-select') }
-        break
-      case 'reshape-toggle':
-        if (v.panel === 'reshape-select' && arg !== i && inLink(arg)) v.reform = v.reform.includes(arg) ? v.reform.filter(h => h !== arg) : [...v.reform, arg]
-        break
-      case 'reshape-send': {
-        if (!edition.multi || !member || !inLink(i) || s.reshape || s.replay || s.kickoff) break
-        const team = arg === 'team'
-        const targets = team ? (s.pk?.mode === 'team' && s.pk.members.includes(i) ? s.pk.members.filter(h => h !== i && s.pk.teams[i] === s.pk.teams[h]) : []) :
-          (v.panel === 'reshape-select' && v.reform.length < roster().length ? v.reform.filter(h => h !== i && inLink(h)) : [])
-        if (!targets.length) { feedback(i, team ? '当前没有可邀请的队友' : '请选择要重新连线的主播'); break }
-        s.reshape = { from: i, targets, accepted: [], kind: team ? 'team' : 'select', expires: now() + INVITATION }
-        open(i)
-        for (const host of targets) if (HOSTS.includes(host)) open(host, 'reshape-incoming')
-        break
-      }
-      case 'reshape-accept': case 'reshape-reject':
-        reshapeReply(i, op === 'reshape-accept')
         break
       case 'open-exit':
         if (member && s.link) open(i, 'exit')

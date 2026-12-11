@@ -232,10 +232,22 @@ test('group round and replay wait for every selected member and preserve history
   assert.notEqual(m.state.pk.id, round.id)
   assert.deepEqual(m.state.pk.teams, round.teams)
   assert.equal(m.state.history.filter(x => x.id === round.id).length, 1)
-  d(0, 'reshape-send', 'team'); assert.equal(m.state.reshape.targets[0], 2)
-  d(VIEWER, 'remote-reply', '2:yes')
-  assert.deepEqual(m.roster(), [0,2]); assert.equal(m.phase(), 'link')
-  assert.deepEqual(m.state.on, [true,true])
+})
+
+test('组队 PK 主播单独退出，同队主播不被带走且直播不关闭', () => {
+  const { model: m, d, connect } = rig()
+  connect('anchor')
+  d(0, 'add-host', 2); d(VIEWER, 'remote-reply', '2:yes')
+  d(0, 'prepare-multi', 'team'); d(0, 'start-multi'); d(0, 'start-multi-confirm')
+  const round = m.state.pk
+  assert.equal(round.teams[2], round.teams[0])
+  d(0, 'open-exit'); d(0, 'unlink')
+  assert.equal(m.phase(), 'link')
+  assert.deepEqual(m.roster(), [1, 2])
+  assert.equal(m.state.result.reason, '主动退出')
+  assert.equal(m.state.result.loser, round.teams[0])
+  assert.equal(m.state.history.filter(x => x.id === round.id).length, 1)
+  assert.deepEqual(m.state.on, [true, true])
 })
 
 test('non-competing exit cannot settle a multiplayer round', () => {
@@ -698,8 +710,8 @@ test('Yunlu free-for-all invites all current anchors, handles refusal, and settl
   d(VIEWER, 'remote-exit', 2); assert.equal(m.state.history.length, 1)
 })
 
-test('Ran Live blocks audience, multiplayer and extras but keeps random pair PK', () => {
-  const { model: m, d, connect } = rig('ranlive')
+test('Ran Live blocks audience and multiplayer but supports random pair PK and replay', () => {
+  const { model: m, d, connect, elapse } = rig('ranlive')
   d(0, 'open-link'); d(VIEWER, 'apply')
   assert.equal(m.view(0).panel, ''); assert.equal(m.state.request, null)
   connect('anchor')
@@ -709,5 +721,14 @@ test('Ran Live blocks audience, multiplayer and extras but keeps random pair PK'
   d(0, 'unlink')
   d(0, 'random-join'); d(1, 'random-join'); d(1, 'random-accept'); d(0, 'random-accept')
   assert.equal(m.state.pk.mode, 'pair')
-  d(0, 'replay-send'); assert.equal(m.state.replay, null)
+  const first = m.state.pk
+  d(1, 'replay-send'); assert.equal(m.state.replay.to, 0)
+  d(0, 'replay-cancel'); assert.equal(m.state.pk, first)
+  d(0, 'replay-send'); elapse(60_000); assert.equal(m.state.replay, null)
+  d(1, 'replay-accept'); assert.equal(m.state.pk, first)
+  d(0, 'replay-send'); d(1, 'replay-accept'); d(1, 'replay-accept')
+  assert.equal(m.state.pk.id, 2)
+  assert.equal(m.state.pk.end - m.now(), first.duration)
+  assert.deepEqual(m.roster(), [0, 1])
+  assert.equal(m.state.history.length, 1)
 })

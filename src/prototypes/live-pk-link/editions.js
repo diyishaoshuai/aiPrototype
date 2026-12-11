@@ -11,7 +11,7 @@ const yunlu = Object.freeze({
 })
 const ranlive = Object.freeze({
   ...yunlu, id: 'ranlive', label: '燃 Live 版', multi: false, spectatorMic: false,
-  replay: false, spotlight: false
+  spotlight: false
 })
 
 export const editions = Object.freeze({ standard, yunlu, ranlive })

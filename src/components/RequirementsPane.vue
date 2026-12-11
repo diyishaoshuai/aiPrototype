@@ -63,7 +63,8 @@
           <header class="prd-cover" ref="homeHeading" tabindex="-1">
             <div class="prd-cover-labels">
               <span class="prd-kicker">研发指南</span>
-              <span class="prd-version">{{ document.version }}</span>
+              <span class="prd-version">文档基线 {{ document.version }}</span>
+              <button v-if="document.releaseHistoryUrl && hasHeading('revisions')" type="button" class="prd-release-link" @click="jump('revisions')">版本管理</button>
             </div>
             <h1>{{ document.title.replace(/\s+v\d+(?:\.\d+)+$/i, '') }}</h1>
             <p v-if="document.intro">{{ document.intro }}</p>
@@ -105,6 +106,7 @@
           </details>
           <!-- 本地发布脚本从 Markdown 生成正文，不接受用户输入的 HTML。 -->
           <div ref="content" class="prd-content" v-html="chapter.html" @click="handleAnchor"></div>
+          <ReleaseHistory v-if="chapter.id === 'revisions' && document.releaseHistoryUrl" :url="document.releaseHistoryUrl" />
           <nav class="prd-pagination" aria-label="上一章与下一章">
             <button v-if="previousChapter" type="button" @click="jump(previousChapter.id)">
               <span>← 上一章</span><strong>{{ previousChapter.label }}</strong>
@@ -139,6 +141,7 @@
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { loadRequirementsDocument } from '@/data/requirementsDocuments'
 import RequirementsWorkbench from './RequirementsWorkbench.vue'
+import ReleaseHistory from './ReleaseHistory.vue'
 import './requirements.css'
 
 const props = defineProps({

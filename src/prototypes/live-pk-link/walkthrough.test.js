@@ -133,10 +133,11 @@ test('Yunlu and Ran Live walkthroughs expose only their edition’s actions', ()
   restore(y, c, multi, 2); assert.equal(y.state.pk.mode, 'multi')
   restore(y, c, multi, 3); assert.equal(y.phase(), 'link'); assert.equal(y.state.result.reason, '主动退出')
   const fuel = editionWalkthroughs('ranlive')
-  assert.deepEqual(fuel.map(s => s.id), ['anchor', 'random', 'review'])
+  assert.deepEqual(fuel.map(s => s.id), ['anchor', 'random', 'review', 'replay'])
   const f = createSession(c.now, 'ranlive')
   restore(f, c, fuel[0], 3); assert.equal(f.state.pk.mode, 'pair')
   restore(f, c, fuel[1], 2); assert.equal(f.state.pk.mode, 'pair')
+  restore(f, c, fuel[3], 3); assert.equal(f.state.pk.id, 2)
 })
 
 test('talking in guide mode does not change deadlines; free mode resumes from the same time', () => {

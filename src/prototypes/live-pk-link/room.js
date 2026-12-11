@@ -182,7 +182,7 @@ function caption(i) {
   if (i === VIEWER) return s.guest ? '已上麦' : s.request !== null ? '等待上麦' : game.watchable(s.room) ? name(s.room) + '的直播间' : '未进房'
   if (!game.live(i)) return '未开播'
   if (s.invite?.from === i) return '等待应答'
-  if (s.invite?.to === i || needed(s.replay, i) || needed(s.reshape, i)) return '待应答'
+  if (s.invite?.to === i || needed(s.replay, i)) return '待应答'
   if (i in s.queueAt || s.match) return '随机匹配'
   return { pk: 'PK中', review: 'PK结束', link: '连线中', single: '单播' }[phaseFor(i)]
 }
@@ -479,13 +479,7 @@ function sheet(i) {
         pairActions('back-multi', '确认开始', 'start-multi-confirm'), '', 'request-modal']
       break
     case 'exit':
-      return ['退出连线', `<div class="option-stack">${btn('确认退出', 'unlink')}${s.pk?.mode === 'team' ? btn('邀请队友一起退出', 'reshape-send', 'team') : ''}${game.roster().length > 2 ? btn('选择主播重新连线', 'reshape-select') : ''}${btn('取消', 'back-pk')}</div>`, '', 'exit']
-    case 'reshape-select':
-      return ['选择重连主播', game.roster().map(h => row(h, h === i ? '本人' : '主播', h === i ? '已选中' :
-        btn(v.reform.includes(h) ? '已选中 ✓' : '选择', 'reshape-toggle', h))).join('') +
-        btn('邀请连线', 'reshape-send', 'select', 'pink wide', v.reform.length < 2 || v.reform.length === game.roster().length ? 'disabled' : ''), '', 'requests']
-    case 'reshape-incoming':
-      return [name(s.reshape.from) + '邀请你退出当前局重新连线', actions(btn('拒绝(' + clock(s.reshape.expires, 'raw') + ')', 'reshape-reject'), btn('接受', 'reshape-accept', '', 'pink')), '', 'request-modal']
+      return ['退出连线', `<div class="option-stack">${btn('确认退出', 'unlink')}${btn('取消', 'back-pk')}</div>`, '', 'exit']
     case 'remove-host':
       return ['将「' + name(v.target) + '」移出连线', pairActions('close', '确定', 'remove-confirm'), '', 'request-modal']
     case 'stop':
@@ -622,7 +616,7 @@ function render() {
   developerPanel.sync(edition.id, walkthrough)
   picker.innerHTML = DEVICES.map(i => `<button type="button" data-pick="${i}" aria-pressed="${i === selected}">${role(i)}</button>`).join('')
   root.querySelector('[data-deck="advance"]').disabled = !game.pending().length
-  const pendingReply = s.kickoff ?? s.replay ?? s.reshape
+  const pendingReply = s.kickoff ?? s.replay
   const remoteQueue = s.addInvite ? (s.addInvite.confirm ? [] : [s.addInvite.to]) : pendingReply?.targets.filter(h => EXTRAS.includes(h) && !pendingReply.accepted.includes(h)) ?? []
   const demoMarkup = (edition.advancedGuestPermissions && game.live(s.room) ? '<button type="button" data-deck="follow" aria-pressed="' + s.follows[s.room] + '">观众：' + (s.follows[s.room] ? '已关注' : '未关注') + '</button>' : '') +
     (edition.multi && game.inLink(0) ? '<button type="button" data-deck="away" aria-pressed="' + (0 in s.away) + '">' + (0 in s.away ? '恢复主播 A' : '模拟主播 A 暂离') + '</button>' : '') +

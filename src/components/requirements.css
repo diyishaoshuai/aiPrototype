@@ -78,6 +78,11 @@
 .prd-cover { padding:1px 0 30px; border-bottom:1px solid var(--prd-line); }
 .prd-cover:focus { outline:none; }
 .prd-cover-labels { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+.prd-release-link { padding:4px 8px; border:0; border-radius:5px; background:transparent; color:#45417d; font:inherit; font-size:13px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.prd-release-link:hover { background:#eeedf8; }
+.prd-release-history { margin-top:24px; padding-top:18px; border-top:1px solid var(--prd-line); }
+.prd-release-history th:nth-child(-n+2), .prd-release-history td:nth-child(-n+2) { white-space:nowrap; }
+.prd-release-history td ul { margin:0; }
 .prd-kicker { font-size:12px; color:var(--prd-accent); font-weight:750; letter-spacing:.08em; }
 .prd-version, .prd-edition { display:inline-flex; align-items:center; width:fit-content; font-size:11px; line-height:1.35; font-weight:650; border-radius:6px; padding:4px 7px; }
 .prd-version { background:var(--prd-faint); color:var(--prd-muted); border:1px solid var(--prd-line); }

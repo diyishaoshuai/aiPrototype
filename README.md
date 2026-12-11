@@ -71,3 +71,9 @@ node --test src/prototypes/live-pk-link/workbench-scenes.test.js
 ## 部署
 
 仓库的 [GitHub Actions 工作流](.github/workflows/deploy.yml) 配置为：推送到 `main` 后构建站点，并通过 SSH 将 `dist/` 上传到服务器。只做本地验收时，不推送 `main`。部署时需让主站的 `/dashboard` 和 `/preview/<项目 ID>` 等路由回退到 `index.html`，以支持直接打开和刷新。
+
+### 部署版本管理
+
+在直播间重构的「文档 → 版本管理」查阅。v1.0 为基线；每次正式部署成功后新增一条（v1.1、v1.2……v1.9、v2.0），日期为北京时间，精确到天。重复执行同一部署不会生成重复版本，失败和本地构建不升版。
+
+发布前把对外改动说明追加到 [releases/notes.json](releases/notes.json)，每条使用新的 ID；未发布条目会随下次成功部署登记。不写说明时，使用受控的变更模块说明作为兜底。部署服务器须有 Python 3.8 或更新版本，在文件传输后写入目标站点的 `release-history.json`；该文件不会被构建或同步覆盖，迁移或恢复站点时应一并备份。版本与日期由部署自动记录，不需要手改文档标题或下载文件。

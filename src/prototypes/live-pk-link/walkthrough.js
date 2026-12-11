@@ -115,7 +115,7 @@ export const walkthroughs = [
       step('旧局还在进行', '从本局最后 8 秒开始，不用等完整对战。', everyone, []),
       step('约下一局，不提前停止旧局', '主播 A 发再来一局邀请，主播 B 可以接受或取消，旧局照常。', [A, B], [[A, 'open-pk'], [A, 'replay-send']]),
       step('旧局按时结算', '两端没有提前开新局；旧局先显示平局，原邀请仍可应答。', [A, W], [advance]),
-      step('接受后从新局起点开始', '保留原来的主播和房间，两个主播不用重新连线，旧局结果仍在记录里。', everyone, [[B, 'replay-accept']]),
+      step('接受后立即开始新一局', '保留原来的主播和房间，不必重新连线，也不用再点开始。', everyone, [[B, 'replay-accept']]),
       step('赛后查看上场结果', '快进新局和赛后，回普通连线；观众可以从当前房间打开上场结果。', [W], [['batch', [advance, advance], '快进到赛后'], [W, 'last']])
     ]
   },
@@ -153,7 +153,7 @@ const yunluMulti = {
 }
 
 export function editionWalkthroughs(id) {
-  if (id === 'ranlive') return walkthroughs.filter(s => ['anchor', 'random', 'review'].includes(s.id))
+  if (id === 'ranlive') return walkthroughs.filter(s => ['anchor', 'random', 'review', 'replay'].includes(s.id))
   if (id === 'yunlu') return walkthroughs.flatMap(s => s.id === 'guest' ? [yunluGuest] :
     s.id === 'group' ? [yunluMulti] : ['fixed', 'history'].includes(s.id) ? [] : [s])
   return walkthroughs

@@ -3,6 +3,7 @@ import { createWorkbenchDemo, demoSections } from './workbench-scenes.js'
 
 export default {
   defaultEdition: 'standard',
+  releaseHistoryUrl: import.meta.env.BASE_URL + 'release-history.json',
   downloads: {
     word: new URL('./downloads/requirements.docx', import.meta.url).href,
     markdown: new URL('./downloads/requirements.md', import.meta.url).href
@@ -12,7 +13,8 @@ export default {
   navigation: [
     { label: '开始阅读', chapters: ['goals', 'roles'] },
     { label: '功能实现', chapters: ['anchor-link', 'fr-04', 'pk', 'fr-09'] },
-    { label: '开发与验收', chapters: ['fr-10', 'feedback', 'acceptance', 'revisions'] }
+    { label: '开发与验收', chapters: ['fr-10', 'feedback', 'acceptance'] },
+    { label: '版本管理', chapters: ['revisions'] }
   ],
   shortcuts: [
     { id: 'version-scope', label: '版本范围', type: '开发范围', detail: '对照标准版、云麓版与燃 Live 版，确认当前版本要实现哪些功能。', icon: 'layers' },
@@ -28,7 +30,7 @@ export default {
     'fr-03': { standard: '支持多人布局与放大', yunlu: '支持多人布局与放大', ranlive: '仅双人分屏；多人布局和放大不适用' },
     'fr-04': { standard: '单播及双人 PK 可上麦', yunlu: '仅单播语音、浮动小窗', ranlive: '本版不开放观众连麦' },
     'fr-05': { standard: '双人、各自为战、组队', yunlu: '双人、各自为战全员确认；无组队', ranlive: '仅双人 PK 开局' },
-    'fr-07': { standard: '赛后、上场结果、历史记录', yunlu: '赛后、上场结果；无历史列表', ranlive: '赛后、上场结果；无历史列表及局内再来一局' },
-    'fr-08': { standard: '按对局模式处理退出', yunlu: '不适用组队退出', ranlive: '仅双人退出；多人重连不适用' }
+    'fr-07': { standard: '赛后、上场结果、历史记录', yunlu: '赛后、上场结果；无历史列表', ranlive: '双人再来一局、赛后与上场结果；无历史列表' },
+    'fr-08': { standard: '按对局模式处理退出', yunlu: '双人及各自为战退出', ranlive: '仅双人退出' }
   }
 }
