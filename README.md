@@ -30,7 +30,7 @@ npm run preview -- --host 127.0.0.1
 
 | 原型 | 项目 ID | 演示内容 |
 | --- | --- | --- |
-| 云麓后台活动统计 | `activity-statistics` | 默认查询今日，演示按用户逐日查询、最近 7 天汇总和按赠送用户查询；模拟 ID 为 1001003 |
+| 云麓后台活动统计 | `activity-statistics` | 默认查询今日。用户数据统计支持逐日查询、最近 7 天汇总和赠送用户查询；主播数据统计展示三个玩法的流水和分成。模拟用户 ID 1001003，主播 ID 2001001 |
 | 后台运营数据概览 | `admin-overview` | 模拟开播主播、在线用户及充值数据，可切换今日、近 7 天、近 30 天及充值渠道 |
 | 直播间重构 | `live-pk-link` | 两位主播和一位观众联动，演示主播连线、观众连麦、PK、随机匹配和赛后处理；可切换标准版、云麓版、燃 Live 版 |
 | 投诉与建议 | `feedback-prototype` | 提交反馈、后台筛选和回复、查看系统消息 |
@@ -40,19 +40,41 @@ npm run preview -- --host 127.0.0.1
 | 星趣官网（手机端） | `xingqu-h5` | 手机端官网页面 |
 | 星趣PC客户端 | `xingqu-client` | 直播工具界面、场景与浏览器媒体预览 |
 
-首页列表从代码读取，不是持久化后台。网页上的创建、编辑和删除属于本地演示，不会写回仓库；要长期保留原型，按下面的方式登记。
+首页按最近更新排序，可按项目、设备类型及业务模块筛选，按 Ctrl+K 或 / 搜索。搜索支持多个以空格分隔的关键词。收藏、最近访问、归档和视图偏好仅保存在当前浏览器，归档不影响原型链接或其他人的列表。
+
+点击卡片打开原型，点击「文档」可直接打开该原型的需求文档（如 `/preview/live-pk-link?view=document`）。从预览返回时保留筛选和滚动位置。
+
+## 桌面预览
+
+顶栏可调整比例、恢复适应窗口、进入全屏或打开演示说明。按 Esc 或点击「退出全屏」返回。缩放与切换文档不重载主原型；「重置演示」需二次确认，回到初始画面并恢复自动缩放，直播间保留所选功能版本。
+
+点「分享」查看定位信息后再复制链接。本地预览链接仅本机可用，分享的是能重建的页面和演示参数，不是整个操作过程。
+
+| 原型 | 可分享的位置 |
+| --- | --- |
+| 直播间重构 | 功能版本、演示场景与步骤、布局人数、文档章节；不包含自由操作记录 |
+| 运营概览 | 统计时间范围或指定日期、充值渠道 |
+| 活动统计 | 用户或主播统计页、玩法、统计方式；日期从今日开始，不带查询 ID |
+| 投诉与建议 | 用户端页面或运营后台；不含反馈内容和附件 |
+| 短视频应用 | 已登记的目录页面 |
+| 其他原型 | 初始页面 |
 
 ## 开发与维护
 
 | 要改什么 | 从哪里下手 |
 | --- | --- |
 | 首页与预览页 | [src/views/](src/views/) |
+| 首页筛选、排序和本地偏好 | [library.js](src/stores/library.js) |
+| 预览画布、可分享参数、演示说明 | [PreviewCanvas.vue](src/components/PreviewCanvas.vue)、[previewLocation.js](src/utils/previewLocation.js)、[previewGuides.js](src/data/previewGuides.js) |
+| 静态封面及裁切 | [public/covers/](public/covers/)、[PrototypeCover.vue](src/components/PrototypeCover.vue) |
 | 项目名称、分类、标签和页面导航 | [src/data/mockPrototypes.js](src/data/mockPrototypes.js) |
 | 原型页面与交互 | [src/prototypes/](src/prototypes/) |
 | 文档登记与通用阅读页 | [requirementsDocuments.js](src/data/requirementsDocuments.js)、[RequirementsPane.vue](src/components/RequirementsPane.vue) |
 | 主站路由、原型入口打包 | [src/router/index.js](src/router/index.js)、[vite.config.js](vite.config.js) |
 
 新增原型时，在 `src/prototypes/<项目 ID>/` 下建立页面入口，将项目加入原型登记表，并把同一个 HTML 入口加入 Vite 的 `rollupOptions.input`。有多页面导航时再配置 `pageStructure`。
+
+登记时填写所属项目（`projects`，可多选）、业务模块（`module`）、卡片简介（`summary`）、封面地址（`coverImage`）及实际更新日期（`updatedAt`）。封面使用演示数据截图，不要包含真实账号或敏感信息。
 
 ### 文档
 
@@ -63,6 +85,7 @@ npm run preview -- --host 127.0.0.1
 ### 测试
 
 ```bash
+node --test src/stores/library.test.js src/utils/previewLocation.test.js
 node --test src/prototypes/live-pk-link/session.test.js src/prototypes/live-pk-link/walkthrough.test.js
 node --test src/prototypes/live-pk-link/workbench-scenes.test.js
 ```

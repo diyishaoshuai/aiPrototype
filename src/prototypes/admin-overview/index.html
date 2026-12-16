@@ -353,7 +353,12 @@
     dateButtonLabel.textContent = range==='date' ? shortDate(selectedISO) : '指定日期';
     dateButton.setAttribute('aria-label', range==='date' ? '指定日期，已选'+shortDate(selectedISO) : '指定日期');
   }
-  function commit(next) {restore(next);render();announce();}
+  function reportView() {
+    if (window.parent !== window) window.parent.postMessage({
+      type: 'prototype-hub:preview-state', range, date: selectedISO, channel: filter.value
+    }, location.origin);
+  }
+  function commit(next) {restore(next);render();announce();reportView();}
   function drawCalendar() {
     const year = shownMonth.getUTCFullYear();
     const month = shownMonth.getUTCMonth();
@@ -438,7 +443,9 @@
   let frame=0;
   const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(render);});
   observer.observe(root);
+  if (window.parent !== window) restore(Object.fromEntries(new URLSearchParams(location.search)));
   render();
+  reportView();
 })();
 </script>
 <script>

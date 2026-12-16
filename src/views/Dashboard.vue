@@ -1,577 +1,210 @@
-<template>
-  <div class="dashboard">
-    <header class="header">
-      <div class="header-content">
-        <div class="logo">
-          <div class="logo-icon">
-            <img src="/avatar.svg" alt="Logo" />
-          </div>
-          <div class="title-group">
-            <h1 class="page-title">第一少帅的原型中心</h1>
-            <span class="page-subtitle">First General Prototype Hub</span>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <main class="main-content">
-      <div class="page-header">
-        <div>
-          <h2>原型列表</h2>
-          <p>管理和预览你的所有原型项目</p>
-        </div>
-      </div>
-
-      <div class="filters">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
-            <path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <input
-            v-model="searchText"
-            placeholder="搜索原型..."
-            @input="handleSearch"
-          />
-        </div>
-        <div class="category-tabs">
-          <button
-            class="category-tab"
-            :class="{ active: selectedCategory === '' }"
-            @click="selectCategory('')"
-          >
-            全部
-          </button>
-          <button
-            class="category-tab"
-            :class="{ active: selectedCategory === '网页端' }"
-            @click="selectCategory('网页端')"
-          >
-            网页端
-          </button>
-          <button
-            class="category-tab"
-            :class="{ active: selectedCategory === '移动端' }"
-            @click="selectCategory('移动端')"
-          >
-            移动端
-          </button>
-          <button
-            class="category-tab"
-            :class="{ active: selectedCategory === '客户端' }"
-            @click="selectCategory('客户端')"
-          >
-            客户端
-          </button>
-        </div>
-      </div>
-
-      <div v-loading="store.loading" class="prototype-grid">
-        <div v-if="!store.loading && store.prototypes.length === 0" class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/>
-            <path d="M9 9H15M9 13H15M9 17H12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <p>暂无原型</p>
-        </div>
-
-        <div v-for="item in store.prototypes" :key="item._id" class="prototype-card" @click="previewPrototype(item._id)">
-          <div class="card-cover">
-            <img v-if="item.coverImage" :src="item.coverImage" :alt="item.title" />
-            <div v-else class="cover-placeholder">
-              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
-                <path d="M21 15L16 10L5 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <div class="category-badge">{{ item.category }}</div>
-            <div class="description-overlay">
-              <p>{{ item.description || '暂无描述' }}</p>
-            </div>
-          </div>
-          <div class="card-body">
-            <h3 class="card-title">{{ item.title }}</h3>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <!-- 创建对话框 -->
-    <CreatePrototype v-model="showCreateDialog" @success="handleCreateSuccess" />
-
-    <!-- 上传对话框 -->
-    <UploadPrototype v-model="showUploadDialog" @success="handleUploadSuccess" />
-  </div>
-</template>
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { usePrototypeStore } from '@/stores/prototype'
-import { ElMessageBox, ElMessage } from 'element-plus'
-import UploadPrototype from '@/components/UploadPrototype.vue'
-import CreatePrototype from '@/components/CreatePrototype.vue'
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import { mockPrototypes as catalog } from '@/data/mockPrototypes'
+import { selectPrototypes, useLibrary } from '@/stores/library'
+import Icon from '@/components/LibraryIcon.vue'
+import Cover from '@/components/PrototypeCover.vue'
 
-const router = useRouter()
-const store = usePrototypeStore()
-
-const searchText = ref('')
-const selectedCategory = ref('')
-const showUploadDialog = ref(false)
-const showCreateDialog = ref(false)
-
-onMounted(() => {
-  store.fetchPrototypes()
+const library = useLibrary()
+const searchBox = ref(null)
+const collapsed = ref(false)
+const projectColors = { '云麓': '#5485ed', '燃Live': '#ff785b', '星趣': '#9c75ea', '鲸鱼Live': '#24b8b4', '通用': '#e5a441' }
+const projects = [...new Set(catalog.flatMap(item => item.projects || []))]
+  .sort((a, b) => Object.keys(projectColors).indexOf(a) - Object.keys(projectColors).indexOf(b))
+const devices = { '网页端': 'web', '移动端': 'mobile', '客户端': 'pc' }
+const modules = [...new Set(catalog.map(item => item.module).filter(Boolean))]
+const groups = [
+  { id: 'all', title: '全部原型', icon: 'grid' },
+  { id: 'recent', title: '最近访问', icon: 'clock' },
+  { id: 'favorites', title: '我的收藏', icon: 'star' }
+]
+const sortOptions = computed(() => ({
+  ...(library.scope === 'recent' ? { visited: '最近访问' } : {}),
+  updated: '最近更新', oldest: '最早更新', name: '名称排序'
+}))
+const heading = computed(() => library.scope === 'archive' ? '已归档'
+  : groups.find(g => g.id === library.scope)?.title ?? library.scope)
+const active = computed(() => catalog.filter(item => !library.archived.includes(item._id)))
+const count = id => active.value.filter(item => id === 'all' ||
+  (id === 'favorites' || id === 'recent' ? library[id].includes(item._id) : item.projects?.includes(id))).length
+const results = computed(() => selectPrototypes(catalog, library))
+const hasFilters = computed(() => library.search || library.category || library.module)
+const emptyText = computed(() => {
+  if (hasFilters.value) return '没有找到匹配的原型'
+  return { archive: '暂无归档原型', recent: '还没有访问过原型', favorites: '点击原型旁的星标即可收藏' }[library.scope] || '暂无原型'
 })
 
-// 防抖函数
-let searchTimer = null
-const handleSearch = () => {
-  if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => {
-    const params = {}
-    if (searchText.value) params.search = searchText.value
-    if (selectedCategory.value) params.category = selectedCategory.value
-    store.fetchPrototypes(params)
-  }, 300)
-}
-
-const selectCategory = (category) => {
-  selectedCategory.value = category
-  handleSearch()
-}
-
-const createPrototype = () => {
-  showCreateDialog.value = true
-}
-
-const handleCreateSuccess = () => {
-  store.fetchPrototypes()
-}
-
-const handleUploadSuccess = () => {
-  store.fetchPrototypes()
-}
-
-const editPrototype = (id) => {
-  router.push(`/prototype/${id}`)
-}
-
-const previewPrototype = (id) => {
-  router.push(`/preview/${id}`)
-}
-
-const deletePrototype = async (id) => {
-  try {
-    const { value: password } = await ElMessageBox.prompt('请输入删除密码', '删除确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputType: 'password',
-      inputPlaceholder: '请输入密码',
-      inputValidator: (value) => {
-        if (!value) {
-          return '密码不能为空'
-        }
-        if (value !== 'admin123') {
-          return '密码错误'
-        }
-        return true
-      },
-      inputErrorMessage: '密码错误'
-    })
-
-    if (password === 'admin123') {
-      await store.deletePrototype(id)
-      ElMessage.success('删除成功')
-      store.fetchPrototypes()
-    }
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('删除失败')
-    }
+function shortcut(event) {
+  if (event.isComposing || event.altKey) return
+  if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') ||
+      (event.key === '/' && event.target !== searchBox.value)) {
+    event.preventDefault()
+    searchBox.value.focus()
+    searchBox.value.select()
   }
 }
+
+function openPreview(item) {
+  window.open('/preview/' + item._id, '_blank', 'noopener')
+}
+
+async function copyLink(item) {
+  const url = new URL('/preview/' + item._id + '?shared=true', location.origin)
+  try {
+    await navigator.clipboard.writeText(url.href)
+    ElMessage.success('已复制' + (url.hostname === '127.0.0.1' ? '本地预览' : '分享') + '链接')
+  } catch {
+    window.prompt('请手动复制链接', url.href)
+  }
+}
+
+function archive(id) {
+  library.toggle('archived', id)
+  ElMessage.success(library.archived.includes(id) ? '已在本浏览器归档，可从「已归档」恢复' : '已移出归档')
+}
+
+watch(() => library.scope, () => window.scrollTo(0, 0))
+
+onMounted(() => {
+  document.title = '第一少帅的原型中心'
+  window.scrollTo(0, library.scroll)
+  window.addEventListener('keydown', shortcut)
+})
+onBeforeUnmount(() => {
+  library.scroll = window.scrollY
+  window.removeEventListener('keydown', shortcut)
+})
 </script>
 
-<style scoped>
-.dashboard {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
-  display: flex;
-  flex-direction: column;
-}
+<template>
+  <div class="hub" :class="{ collapsed }">
+    <aside>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+          <path fill="#4445d8" d="M2 23 16 16a4 4 0 0 1 4 0l14 7q2 1 0 2L20 33a4 4 0 0 1-4 0L2 25q-2-1 0-2Z"/>
+          <path fill="#7277ff" stroke="white" stroke-width="1.6" d="M2 16 16 8a4 4 0 0 1 4 0l14 8q2 1 0 2L20 26a4 4 0 0 1-4 0L2 18q-2-1 0-2Z"/>
+          <path fill="#5259ed" stroke="white" stroke-width="1.6" d="M2 9 16 1.5a4 4 0 0 1 4 0L34 9q2 1.2 0 2.4l-14 7.5a4 4 0 0 1-4 0L2 11.4q-2-1.2 0-2.4Z"/>
+          <path fill="#fff" d="m15 6.6 8 3.6-8 3.6z"/>
+        </svg>
+        <span>原型中心</span>
+      </div>
+      <nav aria-label="原型导航">
+        <button v-for="group in groups" :key="group.id" :title="group.title" :aria-label="group.title"
+          :aria-pressed="library.scope===group.id" @click="library.open(group.id)">
+          <Icon :name="group.icon"/><span>{{ group.title }}</span><small>{{ count(group.id) }}</small>
+        </button>
+        <hr>
+        <h2>项目分类</h2>
+        <button v-for="project in projects" :key="project" :aria-label="project" :title="project"
+          :aria-pressed="library.scope===project" @click="library.open(project)">
+          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" :style="{color: projectColors[project]}">
+            <path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.55"/>
+            <path d="M2 10h20" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span>{{ project }}</span><small>{{ count(project) }}</small>
+        </button>
+        <hr>
+        <button title="已归档" aria-label="已归档" :aria-pressed="library.scope==='archive'" @click="library.open('archive')">
+          <Icon name="archive"/><span>已归档</span><small>{{ library.archived.length }}</small>
+        </button>
+      </nav>
+      <div class="owner">
+        <img src="/avatar.svg" alt="" width="34" height="34">
+        <div>第一少帅<small>个人工作区</small></div>
+        <button class="plain" :title="collapsed ? '展开侧栏' : '收起侧栏'" @click="collapsed=!collapsed"><Icon name="panel"/></button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <h1>{{ heading }} <span aria-live="polite">{{ results.length }}</span></h1>
+        <div class="search">
+          <Icon name="search"/>
+          <input ref="searchBox" v-model="library.search" placeholder="搜索原型、项目或功能" aria-label="搜索原型、项目或功能" @keydown.esc="library.search=''">
+          <button v-if="library.search" class="plain" aria-label="清空搜索" @click="library.search=''; searchBox.focus()"><Icon name="close"/></button>
+          <kbd v-else>Ctrl K</kbd>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="types" role="group" aria-label="设备类型">
+          <button v-for="device in ['', ...Object.keys(devices)]" :key="device" :aria-pressed="library.category===device"
+            @click="library.category=device">{{ device || '全部' }}</button>
+        </div>
+        <div class="tools">
+          <el-dropdown trigger="click" @command="value => library.module=value">
+            <button class="tool" :class="{ applied: library.module }" aria-label="筛选业务模块">
+              <Icon name="filter"/>{{ library.module || '筛选' }}
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item v-for="area in ['', ...modules]" :key="area" :command="area">
+                  <span class="option">{{ area || '全部模块' }}<Icon v-if="area===library.module" name="check"/></span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+          <el-dropdown trigger="click" @command="value => library.sort=value">
+            <button class="tool" aria-label="选择排序方式"><Icon name="sort"/>{{ sortOptions[library.sort] }}<Icon name="down" width="14"/></button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item v-for="(label, id) in sortOptions" :key="id" :command="id">
+                  <span class="option">{{ label }}<Icon v-if="id===library.sort" name="check"/></span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+          <div class="switch" role="group" aria-label="切换视图">
+            <button v-for="(label, key) in {grid:'卡片视图',list:'列表视图'}" :key="key" :aria-label="label" :title="label"
+              :aria-pressed="library.layout===key" @click="library.save('layout',key)"><Icon :name="key"/></button>
+          </div>
+        </div>
+      </div>
+      <section v-if="results.length" :class="library.layout" aria-label="原型列表">
+        <article v-for="item in results" :key="item._id">
+          <Cover :item="item"/>
+          <div class="info">
+            <div class="title">
+              <h3><RouterLink :title="item.title" :to="'/preview/'+item._id">{{ item.title }}</RouterLink></h3>
+              <RouterLink v-if="item.requirementsDocument" class="document" title="查看需求文档"
+                :to="'/preview/'+item._id+'?view=document'"><Icon name="doc" width="13" height="13"/>文档</RouterLink>
+            </div>
+            <p :title="item.description">{{ item.summary || item.description }}</p>
+          </div>
+          <div class="meta">
+            <span class="device"><Icon :name="devices[item.category]" width="14" height="14"/>{{item.category}}</span>
+            <span class="project">{{ item.projects?.join(' / ') }}</span>
+            <time :datetime="item.updatedAt" :title="'更新于 '+item.updatedAt">{{ item.updatedAt.replaceAll('-', '.') }}</time>
+          </div>
+          <div class="actions">
+            <button class="plain favorite" :aria-pressed="library.favorites.includes(item._id)"
+              :title="library.favorites.includes(item._id) ? '取消收藏' : '收藏'"
+              :aria-label="'收藏 '+item.title" @click="library.toggle('favorites',item._id)">
+              <Icon name="star"/>
+            </button>
+            <el-dropdown trigger="click">
+              <button class="plain more" :aria-label="item.title+' 更多操作'" title="更多操作"><Icon name="more"/></button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item @click="openPreview(item)">
+                    <Icon name="external" width="16" class="menu-icon"/>新标签页打开
+                  </el-dropdown-item>
+                  <el-dropdown-item @click="copyLink(item)"><Icon name="link" width="16" class="menu-icon"/>复制链接</el-dropdown-item>
+                  <el-dropdown-item divided @click="archive(item._id)">
+                    <Icon name="archive" width="16" class="menu-icon"/>{{ library.scope==='archive' ? '移出归档' : '本地归档' }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
+        </article>
+      </section>
+      <div v-else class="empty">
+        <Icon :name="hasFilters ? 'search' : 'collection'" width="38" height="38"/>
+        <h3>{{ emptyText }}</h3>
+        <button class="tool" @click="hasFilters ? library.resetFilters() : library.open('all')">{{ hasFilters ? '清空筛选' : '查看全部原型' }}</button>
+      </div>
+    </main>
+  </div>
+</template>
 
-.header {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  padding: 0 40px;
-  height: 72px;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-}
-
-.header-content {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.title-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.logo-icon {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.3s ease;
-}
-
-.logo-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.logo-icon:hover {
-  transform: scale(1.1);
-}
-
-.page-title {
-  font-size: 22px;
-  font-weight: 700;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin: 0;
-  letter-spacing: -0.5px;
-  line-height: 1.2;
-}
-
-.page-subtitle {
-  font-size: 12px;
-  font-weight: 500;
-  color: #94a3b8;
-  letter-spacing: 0.5px;
-  line-height: 1;
-}
-
-.create-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-}
-
-.create-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-}
-
-.create-btn:active {
-  transform: translateY(0);
-}
-
-.create-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.main-content {
-  max-width: 1600px;
-  margin: 0 auto;
-  width: 100%;
-  padding: 40px;
-}
-
-.page-header {
-  margin-bottom: 32px;
-}
-
-.page-header h2 {
-  font-size: 32px;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin-bottom: 8px;
-  letter-spacing: -0.5px;
-}
-
-.page-header p {
-  color: #6b7280;
-  font-size: 16px;
-  margin: 0;
-}
-
-.filters {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 32px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.search-box {
-  position: relative;
-  flex: 1;
-  min-width: 300px;
-  max-width: 400px;
-}
-
-.search-icon {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  color: #9ca3af;
-  pointer-events: none;
-}
-
-.search-box input {
-  width: 100%;
-  padding: 12px 16px 12px 48px;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  font-size: 15px;
-  transition: all 0.3s ease;
-  background: white;
-}
-
-.search-box input:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
-
-.category-tabs {
-  display: flex;
-  gap: 8px;
-  background: white;
-  padding: 6px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.category-tab {
-  padding: 10px 20px;
-  border: none;
-  background: transparent;
-  color: #6b7280;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  white-space: nowrap;
-}
-
-.category-tab:hover {
-  background: #f3f4f6;
-  color: #374151;
-}
-
-.category-tab.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-}
-
-.prototype-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 24px;
-}
-
-.empty-state {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 80px 20px;
-  color: #9ca3af;
-}
-
-.empty-state svg {
-  width: 64px;
-  height: 64px;
-  margin-bottom: 16px;
-  opacity: 0.5;
-}
-
-.empty-state p {
-  font-size: 16px;
-  margin: 0;
-}
-
-.prototype-card {
-  background: white;
-  border-radius: 16px;
-  overflow: hidden;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  cursor: pointer;
-}
-
-.prototype-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
-}
-
-.card-cover {
-  position: relative;
-  width: 100%;
-  height: 200px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.card-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.prototype-card:hover .card-cover img {
-  transform: scale(1.05);
-}
-
-.cover-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.cover-placeholder svg {
-  width: 64px;
-  height: 64px;
-}
-
-.category-badge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #667eea;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.description-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.prototype-card:hover .description-overlay {
-  opacity: 1;
-}
-
-.description-overlay p {
-  color: white;
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0;
-  text-align: center;
-}
-
-.card-body {
-  padding: 20px;
-}
-
-.card-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #1a1a1a;
-  margin: 0 0 16px 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  background: #f3f4f6;
-  color: #6b7280;
-}
-
-.action-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
-.action-btn:hover {
-  transform: translateY(-2px);
-}
-
-.delete-btn:hover {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.edit-btn:hover {
-  background: #dbeafe;
-  color: #2563eb;
-}
-
-.preview-btn:hover {
-  background: #e0e7ff;
-  color: #667eea;
-}
-</style>
+<style scoped src="./library.css"></style>

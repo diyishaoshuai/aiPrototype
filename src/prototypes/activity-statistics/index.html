@@ -2152,19 +2152,39 @@ html&gt;body{padding:0}&lt;/style&gt;
 })();
 &lt;/script&gt;
 &lt;div id=&quot;yl-act-stats&quot; lang=&quot;zh-CN&quot; aria-label=&quot;云麓后台活动统计&quot;&gt;
-  &lt;aside aria-hidden=&quot;true&quot;&gt;
+  &lt;aside&gt;
+    &lt;div class=&quot;brand&quot;&gt;
     &lt;svg viewBox=&quot;0 0 32 32&quot; width=&quot;31&quot; height=&quot;31&quot;&gt;&lt;rect width=&quot;32&quot; height=&quot;32&quot; fill=&quot;#fff3f3&quot;/&gt;&lt;g stroke=&quot;#db7c8d&quot; stroke-width=&quot;1.3&quot; fill=&quot;#fff&quot;&gt;&lt;path d=&quot;M11 11Q0 6 6 3Q9 3 9 7Q15 5 11 11M21 11Q32 6 26 3Q23 3 23 7Q17 5 21 11&quot;/&gt;&lt;path d=&quot;M8 15Q0 12 3 18L8 19C9 31 24 31 24 19Q32 13 24 14C22 8 12 7 8 15Z&quot;/&gt;&lt;/g&gt;&lt;path d=&quot;M11 18v2m10-2v2m-7 2q2 3 4 0&quot; stroke=&quot;#b3506a&quot; stroke-width=&quot;2&quot; fill=&quot;none&quot;/&gt;&lt;/svg&gt;
-    &lt;i data-lucide=&quot;gauge&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;user-round&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;monitor&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;users-round&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;star&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;badge-cent&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;shield-check&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;credit-card&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;gift&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;chart-column&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;calendar-days&quot;&gt;&lt;/i&gt;
+      云麓后台
+    &lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;gauge&quot;&gt;&lt;/i&gt;首页&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;user-round&quot;&gt;&lt;/i&gt;用户管理&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;monitor&quot;&gt;&lt;/i&gt;主播管理&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;users-round&quot;&gt;&lt;/i&gt;公会管理&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;star&quot;&gt;&lt;/i&gt;物品管理&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;badge-cent&quot;&gt;&lt;/i&gt;薪资结算&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;shield-check&quot;&gt;&lt;/i&gt;内容审核&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;credit-card&quot;&gt;&lt;/i&gt;货币管理&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;gift&quot;&gt;&lt;/i&gt;礼物管理&lt;/div&gt;
+    &lt;div class=&quot;other&quot;&gt;&lt;i data-lucide=&quot;chart-column&quot;&gt;&lt;/i&gt;数据统计&lt;/div&gt;
+    &lt;div class=&quot;group&quot;&gt;&lt;i data-lucide=&quot;calendar-days&quot;&gt;&lt;/i&gt;活动管理&lt;i data-lucide=&quot;chevron-up&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+    &lt;nav aria-label=&quot;活动管理&quot;&gt;
+      &lt;button type=&quot;button&quot; data-view=&quot;user&quot; class=&quot;cursor-interaction&quot;&gt;&lt;i data-lucide=&quot;credit-card&quot;&gt;&lt;/i&gt;用户数据统计&lt;/button&gt;
+      &lt;button type=&quot;button&quot; data-view=&quot;anchor&quot; class=&quot;cursor-interaction&quot;&gt;&lt;i data-lucide=&quot;monitor&quot;&gt;&lt;/i&gt;主播数据统计&lt;/button&gt;
+    &lt;/nav&gt;
   &lt;/aside&gt;
   &lt;div class=&quot;workspace&quot;&gt;
-    &lt;header&gt;&lt;i data-lucide=&quot;menu&quot;&gt;&lt;/i&gt;活动管理 &lt;span&gt;/&lt;/span&gt; &lt;span&gt;活动统计&lt;/span&gt;&lt;div class=&quot;tools&quot;&gt;&lt;i data-lucide=&quot;search&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;maximize&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;sun&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;bell&quot;&gt;&lt;/i&gt;产品&lt;/div&gt;&lt;/header&gt;
-    &lt;div class=&quot;tags&quot;&gt;&lt;i data-lucide=&quot;chevron-left&quot;&gt;&lt;/i&gt;&lt;span&gt;首页&lt;/span&gt;&lt;b&gt;活动统计 &lt;i data-lucide=&quot;x&quot;&gt;&lt;/i&gt;&lt;/b&gt;&lt;/div&gt;
+    &lt;header&gt;&lt;i data-lucide=&quot;menu&quot;&gt;&lt;/i&gt;活动管理 &lt;span&gt;/&lt;/span&gt; &lt;span data-name&gt;&lt;/span&gt;&lt;div class=&quot;tools&quot;&gt;&lt;i data-lucide=&quot;search&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;maximize&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;sun&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;bell&quot;&gt;&lt;/i&gt;产品&lt;/div&gt;&lt;/header&gt;
+    &lt;div class=&quot;tags&quot;&gt;&lt;i data-lucide=&quot;chevron-left&quot;&gt;&lt;/i&gt;&lt;span&gt;首页&lt;/span&gt;&lt;b&gt;&lt;strong data-name&gt;&lt;/strong&gt; &lt;i data-lucide=&quot;x&quot;&gt;&lt;/i&gt;&lt;/b&gt;&lt;/div&gt;
     &lt;main&gt;
       &lt;form autocomplete=&quot;off&quot;&gt;
         &lt;div class=&quot;fields&quot;&gt;
           &lt;div class=&quot;dates&quot;&gt;&lt;span&gt;日期选择&lt;/span&gt;&lt;div class=&quot;pair&quot;&gt;&lt;input aria-label=&quot;开始日期&quot; type=&quot;date&quot; name=&quot;start&quot; required&gt;&lt;span&gt;-&lt;/span&gt;&lt;input type=&quot;date&quot; aria-label=&quot;结束日期&quot; name=&quot;end&quot; required&gt;&lt;/div&gt;&lt;/div&gt;
-          &lt;label&gt;统计方式&lt;select name=&quot;mode&quot;&gt;&lt;option&gt;按用户统计&lt;/option&gt;&lt;option&gt;按礼物统计&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
-          &lt;label&gt;玩法选择&lt;select name=&quot;game&quot;&gt;&lt;option&gt;极速弯道&lt;/option&gt;&lt;option&gt;云虚宝箓&lt;/option&gt;&lt;option selected&gt;星核远征&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
+          &lt;label class=&quot;userMode&quot;&gt;统计方式&lt;select name=&quot;mode&quot;&gt;&lt;option&gt;按用户统计&lt;/option&gt;&lt;option&gt;按礼物统计&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
+          &lt;label class=&quot;anchorMode&quot;&gt;主播ID&lt;input name=&quot;aid&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入主播ID&quot;&gt;&lt;/label&gt;
+          &lt;label class=&quot;anchorMode&quot;&gt;工会ID&lt;input name=&quot;guild&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入工会ID&quot;&gt;&lt;/label&gt;
+          &lt;label class=&quot;anchorMode&quot;&gt;玩法选择&lt;select name=&quot;agame&quot;&gt;&lt;option&gt;全部玩法&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
+          &lt;label class=&quot;userMode&quot;&gt;玩法选择&lt;select name=&quot;game&quot;&gt;&lt;option&gt;极速弯道&lt;/option&gt;&lt;option&gt;云虚宝箓&lt;/option&gt;&lt;option selected&gt;星核远征&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
           &lt;label class=&quot;byuser&quot;&gt;用户ID&lt;input name=&quot;uid&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入用户ID&quot;&gt;&lt;/label&gt;
           &lt;label class=&quot;byuser&quot;&gt;赠送用户ID&lt;input name=&quot;sender&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入赠送用户ID&quot;&gt;&lt;/label&gt;
         &lt;/div&gt;
@@ -2189,10 +2209,27 @@ html&gt;body{padding:0}&lt;/style&gt;
 }
 #yl-act-stats *{box-sizing:border-box}
 #yl-act-stats [hidden]{display:none!important}
-#yl-act-stats aside{background:#001529;color:#bfcbd9;flex:none;width:48px;display:flex;align-items:center;flex-direction:column;padding:19px 0 14px;gap:32px}
+#yl-act-stats aside{background:#001529;color:#bfcbd9;flex:none;width:158px;padding-bottom:16px}
+#yl-act-stats aside&gt;div{display:flex;align-items:center;gap:10px;padding:0 16px;height:37px}
+#yl-act-stats aside .brand{height:54px;color:white;font-size:15px;font-weight:600}
+#yl-act-stats aside .group{color:white}
+#yl-act-stats .group svg:last-child{margin-left:auto;width:13px}
+#yl-act-stats aside nav button{width:100%;height:42px;border:0;border-radius:0;background:#001124;justify-content:flex-start;gap:10px;padding-left:27px;color:#dae3ee;font-size:13px}
+#yl-act-stats aside nav button:hover,#yl-act-stats aside nav button[aria-current=page]{color:#fff;background:#051e36}
+#yl-act-stats aside nav button[aria-current=page]{box-shadow:inset 3px 0 #409eff;font-weight:600}
+#yl-act-stats .tags strong{font-weight:400}
+#yl-act-stats main:not(.anchors) .anchorMode,#yl-act-stats .anchors :is(.userMode,.byuser){display:none}
+#yl-act-stats .anchors .fields{grid-template-columns:minmax(302px,1.7fr) repeat(3,minmax(140px,1fr))}
+#yl-act-stats .anchors .totals{gap:5px 25px}
+#yl-act-stats .anchors :is(td,th){border:0;border-bottom:1px solid var(--line);padding:9px 8px;height:52px}
+#yl-act-stats .anchors th{height:34px;background:light-dark(#f1f2f4,#252b36);color:var(--title)}
+#yl-act-stats .anchors tbody tr{background:var(--paper)}
+#yl-act-stats .anchors tbody tr:hover{background:var(--head)}
+#yl-act-stats .wage-state{display:inline-block;font-size:12px;line-height:18px;padding:0 7px;border-radius:4px;color:var(--orange);border:1px solid color-mix(in srgb,currentColor 56%,var(--paper));background:var(--paper)}
+#yl-act-stats .wage-state.done{color:light-dark(#529b2e,#8fd76d)}
+@container(min-width:1350px){#yl-act-stats .anchors table{font-size:14px}#yl-act-stats .anchors tbody td{height:60px}}
 #yl-act-stats svg{flex:none;width:16px;height:16px;display:inline-block}
-#yl-act-stats aside svg:first-child{width:28px;height:28px;margin-bottom:7px}
-#yl-act-stats aside svg:last-child{color:#409eff}
+#yl-act-stats .brand svg{width:28px;height:28px}
 #yl-act-stats .workspace{flex:1;min-width:0}
 #yl-act-stats header,#yl-act-stats .tools,#yl-act-stats .tags,#yl-act-stats .tags b,#yl-act-stats .fields,#yl-act-stats .dates,#yl-act-stats label,#yl-act-stats .pair,#yl-act-stats .actions,#yl-act-stats button,#yl-act-stats footer,#yl-act-stats .pages{display:flex;align-items:center;gap:8px}
 #yl-act-stats header{padding:0 86px 0 16px;height:44px}
@@ -2259,6 +2296,34 @@ html&gt;body{padding:0}&lt;/style&gt;
   #yl-act-stats .fields{grid-template-columns:1fr 1fr}
   #yl-act-stats .byuser:has(input[name]){grid-column:auto}
 }
+@container(min-width:791px) and (max-width:1210px){
+  #yl-act-stats main:not(.anchors) .fields{grid-template-columns:repeat(4,1fr)}
+  #yl-act-stats .dates,#yl-act-stats .byuser:has(input[name=uid]){grid-column:1/3}
+  #yl-act-stats .byuser:has(input[name=sender]){grid-column:3/5}
+}
+@container(max-width:1000px){
+  #yl-act-stats .anchors .fields{grid-template-columns:repeat(3,1fr)}
+  #yl-act-stats .anchors .dates{grid-column:1/-1}
+}
+@container(min-width:891px) and (max-width:1100px){
+  #yl-act-stats .anchors :is(th,td){padding:9px 4px}
+}
+@container(max-width:890px){
+  #yl-act-stats{flex-wrap:wrap}
+  #yl-act-stats aside{display:block;width:100%;padding:0}
+  #yl-act-stats aside&gt;div{display:none}
+  #yl-act-stats nav{display:flex}
+  #yl-act-stats aside nav button{justify-content:center;padding:0 6px}
+  #yl-act-stats aside nav button[aria-current=page]{box-shadow:inset 0 -3px #409eff}
+  #yl-act-stats .workspace{flex:0 0 100%}
+  #yl-act-stats header{padding-right:8px}
+}
+@container(max-width:570px){
+  #yl-act-stats .anchors .fields{grid-template-columns:1fr 1fr;gap:10px}
+  #yl-act-stats .anchorMode:has(select){grid-column:1/-1}
+  #yl-act-stats .anchors .totals{gap:4px 12px}
+}
+@container(max-width:405px){#yl-act-stats .anchors .fields{grid-template-columns:1fr}}
 &lt;/style&gt;
 &lt;script&gt;
 (()=&gt;{
@@ -2287,7 +2352,10 @@ const transfers=source.flatMap((r,k)=&gt;Array.from({length:(k%3)+1},(_,j)=&gt;{
   const [flow,points]=[[400000,20000],[800000,40000],[200000,10000],[3000000,150000],[1000000,50000]][(k+j)%5];
   return {date:r.date,g:r.g,sender:r.uid,receiver:String(2001001+idx),idx,flow,points,recharge:0};
 }));
-const initial={start:today,end:today,game:games[2],mode:&#x27;按用户统计&#x27;,uid:&#x27;&#x27;,sender:&#x27;&#x27;};
+for(const name of games)f.agame.add(new Option(name,name));
+const initial={start:today,end:today,game:games[2],mode:&#x27;按用户统计&#x27;,uid:&#x27;&#x27;,sender:&#x27;&#x27;,agame:&#x27;全部玩法&#x27;,aid:&#x27;&#x27;,guild:&#x27;&#x27;};
+let anchor=false;
+const snapshots={};
 const viewSession=Date.now();
 let q,sort,dir,page,size,headers,values;
 const pct=(v,b)=&gt;b?Number((v*100/b).toFixed(4))+&#x27;%&#x27;:&#x27;—&#x27;;
@@ -2308,7 +2376,37 @@ function showTransfers(){
   values=rows.map((row,i)=&gt;[i+1,...row]);
   draw();
 }
+function showAnchors(){
+  const grouped=new Map();
+  for(const r of source){
+    if(q.agame!==&#x27;全部玩法&#x27;&amp;&amp;games[r.g]!==q.agame)continue;
+    if(r.date&lt;q.start||r.date&gt;q.end||(q.aid&amp;&amp;r.aid!==q.aid))continue;
+    const index=Number(r.aid)-2001001;
+    const [name,,gid,guild]=receivers[index];
+    if(q.guild&amp;&amp;gid!==q.guild)continue;
+    if(!grouped.has(r.aid))grouped.set(r.aid,{
+      aid:r.aid,name,gid,guild,isNew:index===3?&#x27;是&#x27;:&#x27;否&#x27;,total:0,dates:new Set(),minutes:0,
+      anchorRef:0,guildRef:0,anchorPaid:0,guildPaid:0,status:&#x27;未结算&#x27;
+    });
+    const record=grouped.get(r.aid);
+    record.total+=r.bet;
+    // 同一主播同日的直播时长只计一次，不随流水笔数和玩法数重复累加。
+    if(!record.dates.has(r.date)){
+      record.dates.add(r.date);
+      record.minutes+=[210,192,164,228][index];
+    }
+  }
+  const rows=[...grouped.values()].sort((a,b)=&gt;b.total-a.total||a.aid.localeCompare(b.aid));
+  const sum=k=&gt;rows.reduce((a,r)=&gt;a+r[k],0).toLocaleString(&#x27;zh-CN&#x27;);
+  $(&#x27;.totals&#x27;).innerHTML=&#x27;&lt;span&gt;礼物总流水：&lt;b&gt;&#x27;+sum(&#x27;total&#x27;)+&#x27;&lt;/b&gt;&lt;/span&gt;&lt;span&gt;主播实发合计：&lt;b&gt;&#x27;+sum(&#x27;anchorPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&lt;span&gt;家族实发合计：&lt;b&gt;&#x27;+sum(&#x27;guildPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&#x27;;
+  headers=[&#x27;序号&#x27;,&#x27;主播ID&#x27;,&#x27;主播昵称&#x27;,&#x27;新主播&#x27;,&#x27;工会ID&#x27;,&#x27;工会昵称&#x27;,&#x27;礼物总流水&#x27;,&#x27;直播总时长&#x27;,&#x27;主播参考工资&#x27;,&#x27;家族参考工资&#x27;,&#x27;主播实发&#x27;,&#x27;家族实发&#x27;,&#x27;结算状态&#x27;];
+  values=rows.map((r,i)=&gt;[i+1,r.aid,r.name,r.isNew,r.gid,r.guild,r.total,Math.floor(r.minutes/60)+&#x27;时&#x27;+r.minutes%60+&#x27;分&#x27;,r.anchorRef,r.guildRef,r.anchorPaid,r.guildPaid,r.status]);
+  draw();
+}
 function calculate(){
+  if(anchor){
+    $(&#x27;main&#x27;).classList.remove(&#x27;sending&#x27;);$(&#x27;.giftTools&#x27;).hidden=true;return showAnchors();
+  }
   const user=q.mode===&#x27;按用户统计&#x27;,merge=user&amp;&amp;q.weekly,sending=user&amp;&amp;!!q.sender;
   $(&#x27;main&#x27;).classList.toggle(&#x27;sending&#x27;,sending);$(&#x27;.giftTools&#x27;).hidden=!sending;
   if(sending)return showTransfers();
@@ -2334,11 +2432,16 @@ function calculate(){
 function draw(){
   const max=Math.max(1,Math.ceil(values.length/size));page=Math.min(max,Math.max(1,page));
   $(&#x27;thead&#x27;).innerHTML=&#x27;&lt;tr&gt;&#x27;+headers.map(h=&gt;{
-    if(!giftSort.includes(h)&amp;&amp;h!==&#x27;送出流水&#x27;&amp;&amp;h!==&#x27;产出率&#x27;)return &#x27;&lt;th&gt;&#x27;+h+&#x27;&lt;/th&gt;&#x27;;
+    if(anchor||(!giftSort.includes(h)&amp;&amp;h!==&#x27;送出流水&#x27;&amp;&amp;h!==&#x27;产出率&#x27;))return &#x27;&lt;th&gt;&#x27;+h+&#x27;&lt;/th&gt;&#x27;;
     const on=sort===h;
     return &#x27;&lt;th aria-sort=&quot;&#x27;+(on?(dir===1?&#x27;ascending&#x27;:&#x27;descending&#x27;):&#x27;none&#x27;)+&#x27;&quot;&gt;&lt;button data-sort=&quot;&#x27;+h+&#x27;&quot; aria-label=&quot;按&#x27;+h+&#x27;排序&quot;&gt;&#x27;+h+&#x27;&lt;span class=&quot;arrows&quot;&gt;&lt;span class=&quot;&#x27;+(on&amp;&amp;dir===1?&#x27;on&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;▲&lt;/span&gt;&lt;span class=&quot;&#x27;+(on&amp;&amp;dir===-1?&#x27;on&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;▼&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;&lt;/th&gt;&#x27;;
   }).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&#x27;;
-  $(&#x27;tbody&#x27;).innerHTML=values.slice((page-1)*size,page*size).map(row=&gt;&#x27;&lt;tr&gt;&#x27;+row.map((v,j)=&gt;&#x27;&lt;td class=&quot;&#x27;+(headers[j]===&#x27;产出率&#x27;&amp;&amp;parseFloat(v)&lt;100?&#x27;loss&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+v+&#x27;&lt;/td&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;tr&gt;&lt;td colspan=&quot;&#x27;+headers.length+&#x27;&quot; style=&quot;height:88px&quot;&gt;暂无数据&lt;/td&gt;&lt;/tr&gt;&#x27;;
+  const cell=(v,j)=&gt;{
+    if(anchor&amp;&amp;headers[j]===&#x27;结算状态&#x27;)return &#x27;&lt;td&gt;&lt;span class=&quot;wage-state&#x27;+(v===&#x27;已结算&#x27;?&#x27; done&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+v+&#x27;&lt;/span&gt;&lt;/td&gt;&#x27;;
+    const loss=headers[j]===&#x27;产出率&#x27;&amp;&amp;parseFloat(v)&lt;100;
+    return &#x27;&lt;td class=&quot;&#x27;+(loss?&#x27;loss&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+(anchor&amp;&amp;typeof v===&#x27;number&#x27;?v.toLocaleString(&#x27;zh-CN&#x27;):v)+&#x27;&lt;/td&gt;&#x27;;
+  };
+  $(&#x27;tbody&#x27;).innerHTML=values.slice((page-1)*size,page*size).map(row=&gt;&#x27;&lt;tr&gt;&#x27;+row.map(cell).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;tr&gt;&lt;td colspan=&quot;&#x27;+headers.length+&#x27;&quot; style=&quot;height:88px&quot;&gt;暂无数据&lt;/td&gt;&lt;/tr&gt;&#x27;;
   $(&#x27;footer span&#x27;).textContent=&#x27;共 &#x27;+values.length+&#x27; 条&#x27;;
   $(&#x27;footer select&#x27;).value=String(size);$(&#x27;footer input&#x27;).max=max;$(&#x27;footer input&#x27;).value=page;
   const pg=(n,t,desc)=&gt;&#x27;&lt;button data-page=&quot;&#x27;+n+&#x27;&quot; aria-label=&quot;&#x27;+desc+&#x27;&quot; &#x27;+(n===page?&#x27;class=&quot;solid&quot; aria-current=&quot;page&quot;&#x27;:&#x27;&#x27;)+(n&lt;1||n&gt;max?&#x27; disabled&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+t+&#x27;&lt;/button&gt;&#x27;;
@@ -2346,11 +2449,14 @@ function draw(){
   $(&#x27;[data-export]&#x27;).disabled=!values.length;
   all(&#x27;[data-days]&#x27;).forEach(b=&gt;{const n=+b.dataset.days;b.setAttribute(&#x27;aria-pressed&#x27;,String(n===7?q.weekly:!q.weekly&amp;&amp;q.start===q.end&amp;&amp;q.start===day(n===1?16:15)))});
 }
+function snapshot(){
+  return {modelContent:{view:anchor?&#x27;anchor&#x27;:&#x27;user&#x27;,game:anchor?q.agame:q.game,mode:q.mode,start:q.start,end:q.end,weekly:q.weekly},privateContent:{viewSession,uid:q.uid,sender:q.sender,aid:q.aid,guild:q.guild,sort,dir,page,size}};
+}
 function save(){
-  window.openai?.setWidgetState?.({modelContent:{game:q.game,mode:q.mode,start:q.start,end:q.end,weekly:q.weekly},privateContent:{viewSession,uid:q.uid,sender:q.sender,sort,dir,page,size}})?.catch(()=&gt;{});
+  window.openai?.setWidgetState?.(snapshot())?.catch(()=&gt;{});
 }
 function showMode(){
-  const user=f.mode.value===&#x27;按用户统计&#x27;;
+  const user=!anchor&amp;&amp;f.mode.value===&#x27;按用户统计&#x27;;
   all(&#x27;.byuser&#x27;).forEach(x=&gt;x.hidden=!user);
   f.start.min=f.end.min=user?earliest:&#x27;&#x27;;
   if(!user)f.uid.value=f.sender.value=&#x27;&#x27;;
@@ -2359,10 +2465,18 @@ function showMode(){
 function populate(state){
   const m=state?.modelContent||{},p=state?.privateContent||{};
   q={...initial};
-  if(games.includes(m.game))q.game=m.game;
-  if(m.mode===&#x27;按礼物统计&#x27;)q.mode=m.mode;
+  anchor=m.view===&#x27;anchor&#x27;;
+  $(&#x27;main&#x27;).classList.toggle(&#x27;anchors&#x27;,anchor);
+  const label=anchor?&#x27;主播数据统计&#x27;:&#x27;用户数据统计&#x27;;
+  all(&#x27;[data-name]&#x27;).forEach(el=&gt;el.textContent=label);
+  $(&#x27;table&#x27;).setAttribute(&#x27;aria-label&#x27;,label+&#x27;结果&#x27;);
+  all(&#x27;[data-view]&#x27;).forEach(b=&gt;b.setAttribute(&#x27;aria-current&#x27;,b.dataset.view===(anchor?&#x27;anchor&#x27;:&#x27;user&#x27;)?&#x27;page&#x27;:&#x27;false&#x27;));
+  if(games.includes(m.game))q[anchor?&#x27;agame&#x27;:&#x27;game&#x27;]=m.game;
+  if(!anchor&amp;&amp;m.mode===&#x27;按礼物统计&#x27;)q.mode=m.mode;
   if(p.viewSession===viewSession&amp;&amp;[m.start,m.end].every(d=&gt;/^\d{4}-\d\d-\d\d$/.test(d)&amp;&amp;d&lt;=today&amp;&amp;Number.isFinite(Date.parse(d)))&amp;&amp;m.start&lt;=m.end){q.start=m.start;q.end=m.end}
-  if(q.mode===&#x27;按用户统计&#x27;){
+  if(anchor){
+    for(const k of [&#x27;aid&#x27;,&#x27;guild&#x27;])if(/^\d{1,12}$/.test(p[k]))q[k]=String(p[k]);
+  }else if(q.mode===&#x27;按用户统计&#x27;){
     if(q.end&lt;earliest)q.end=today;
     if(q.start&lt;earliest)q.start=earliest;
     for(const k of [&#x27;sender&#x27;,&#x27;uid&#x27;])if(/^\d{1,12}$/.test(p[k])){q[k]=String(p[k]);break}
@@ -2379,6 +2493,12 @@ function submit(weekly=false){
   const next={};for(const k of Object.keys(initial))next[k]=f[k].value.trim();
   next.weekly=weekly===true&amp;&amp;next.mode===&#x27;按用户统计&#x27;&amp;&amp;!next.sender;
   const alert=$(&#x27;[role=alert]&#x27;);alert.hidden=true;
+  if(anchor){
+    const err=next.start&gt;next.end?&#x27;开始日期不能晚于结束日期&#x27;:!/^\d{0,12}$/.test(next.aid)?&#x27;请输入正确的主播ID&#x27;:!/^\d{0,12}$/.test(next.guild)?&#x27;请输入正确的工会ID&#x27;:&#x27;&#x27;;
+    if(err){alert.textContent=err;alert.hidden=false;return}
+    if(!form.reportValidity())return;
+    q=next;page=1;calculate();save();return;
+  }
   if(next.mode===&#x27;按用户统计&#x27;&amp;&amp;[next.start,next.end].some(d=&gt;d&amp;&amp;(d&lt;earliest||d&gt;today))){
     alert.textContent=&#x27;仅可查询最近7天的数据（&#x27;+earliest+&#x27; 至 &#x27;+today+&#x27;，含今日）&#x27;;alert.hidden=false;return;
   }
@@ -2397,11 +2517,18 @@ $(&#x27;[data-search]&#x27;).onclick=()=&gt;submit();
 form.onkeydown=e=&gt;{if(e.key===&#x27;Enter&#x27;&amp;&amp;e.target.type===&#x27;search&#x27;&amp;&amp;!e.isComposing){e.preventDefault();submit()}};
 f.mode.onchange=()=&gt;{showMode();submit()};
 f.game.onchange=()=&gt;submit();
+f.agame.onchange=()=&gt;submit(q.weekly&amp;&amp;f.start.value===earliest&amp;&amp;f.end.value===today);
+all(&#x27;[data-view]&#x27;).forEach(b=&gt;b.onclick=()=&gt;{
+  const current=anchor?&#x27;anchor&#x27;:&#x27;user&#x27;,target=b.dataset.view;
+  if(current===target)return;
+  snapshots[current]=snapshot();
+  populate(snapshots[target]||{modelContent:{view:target}});save();
+});
 all(&#x27;[data-days]&#x27;).forEach(b=&gt;b.onclick=()=&gt;{
   const n=+b.dataset.days;
   f.start.value=n===7?earliest:day(n===1?16:15);f.end.value=day(n&lt;0?15:16);submit(n===7);
 });
-$(&#x27;[data-reset]&#x27;).onclick=()=&gt;{populate({modelContent:{game:q.game,start:today,end:today}});save()};
+$(&#x27;[data-reset]&#x27;).onclick=()=&gt;{populate({modelContent:anchor?{view:&#x27;anchor&#x27;}:{view:&#x27;user&#x27;,game:q.game}});save()};
 $(&#x27;thead&#x27;).onclick=e=&gt;{const h=e.target.closest(&#x27;[data-sort]&#x27;)?.dataset.sort;if(h){dir=h===sort?-dir:-1;sort=h;page=1;calculate();save()}};
 $(&#x27;.pages&#x27;).onclick=e=&gt;{if(e.target.dataset.page){page=Number(e.target.dataset.page);draw();save()}};
 $(&#x27;footer select&#x27;).onchange=e=&gt;{size=Number(e.target.value);page=1;draw();save()};
@@ -2410,9 +2537,9 @@ $(&#x27;footer input&#x27;).onkeydown=e=&gt;{if(e.key===&#x27;Enter&#x27;)e.targ
 $(&#x27;[data-export]&#x27;).onclick=()=&gt;{
   const csv=[headers,...values].map(r=&gt;r.join(&#x27;,&#x27;)).join(String.fromCharCode(13,10));
   const a=document.createElement(&#x27;a&#x27;);a.href=URL.createObjectURL(new Blob([String.fromCharCode(65279),csv],{type:&#x27;text/csv;charset=utf-8&#x27;}));
-  a.download=&#x27;活动统计-&#x27;+q.game+&#x27;-&#x27;+(q.weekly?day(10):q.start)+&#x27;至&#x27;+(q.weekly?today:q.end)+&#x27;.csv&#x27;;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),1200);
+  a.download=(anchor?&#x27;主播数据统计-&#x27;+q.agame:&#x27;用户数据统计-&#x27;+q.game)+&#x27;-&#x27;+q.start+&#x27;至&#x27;+q.end+&#x27;.csv&#x27;;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),1200);
 };
-populate(window.openai?.widgetState);
+populate(window.openai?.widgetState||{modelContent:{view:&#x27;anchor&#x27;}});
 window.addEventListener(&#x27;openai:set_globals&#x27;,e=&gt;{const g=e.detail?.globals;if(g&amp;&amp;&#x27;widgetState&#x27; in g)populate(g.widgetState)});
 })();
 &lt;/script&gt;
@@ -3218,6 +3345,23 @@ window.addEventListener(&#x27;openai:set_globals&#x27;,e=&gt;{const g=e.detail?.
       globalThis.setTimeout(() => status.remove(), 2400);
     });
   }
+  // 仅在原型中心内传递统计视图；不读取或分享账号等私有查询条件。
+  const hubParams = new URLSearchParams(location.search);
+  const inHub = window.parent !== window && hubParams.get('hub') === '1';
+  function reportView(model) {
+    if (!inHub || !model) return;
+    window.parent.postMessage({
+      type: 'prototype-hub:preview-state', table: model.view, game: model.game, mode: model.mode
+    }, location.origin);
+  }
+  if (inHub) {
+    const modelContent = {
+      view: hubParams.get('table') === 'user' ? 'user' : 'anchor',
+      game: hubParams.get('game'), mode: hubParams.get('mode')
+    };
+    state = { modelContent, privateContent: {} };
+    reportView(modelContent);
+  }
   const initialGlobals = {
     copyCapability,
     widgetState: state,
@@ -3236,7 +3380,10 @@ window.addEventListener(&#x27;openai:set_globals&#x27;,e=&gt;{const g=e.detail?.
       }
       let ok = false;
       try {
-        if (storage != null) {
+        if (inHub) {
+          reportView(parseState(data.state).modelContent);
+          ok = true;
+        } else if (storage != null) {
           const state = parseState(data.state);
           storage.setItem(storageKey, JSON.stringify(state));
           ok = true;

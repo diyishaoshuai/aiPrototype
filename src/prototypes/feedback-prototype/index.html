@@ -577,6 +577,10 @@
   }
 
   function render() {
+    if (window.parent !== window) window.parent.postMessage({
+      type: 'prototype-hub:preview-state',
+      screen: role === 'admin' ? 'admin' : screen === 'detail' || screen === 'confirmation' ? 'records' : screen
+    }, location.origin);
     find('.fp-stage').hidden = role !== 'user';
     find('.fp-admin').hidden = role !== 'admin';
     for (const tab of root.querySelectorAll('.fp-switch button')) {
@@ -730,6 +734,11 @@
     }
   }
 
+  if (window.parent !== window) {
+    const start = new URLSearchParams(location.search).get('screen');
+    if (start === 'admin') role = 'admin';
+    else if (['form', 'records', 'messages', 'system'].includes(start)) screen = start;
+  }
   render();
 })();
 </script>

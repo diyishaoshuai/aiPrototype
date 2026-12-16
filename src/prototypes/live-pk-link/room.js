@@ -13,7 +13,8 @@ const grid = root.querySelector('#pk-phones')
 const picker = root.querySelector('#pk-device-picker')
 const demo = root.querySelector('#pk-simulated-controls')
 const clockSource = createWalkthroughClock()
-let edition = getEdition(new URLSearchParams(location.search).get('edition'))
+const previewParams = new URLSearchParams(location.search)
+let edition = getEdition(previewParams.get('edition'))
 let game = createSession(clockSource.now, edition.id, Date.now)
 const tiles = new Map()
 let selected = 0
@@ -27,7 +28,12 @@ const titleLabel = root.querySelector('#pk-step-title')
 const noteLabel = root.querySelector('#pk-step-note')
 const embedded = window.parent !== window
 const postWorkspace = (type, chapter) => {
-  if (embedded) window.parent.postMessage({ type, chapter, edition: edition.id }, window.location.origin)
+  if (!embedded) return
+  const scene = walkthrough.mode === 'guide' ? walkthrough.scene : null
+  window.parent.postMessage({
+    type, chapter, edition: edition.id, scene: scene?.id, step: walkthrough.index + 1,
+    seats: walkthrough.layoutCount, label: scene?.name
+  }, window.location.origin)
 }
 const developerPanel = createDeveloperPanel(root, embedded ? chapter => postWorkspace(previewMessages.openDocument, chapter) : null)
 const cueButton = root.querySelector('[data-walkthrough-cue]')
@@ -168,7 +174,6 @@ function changeEdition(id) {
   ++walkthrough.run
   pointer.hide(true); cueButton.hidden = true
   edition = getEdition(id)
-  postWorkspace(previewMessages.context)
   clockSource.reset()
   if (walkthrough.mode === 'free') clockSource.resume()
   game = createSession(clockSource.now, id, Date.now)
@@ -613,6 +618,7 @@ function panelMarkup(i, data) {
 function render() {
   const s = game.state
   renderWalkthrough()
+  postWorkspace(previewMessages.context)
   developerPanel.sync(edition.id, walkthrough)
   picker.innerHTML = DEVICES.map(i => `<button type="button" data-pick="${i}" aria-pressed="${i === selected}">${role(i)}</button>`).join('')
   root.querySelector('[data-deck="advance"]').disabled = !game.pending().length
@@ -740,8 +746,17 @@ root.addEventListener('keydown', event => {
   if (card) { event.preventDefault(); act(Number(card.dataset.device), 'close') }
 })
 
-render()
-postWorkspace(previewMessages.context)
+const linkedScene = editionWalkthroughs(edition.id).find(s => s.id === previewParams.get('scene'))
+if (linkedScene) {
+  const seats = Number(previewParams.get('seats'))
+  if (linkedScene.id === 'layouts' && layoutCounts.includes(seats)) {
+    walkthrough.scene = linkedScene
+    walkthrough.layoutCount = seats
+  }
+  const step = Number(previewParams.get('step')) - 1
+  const steps = walkthroughSteps(linkedScene, walkthrough.layoutCount)
+  showBeat(linkedScene, Number.isInteger(step) && steps[step] ? step : 0, false)
+} else render()
 window.addEventListener('message', event => {
   if (!embedded || event.source !== window.parent || event.origin !== window.location.origin ||
       event.data?.type !== previewMessages.visibility || typeof event.data.visible !== 'boolean') return

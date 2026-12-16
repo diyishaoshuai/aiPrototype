@@ -5,43 +5,12 @@ import { mockPrototypes } from '@/data/mockPrototypes.js'
 export const usePrototypeStore = defineStore('prototype', {
   state: () => ({
     prototypes: [...mockPrototypes],
-    loading: false,
     currentPrototype: null
   }),
 
   actions: {
-    async fetchPrototypes(params = {}) {
-      this.loading = true
-      try {
-        // 模拟异步加载
-        await new Promise(resolve => setTimeout(resolve, 300))
-
-        let filtered = [...mockPrototypes]
-
-        // 支持分类筛选
-        if (params.category) {
-          filtered = filtered.filter(p => p.category === params.category)
-        }
-
-        // 支持标签筛选
-        if (params.tag) {
-          filtered = filtered.filter(p => p.tags.includes(params.tag))
-        }
-
-        this.prototypes = filtered
-      } catch (error) {
-        console.error('获取原型列表失败:', error)
-        ElMessage.error('获取原型列表失败，请稍后重试')
-      } finally {
-        this.loading = false
-      }
-    },
-
     async getPrototype(id) {
       try {
-        // 模拟异步加载
-        await new Promise(resolve => setTimeout(resolve, 200))
-
         const prototype = mockPrototypes.find(p => p._id === id)
         if (!prototype) {
           throw new Error('原型不存在')

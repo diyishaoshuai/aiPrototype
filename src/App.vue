@@ -3,6 +3,12 @@
 </template>
 
 <script setup>
+import { onMounted, onBeforeUnmount } from 'vue'
+import { useLibrary } from '@/stores/library'
+
+const library = useLibrary()
+onMounted(() => window.addEventListener('storage', library.refresh))
+onBeforeUnmount(() => window.removeEventListener('storage', library.refresh))
 </script>
 
 <style>
