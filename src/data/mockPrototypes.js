@@ -108,6 +108,18 @@ export const mockPrototypes = [
     updatedAt: '2026-11-27'
   },
   {
+    _id: 'activity-statistics',
+    title: '云麓后台活动统计',
+    description: '按用户查看每日数据或最近 7 天汇总，按赠送用户查看各收礼对象的流水。模拟 ID：1001003。',
+    category: '网页端',
+    tags: ['运营后台', '活动统计', '送礼统计'],
+    filePath: '/src/prototypes/activity-statistics/index.html',
+    status: 'PUBLISHED',
+    pageStructure: [],
+    createdAt: '2026-12-16',
+    updatedAt: '2026-12-16'
+  },
+  {
     _id: 'admin-overview',
     title: '后台运营数据概览',
     description: '云麓后台运营数据概览原型，使用模拟数据演示开播、在线与充值指标及时间范围切换。',
