@@ -8,7 +8,6 @@
           </button>
           <h1 :title="prototype.title">{{ prototype.title }}</h1>
           <span class="tag">{{ prototype.category }}</span>
-          <span v-if="releaseVersion" class="tag" data-project-release>{{ releaseVersion }}</span>
           <nav v-if="requirements" aria-label="项目内容">
             <button :aria-pressed="!reading" aria-controls="prototype-preview-body" @click="view(false)">原型</button>
             <button :aria-pressed="reading" aria-controls="requirements-preview-body" @click="view(true)">文档</button>
@@ -89,7 +88,7 @@
       </main>
       <RequirementsPane v-if="requirements && opened" v-show="reading" ref="reader" id="requirements-preview-body"
         :key="requirements.key" :document-key="requirements.key" :edition="state.edition || ''" :target="documentTarget"
-        :download-target="downloadTarget" :active="reading" @release-version="releaseVersion=$event"/>
+        :download-target="downloadTarget" :active="reading"/>
     </template>
     <section v-else-if="missing" class="missing">
       <Icon name="collection" width="40" height="40"/><h2>未找到这个原型</h2>
@@ -104,7 +103,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { usePrototypeStore } from '@/stores/prototype'
 import { useLibrary } from '@/stores/library'
 import { hasRequirementsDocument } from '@/data/requirementsDocuments'
-import { loadReleaseHistory, releaseCommit } from '@/data/releaseHistory'
 import { previewMessages } from '@/utils/prototypePreviewMessages'
 import { previewState, pagesOf, frameSource, sharePath } from '@/utils/previewLocation'
 import { guides, shareSummary } from '@/data/previewGuides'
@@ -135,7 +133,6 @@ const opened = ref(false)
 const documentTarget = ref(null)
 const downloadTarget = ref(null)
 const reader = ref(null)
-const releaseVersion = ref('')
 const directory = ref(true)
 const tree = ref(null)
 const editing = ref('')
@@ -146,17 +143,6 @@ const requirements = computed(() => {
 })
 const tips = computed(() => guides[prototype.value._id] || [prototype.value.description])
 const pages = computed(() => pagesOf(prototype.value?.pageStructure))
-
-watch(() => requirements.value?.key, async (key, _, onCleanup) => {
-  releaseVersion.value = ''
-  if (key !== 'live-pk-link' || !releaseCommit) return
-  let current = true
-  onCleanup(() => { current = false })
-  try {
-    const list = await loadReleaseHistory()
-    if (current) releaseVersion.value = list[list.length - 1].version
-  } catch { /* 版本记录可在文档中重新加载。 */ }
-})
 
 let request = 0
 watch(() => route.params.id, async id => {

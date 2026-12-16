@@ -153,7 +153,6 @@ const props = defineProps({
   downloadTarget: { type: Object, default: null },
   active: { type: Boolean, default: false }
 })
-const emit = defineEmits(['release-version'])
 const HOME = 'document-home'
 const icons = {
   layers: 'm3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5',
@@ -169,16 +168,15 @@ const downloadMenu = ref(null)
 const document = shallowRef(null)
 const releaseState = ref('loading')
 const releases = shallowRef([])
-const activeRelease = computed(() => releases.value[releases.value.length - 1])
+const activeVersion = ref('')
 const revisionRows = computed(() => [...releases.value].reverse().concat(document.value?.baselineRevision ?? []))
-const versionLabel = computed(() => activeRelease.value?.version || (releaseState.value === 'local' ? '本地预览' : ''))
+const versionLabel = computed(() => activeVersion.value || (releaseState.value === 'local' ? '本地预览' : ''))
 const versionedTitle = computed(() => [document.value?.title, versionLabel.value].filter(Boolean).join(' '))
 let revisionRequest = 0
 const downloadOptions = computed(() => {
   const data = document.value
   if (!data) return []
-  const release = activeRelease.value
-  const root = release && import.meta.env.BASE_URL + 'release-documents/' + release.version + '/requirements.'
+  const root = activeVersion.value && import.meta.env.BASE_URL + 'release-documents/live-pk-link/' + activeVersion.value + '/requirements.'
   const urls = data.releaseHistoryUrl && releaseState.value !== 'local'
     ? { word: root && root + 'docx', markdown: root && root + 'md' } : data.downloads
   return [
@@ -278,14 +276,15 @@ async function loadReleases() {
   if (!data?.releaseHistoryUrl) return
   const ticket = ++revisionRequest
   releases.value = []
+  activeVersion.value = ''
   if (!releaseCommit) { releaseState.value = 'local'; return }
   releaseState.value = 'loading'
   try {
-    const list = await loadReleaseHistory()
+    const publication = await loadReleaseHistory()
     if (ticket === revisionRequest) {
-      releases.value = list
+      releases.value = publication.releases
+      activeVersion.value = publication.version
       releaseState.value = 'ready'
-      emit('release-version', activeRelease.value.version)
     }
   } catch {
     if (ticket === revisionRequest) releaseState.value = 'error'

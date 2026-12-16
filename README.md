@@ -30,7 +30,7 @@ npm run preview -- --host 127.0.0.1
 
 | 原型 | 项目 ID | 演示内容 |
 | --- | --- | --- |
-| 云麓后台活动统计 | `activity-statistics` | 默认查询今日。用户数据统计支持逐日查询、最近 7 天汇总和赠送用户查询；主播数据统计展示三个玩法的流水和分成。模拟用户 ID 1001003，主播 ID 2001001 |
+| 云麓后台活动统计 | `activity-statistics` | 默认查询今日。用户数据统计支持逐日查询、最近 7 天汇总和赠送用户查询；主播数据统计支持核对实发金额、模拟申请结算。模拟用户 ID 1001003，主播 ID 2001001 |
 | 后台运营数据概览 | `admin-overview` | 模拟开播主播、在线用户及充值数据，可切换今日、近 7 天、近 30 天及充值渠道 |
 | 直播间重构 | `live-pk-link` | 两位主播和一位观众联动，演示主播连线、观众连麦、PK、随机匹配和赛后处理；可切换标准版、云麓版、燃 Live 版 |
 | 投诉与建议 | `feedback-prototype` | 提交反馈、后台筛选和回复、查看系统消息 |
@@ -96,8 +96,8 @@ node --test src/prototypes/live-pk-link/workbench-scenes.test.js
 
 仓库的 [GitHub Actions 工作流](.github/workflows/deploy.yml) 配置为：推送到 `main` 后构建站点，并通过 SSH 将 `dist/` 上传到服务器。只做本地验收时，不推送 `main`。部署时需让主站的 `/dashboard` 和 `/preview/<项目 ID>` 等路由回退到 `index.html`，以支持直接打开和刷新。
 
-### 版本管理
+### 直播间重构文档修订
 
-在直播间重构的「文档 → 版本管理」查阅唯一的修订记录。每次正式部署成功后新增一个版本（v1.1、v1.2……v1.9、v2.0），原型中心、网页文档和 Word、Markdown 下载沿用同一个编号。修订日期按北京时间记录到天。重复执行同一部署不重复编号，失败和本地构建不升版。
+网站和原型不编号，不记录网站版本。仅在直播间重构的「文档 → 版本管理」展示需求修订记录。该文档的网页、Word 和 Markdown 共用同一个需求版本号。只改网站、其他原型或部署工具时，不改动文档版本和修订日期。
 
-发布前把对外改动说明追加到 [releases/notes.json](releases/notes.json)，每条使用新的 ID；未发布条目会随下次成功部署登记，无说明时显示变更模块。服务器使用 Python 3.6 或更新版本，在文件传输后先生成带版本号和修订记录的两种下载，再更新 `release-history.json`。迁移或恢复站点时一起备份该文件和 `release-documents/`。不要手改版本号、修订日期或下载文件。
+仅当直播间重构需求有变更时，在 [releases/notes.json](releases/notes.json) 追加新的 ID、`scope: "requirements"` 和修订说明。成功发布后需求版本加 0.1，按北京时间记日期。重跑、发布失败和本地预览不升版。服务器保留当前构建标识用于核对文档下载，不生成网站修订条目。迁移时一并备份 `release-history.json` 与 `release-documents/`，其中 `live-pk-link/` 为文档下载目录，旧版文件保留原路径。

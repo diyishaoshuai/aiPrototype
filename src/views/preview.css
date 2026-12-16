@@ -84,7 +84,7 @@ kbd {font:11px "Segoe UI",sans-serif;border:1px solid #ffffff70;border-radius:4p
 .missing button {margin:20px auto 0}
 @media(max-width:1060px) {
   .bar {padding:0 12px;gap:8px}
-  .tag:not([data-project-release]) {display:none}
+  .tag {display:none}
   .tools {gap:2px}
   .identity {gap:6px}
   nav {margin-left:2px}

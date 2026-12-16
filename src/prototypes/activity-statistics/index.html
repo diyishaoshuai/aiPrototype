@@ -2193,6 +2193,8 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;button type=&quot;button&quot; data-days=&quot;1&quot;&gt;今日&lt;/button&gt;&lt;button type=&quot;button&quot; data-days=&quot;-1&quot;&gt;昨日&lt;/button&gt;&lt;button type=&quot;button&quot; data-days=&quot;7&quot;&gt;最近7天&lt;/button&gt;
           &lt;button type=&quot;button&quot; data-reset&gt;&lt;i data-lucide=&quot;refresh-ccw&quot;&gt;&lt;/i&gt;重置&lt;/button&gt;
           &lt;button type=&quot;button&quot; class=&quot;solid&quot; data-export&gt;&lt;i data-lucide=&quot;download&quot;&gt;&lt;/i&gt;导出&lt;/button&gt;
+          &lt;button type=&quot;button&quot; class=&quot;solid anchorMode cursor-interaction&quot; data-settle&gt;申请结算&lt;/button&gt;
+          &lt;span class=&quot;anchorMode&quot; role=&quot;status&quot; data-paid&gt;&lt;/span&gt;
         &lt;/div&gt;
       &lt;/form&gt;
       &lt;div role=&quot;alert&quot; hidden&gt;&lt;/div&gt;
@@ -2227,6 +2229,18 @@ html&gt;body{padding:0}&lt;/style&gt;
 #yl-act-stats .anchors tbody tr:hover{background:var(--head)}
 #yl-act-stats .wage-state{display:inline-block;font-size:12px;line-height:18px;padding:0 7px;border-radius:4px;color:var(--orange);border:1px solid color-mix(in srgb,currentColor 56%,var(--paper));background:var(--paper)}
 #yl-act-stats .wage-state.done{color:light-dark(#529b2e,#8fd76d)}
+#yl-act-stats [data-paid]{color:light-dark(#438222,#8fd76d)}
+#yl-act-stats .anchors :is(th,td):last-child:not([colspan]){position:sticky;right:0;min-width:74px;background:var(--paper);box-shadow:-4px 0 7px -5px #0003}
+#yl-act-stats .anchors th:last-child:not([colspan]){background:light-dark(#f1f2f4,#252b36)}
+#yl-act-stats .anchors tbody tr:hover td:last-child{background:var(--head)}
+#yl-act-stats .anchors [data-op]{display:inline-flex;border:none;background:transparent;color:light-dark(#2178cf,#70bdff);padding:0 5px}
+#yl-act-stats .anchors [data-op=cancel]{color:var(--fg)}
+#yl-act-stats .anchors [data-op]:hover{text-decoration:underline}
+#yl-act-stats .anchors input[data-amount]{width:96px;text-align:right}
+#yl-act-stats .anchors tbody tr:has(input){background:var(--tint)}
+#yl-act-stats .anchors td:has(input[data-amount]){min-width:110px}
+#yl-act-stats .anchors .gridwrap{scroll-padding-right:92px}
+@media(pointer:coarse){#yl-act-stats .anchors [data-op]{min-width:44px}}
 @container(min-width:1350px){#yl-act-stats .anchors table{font-size:14px}#yl-act-stats .anchors tbody td{height:60px}}
 #yl-act-stats svg{flex:none;width:16px;height:16px;display:inline-block}
 #yl-act-stats .brand svg{width:28px;height:28px}
@@ -2376,6 +2390,16 @@ function showTransfers(){
   values=rows.map((row,i)=&gt;[i+1,...row]);
   draw();
 }
+// 本地模拟工资表：同批次、同主播共用一份实发记录，不因筛选、翻页重复结算。
+const ledger=new Map(),permissions=new Set([&#x27;PRIV_WAGEDATA_CORRECT&#x27;]);
+let wageRows=[];
+const editable=r=&gt;r.status===0&amp;&amp;r.batch!==&#x27;&#x27;&amp;&amp;permissions.has(&#x27;PRIV_WAGEDATA_CORRECT&#x27;);
+const wageStatus=[&#x27;未结算&#x27;,&#x27;已申请&#x27;,&#x27;已结算&#x27;];
+function operation(r,index){
+  if(!editable(r))return &#x27;&#x27;;
+  const action=(id,label)=&gt;&#x27;&lt;button type=&quot;button&quot; class=&quot;cursor-interaction&quot; data-index=&quot;&#x27;+index+&#x27;&quot; data-op=&quot;&#x27;+id+&#x27;&quot;&gt;&#x27;+label+&#x27;&lt;/button&gt;&#x27;;
+  return r.editing?action(&#x27;save&#x27;,&#x27;保存&#x27;)+action(&#x27;cancel&#x27;,&#x27;取消&#x27;):action(&#x27;edit&#x27;,&#x27;修正&#x27;);
+}
 function showAnchors(){
   const grouped=new Map();
   for(const r of source){
@@ -2384,25 +2408,82 @@ function showAnchors(){
     const index=Number(r.aid)-2001001;
     const [name,,gid,guild]=receivers[index];
     if(q.guild&amp;&amp;gid!==q.guild)continue;
-    if(!grouped.has(r.aid))grouped.set(r.aid,{
-      aid:r.aid,name,gid,guild,isNew:index===3?&#x27;是&#x27;:&#x27;否&#x27;,total:0,dates:new Set(),minutes:0,
-      anchorRef:0,guildRef:0,anchorPaid:0,guildPaid:0,status:&#x27;未结算&#x27;
+    const batch=&#x27;MC&#x27;+r.date.replaceAll(&#x27;-&#x27;,&#x27;&#x27;)+&#x27;000101&#x27;,key=batch+&#x27;:&#x27;+r.aid;
+    if(!grouped.has(key))grouped.set(key,{
+      key,batch,aid:r.aid,name,gid,guild,isNew:index===3?&#x27;是&#x27;:&#x27;否&#x27;,total:0,minutes:[210,192,164,228][index],
+      anchorRef:0,guildRef:0,anchorPaid:0,guildPaid:0,status:0,...ledger.get(key)
     });
-    const record=grouped.get(r.aid);
-    record.total+=r.bet;
-    // 同一主播同日的直播时长只计一次，不随流水笔数和玩法数重复累加。
-    if(!record.dates.has(r.date)){
-      record.dates.add(r.date);
-      record.minutes+=[210,192,164,228][index];
-    }
+    grouped.get(key).total+=r.bet;
   }
-  const rows=[...grouped.values()].sort((a,b)=&gt;b.total-a.total||a.aid.localeCompare(b.aid));
-  const sum=k=&gt;rows.reduce((a,r)=&gt;a+r[k],0).toLocaleString(&#x27;zh-CN&#x27;);
+  wageRows=[...grouped.values()].sort((a,b)=&gt;b.batch.localeCompare(a.batch)||b.total-a.total||a.aid.localeCompare(b.aid));
+  $(&#x27;[data-paid]&#x27;).textContent=&#x27;&#x27;;
+  renderWages();
+}
+function renderWages(){
+  const sum=k=&gt;wageRows.reduce((a,r)=&gt;a+Number(r[k]),0).toLocaleString(&#x27;zh-CN&#x27;);
   $(&#x27;.totals&#x27;).innerHTML=&#x27;&lt;span&gt;礼物总流水：&lt;b&gt;&#x27;+sum(&#x27;total&#x27;)+&#x27;&lt;/b&gt;&lt;/span&gt;&lt;span&gt;主播实发合计：&lt;b&gt;&#x27;+sum(&#x27;anchorPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&lt;span&gt;家族实发合计：&lt;b&gt;&#x27;+sum(&#x27;guildPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&#x27;;
-  headers=[&#x27;序号&#x27;,&#x27;主播ID&#x27;,&#x27;主播昵称&#x27;,&#x27;新主播&#x27;,&#x27;工会ID&#x27;,&#x27;工会昵称&#x27;,&#x27;礼物总流水&#x27;,&#x27;直播总时长&#x27;,&#x27;主播参考工资&#x27;,&#x27;家族参考工资&#x27;,&#x27;主播实发&#x27;,&#x27;家族实发&#x27;,&#x27;结算状态&#x27;];
-  values=rows.map((r,i)=&gt;[i+1,r.aid,r.name,r.isNew,r.gid,r.guild,r.total,Math.floor(r.minutes/60)+&#x27;时&#x27;+r.minutes%60+&#x27;分&#x27;,r.anchorRef,r.guildRef,r.anchorPaid,r.guildPaid,r.status]);
+  headers=[&#x27;序号&#x27;,&#x27;批次号&#x27;,&#x27;主播ID&#x27;,&#x27;主播昵称&#x27;,&#x27;新主播&#x27;,&#x27;工会ID&#x27;,&#x27;工会昵称&#x27;,&#x27;礼物总流水&#x27;,&#x27;直播总时长&#x27;,&#x27;主播参考工资&#x27;,&#x27;家族参考工资&#x27;,&#x27;主播实发&#x27;,&#x27;家族实发&#x27;,&#x27;结算状态&#x27;,&#x27;操作&#x27;];
+  values=wageRows.map((r,i)=&gt;[i+1,r.batch,r.aid,r.name,r.isNew,r.gid,r.guild,r.total,Math.floor(r.minutes/60)+&#x27;时&#x27;+r.minutes%60+&#x27;分&#x27;,r.anchorRef,r.guildRef,r.anchorPaid,r.guildPaid,wageStatus[r.status],&#x27;&#x27;]);
+  $(&#x27;[data-settle]&#x27;).disabled=!wageRows.some(r=&gt;r.status===0)||wageRows.some(r=&gt;r.editing);
   draw();
 }
+const wageBody=$(&#x27;tbody&#x27;);
+wageBody.oninput=e=&gt;{
+  const {amount,index}=e.target.dataset,r=wageRows[index];
+  if(!anchor||!r?.editing||!editable(r)||![&#x27;anchorPaid&#x27;,&#x27;guildPaid&#x27;].includes(amount))return;
+  r.draft[amount]=e.target.value;
+};
+wageBody.onclick=e=&gt;{
+  const button=e.target.closest(&#x27;[data-op]&#x27;);
+  if(!anchor||!button)return;
+  const {op,index}=button.dataset,r=wageRows[index];
+  if(!r||!editable(r))return;
+  const message=$(&#x27;[data-paid]&#x27;),alert=$(&#x27;[role=alert]&#x27;);
+  message.textContent=&#x27;&#x27;;alert.hidden=true;
+  if(op===&#x27;edit&#x27;){
+    r.editing=true;
+    r.draft={anchorPaid:String(r.anchorPaid),guildPaid:String(r.guildPaid)};
+  }else if(r.editing){
+    const valid=v=&gt;/^\d+$/.test(v)&amp;&amp;Number.isSafeInteger(Number(v));
+    if(op===&#x27;save&#x27;&amp;&amp;!Object.values(r.draft).every(valid)){
+      alert.textContent=&#x27;实发积分请填写非负整数&#x27;;alert.hidden=false;return;
+    }
+    for(const k of [&#x27;anchorPaid&#x27;,&#x27;guildPaid&#x27;])if(valid(r.draft[k]))r[k]=Number(r.draft[k]);
+    r.editing=false;
+    if(op===&#x27;save&#x27;){
+      ledger.set(r.key,{anchorPaid:r.anchorPaid,guildPaid:r.guildPaid,status:0});
+      message.textContent=&#x27;已保存&#x27;;
+    }
+  }
+  renderWages();
+  if(r.editing){
+    const input=wageBody.querySelector(&#x27;input[data-index=&quot;&#x27;+index+&#x27;&quot;]&#x27;);
+    input.focus();input.select();
+  }
+};
+$(&#x27;[data-settle]&#x27;).onclick=()=&gt;{
+  if(!anchor||wageRows.some(r=&gt;r.editing))return;
+  const pending=wageRows.filter(r=&gt;r.status===0);
+  if(!pending.length)return;
+  const currentRows=wageRows;
+  for(const r of pending){
+    const saved=ledger.get(r.key);
+    r.anchorPaid=saved?.anchorPaid??0;r.guildPaid=saved?.guildPaid??0;
+    r.status=1;
+    ledger.set(r.key,{anchorPaid:saved?.anchorPaid??0,guildPaid:saved?.guildPaid??0,status:1});
+  }
+  $(&#x27;[role=alert]&#x27;).hidden=true;
+  renderWages();
+  $(&#x27;[data-paid]&#x27;).textContent=&#x27;已申请结算，共 &#x27;+pending.length+&#x27; 条&#x27;;
+  setTimeout(()=&gt;{
+    for(const r of pending)ledger.get(r.key).status=2;
+    if(anchor&amp;&amp;wageRows.some(r=&gt;r.status===1&amp;&amp;ledger.get(r.key)?.status===2)){
+      for(const r of wageRows)if(r.status===1&amp;&amp;ledger.get(r.key)?.status===2)r.status=2;
+      renderWages();
+      if(wageRows===currentRows)$(&#x27;[data-paid]&#x27;).textContent=&#x27;已结算 &#x27;+pending.length+&#x27; 条&#x27;;
+    }
+  },550);
+};
 function calculate(){
   if(anchor){
     $(&#x27;main&#x27;).classList.remove(&#x27;sending&#x27;);$(&#x27;.giftTools&#x27;).hidden=true;return showAnchors();
@@ -2436,7 +2517,16 @@ function draw(){
     const on=sort===h;
     return &#x27;&lt;th aria-sort=&quot;&#x27;+(on?(dir===1?&#x27;ascending&#x27;:&#x27;descending&#x27;):&#x27;none&#x27;)+&#x27;&quot;&gt;&lt;button data-sort=&quot;&#x27;+h+&#x27;&quot; aria-label=&quot;按&#x27;+h+&#x27;排序&quot;&gt;&#x27;+h+&#x27;&lt;span class=&quot;arrows&quot;&gt;&lt;span class=&quot;&#x27;+(on&amp;&amp;dir===1?&#x27;on&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;▲&lt;/span&gt;&lt;span class=&quot;&#x27;+(on&amp;&amp;dir===-1?&#x27;on&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;▼&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;&lt;/th&gt;&#x27;;
   }).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&#x27;;
-  const cell=(v,j)=&gt;{
+  const cell=(v,j,row)=&gt;{
+    if(anchor){
+      const item=wageRows[row[0]-1];
+      if(headers[j]===&#x27;操作&#x27;)return &#x27;&lt;td&gt;&#x27;+operation(item,row[0]-1)+&#x27;&lt;/td&gt;&#x27;;
+      if(item.editing&amp;&amp;(headers[j]===&#x27;主播实发&#x27;||headers[j]===&#x27;家族实发&#x27;)){
+        const key=headers[j]===&#x27;主播实发&#x27;?&#x27;anchorPaid&#x27;:&#x27;guildPaid&#x27;;
+        const draft=item.draft[key].replaceAll(&#x27;&amp;&#x27;,&#x27;&amp;amp;&#x27;).replaceAll(&#x27;&quot;&#x27;,&#x27;&amp;quot;&#x27;).replaceAll(&#x27;&lt;&#x27;,&#x27;&amp;lt;&#x27;);
+        return &#x27;&lt;td&gt;&lt;input data-amount=&quot;&#x27;+key+&#x27;&quot; data-index=&quot;&#x27;+(row[0]-1)+&#x27;&quot; inputmode=&quot;numeric&quot; type=&quot;text&quot; aria-label=&quot;&#x27;+headers[j]+&#x27;&quot; value=&quot;&#x27;+draft+&#x27;&quot;&gt;&lt;/td&gt;&#x27;;
+      }
+    }
     if(anchor&amp;&amp;headers[j]===&#x27;结算状态&#x27;)return &#x27;&lt;td&gt;&lt;span class=&quot;wage-state&#x27;+(v===&#x27;已结算&#x27;?&#x27; done&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+v+&#x27;&lt;/span&gt;&lt;/td&gt;&#x27;;
     const loss=headers[j]===&#x27;产出率&#x27;&amp;&amp;parseFloat(v)&lt;100;
     return &#x27;&lt;td class=&quot;&#x27;+(loss?&#x27;loss&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+(anchor&amp;&amp;typeof v===&#x27;number&#x27;?v.toLocaleString(&#x27;zh-CN&#x27;):v)+&#x27;&lt;/td&gt;&#x27;;
@@ -2535,7 +2625,7 @@ $(&#x27;footer select&#x27;).onchange=e=&gt;{size=Number(e.target.value);page=1;
 $(&#x27;footer input&#x27;).onchange=e=&gt;{page=Math.trunc(Number(e.target.value))||1;draw();save()};
 $(&#x27;footer input&#x27;).onkeydown=e=&gt;{if(e.key===&#x27;Enter&#x27;)e.target.blur()};
 $(&#x27;[data-export]&#x27;).onclick=()=&gt;{
-  const csv=[headers,...values].map(r=&gt;r.join(&#x27;,&#x27;)).join(String.fromCharCode(13,10));
+  const csv=[headers,...values].map(r=&gt;(anchor?r.slice(0,-1):r).join(&#x27;,&#x27;)).join(String.fromCharCode(13,10));
   const a=document.createElement(&#x27;a&#x27;);a.href=URL.createObjectURL(new Blob([String.fromCharCode(65279),csv],{type:&#x27;text/csv;charset=utf-8&#x27;}));
   a.download=(anchor?&#x27;主播数据统计-&#x27;+q.agame:&#x27;用户数据统计-&#x27;+q.game)+&#x27;-&#x27;+q.start+&#x27;至&#x27;+q.end+&#x27;.csv&#x27;;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),1200);
 };

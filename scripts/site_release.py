@@ -1,4 +1,4 @@
-"""Prepare the deployment metadata locally; append live history on the server after rsync."""
+"""Prepare the deployment metadata locally; publish only live-room requirements revisions after rsync."""
 import base64
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 import tempfile
 from xml.dom import minidom
@@ -21,6 +20,16 @@ DOCUMENT_TITLE = "直播间重构需求文档"
 REVISION_AUTHOR = "张森威"
 WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 REVISION_HEADERS = ("版本", "修订日期", "修订人", "修订说明")
+DOCUMENT_SCOPE = "live-pk-link"
+# Only migrate known deployments. The first two belong to the existing document;
+# the remaining releases were for activity statistics and the site itself.
+LEGACY_RELEASES = (
+    ("v1.1", "cbf156c86505a3c5f0a7733ddd76797ab03b9103", "live-pk-replay-and-exit"),
+    ("v1.2", "4c7077407416d3a758db8b49ff9531504d56ce2e", "live-pk-unified-release-version"),
+    ("v1.3", "9812015e2ec8d8d4a553b3b90629db6e9a3b7eea", "yunlu-activity-statistics-20261216"),
+    ("v1.4", "c5c0a01ed98a7fe0a10d6c36133d7a14e1233116", "desktop-prototype-hub-workspace-20261216"),
+)
+LEGACY_ARCHIVE = "legacy-site-history.json"
 
 
 def next_version(version):
@@ -35,7 +44,7 @@ def release_history(path):
     try:
         history = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return {"schema": 1, "baseline": BASE_VERSION, "releases": []}
+        return {"schema": 1, "scope": DOCUMENT_SCOPE, "baseline": BASE_VERSION, "releases": []}
     if history.get("schema") != 1 or history.get("baseline") != BASE_VERSION:
         raise ValueError("Unrecognized release history; restore the previous file before deploying")
     version, run = BASE_VERSION, 0
@@ -44,14 +53,32 @@ def release_history(path):
         if entry["version"] != version or entry["run"] <= run:
             raise ValueError("Release history is not in order")
         run = entry["run"]
+    releases = history["releases"]
+    current = history.get("current")
+    if "scope" not in history and current is None:
+        if len(releases) > len(LEGACY_RELEASES) or any(
+            (row["version"], row["commit"], row["noteIds"]) != (version_id, commit, [note])
+            for row, (version_id, commit, note) in zip(releases, LEGACY_RELEASES)
+        ):
+            raise ValueError("Check unknown legacy records before migrating the document")
+        if releases:
+            last_build = releases[-1]
+            history["releases"] = releases[:2]
+            history["current"] = {
+                "commit": last_build["commit"], "run": last_build["run"],
+                "version": history["releases"][-1]["version"],
+            }
+    elif (history.get("scope") != DOCUMENT_SCOPE or not current or
+          current["run"] < run or current["version"] != version):
+        raise ValueError("Current build does not match the requirements history")
     return history
 
 
 def validate_run(history, metadata):
     if not re.fullmatch(r"[0-9a-f]{40}", metadata["commit"]) or metadata["run"] < 1:
         raise ValueError("Invalid deployment identity")
-    if history["releases"]:
-        last = history["releases"][-1]
+    last = history.get("current")
+    if last:
         if metadata["run"] < last["run"] or (
             metadata["run"] == last["run"] and metadata["commit"] != last["commit"]
         ):
@@ -69,7 +96,7 @@ def live_markdown(source, releases):
     original_row = next((i for i, line in enumerate(lines) if line.startswith("| " + BASE_VERSION + " |")), None)
     if original_row is None:
         raise ValueError("The Markdown export is missing its original revision")
-    lines[0] = "# {} {}\n".format(DOCUMENT_TITLE, releases[-1]["version"])
+    lines[0] = "# {} {}\n".format(DOCUMENT_TITLE, releases[-1]["version"] if releases else BASE_VERSION)
     def cell(value):
         return " ".join(value.splitlines()).replace("\\", "\\\\").replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
     lines[original_row:original_row] = [
@@ -108,7 +135,7 @@ def live_word(source, releases):
         original_row = direct(table, "tr")[1]
         if word_text(direct(original_row, "tc")[0]) != BASE_VERSION:
             raise ValueError("The Word export is missing its original revision")
-        title_text = DOCUMENT_TITLE + " " + releases[-1]["version"]
+        title_text = DOCUMENT_TITLE + " " + (releases[-1]["version"] if releases else BASE_VERSION)
         replace_text(title, title_text)
         for entry in reversed(releases):
             row = original_row.cloneNode(deep=True)
@@ -149,7 +176,7 @@ def write_release_documents(target, templates, releases):
             raise ValueError("Unexpected release document path")
     markdown = live_markdown((target / templates["md"]).read_text(encoding="utf-8"), releases)
     word = live_word(target / templates["docx"], releases)
-    folder = target / "release-documents" / releases[-1]["version"]
+    folder = target / "release-documents" / DOCUMENT_SCOPE / (releases[-1]["version"] if releases else BASE_VERSION)
     folder.mkdir(parents=True, exist_ok=True)
     write_public_file(folder / "requirements.md", markdown)
     write_public_file(folder / "requirements.docx", word)
@@ -162,45 +189,39 @@ def publish(target, metadata, at=None):
     if (target / MARKER_FILE).read_text(encoding="ascii").strip() != metadata["commit"]:
         raise ValueError("Uploaded commit does not match the release")
     releases = history["releases"]
-    if releases and releases[-1]["run"] == metadata["run"]:
-        return releases[-1]
+    current = history.get("current")
+    if current and current["run"] == metadata["run"]:
+        return current
+    if "scope" not in history:
+        archive = target / "release-documents" / LEGACY_ARCHIVE
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        previous = path.read_bytes()
+        if not archive.exists():
+            write_public_file(archive, previous)
+        elif archive.read_bytes() != previous:
+            raise ValueError("Existing legacy archive differs from the source")
+        history["scope"] = DOCUMENT_SCOPE
     recorded = {key for release in releases for key in release["noteIds"]}
-    notes = [note for note in metadata["notes"] if note["id"] not in recorded]
-    changes = [change for note in notes for change in note["changes"]]
-    if not changes:
-        changes = metadata["fallback"]
-    entry = {
-        "version": next_version(releases[-1]["version"] if releases else history["baseline"]),
-        "deployedOn": (at or datetime.now(timezone.utc)).astimezone(BEIJING).date().isoformat(),
-        "commit": metadata["commit"],
-        "run": metadata["run"],
-        "changes": changes,
-        "author": REVISION_AUTHOR,
-        "noteIds": [note["id"] for note in notes],
-    }
-    releases.append(entry)
+    notes = [note for note in metadata["notes"] if note.get("scope") == "requirements" and note["id"] not in recorded]
+    version = releases[-1]["version"] if releases else history["baseline"]
+    if notes:
+        version = next_version(version)
+        releases.append({
+            "version": version,
+            "deployedOn": (at or datetime.now(timezone.utc)).astimezone(BEIJING).date().isoformat(),
+            "commit": metadata["commit"],
+            "run": metadata["run"],
+            "changes": [change for note in notes for change in note["changes"]],
+            "author": REVISION_AUTHOR,
+            "noteIds": [note["id"] for note in notes],
+        })
+    current = {"version": version, "commit": metadata["commit"], "run": metadata["run"], "documents": False}
     if "templates" in metadata:
         write_release_documents(target, metadata["templates"], releases)
-        entry["documents"] = True
+        current["documents"] = True
+    history["current"] = current
     write_public_file(path, (json.dumps(history, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
-    return entry
-
-
-def fallback_summary(before, commit):
-    labels = (
-        ("src/prototypes/live-pk-link/", "直播间重构原型或文档更新"),
-        ("src/prototypes/admin-overview/", "后台运营数据概览更新"),
-        ("src/prototypes/feedback-prototype/", "投诉与建议更新"),
-        ("src/components/Requirements", "原型中心文档功能更新"),
-        ("src/views/", "原型中心页面更新"),
-    )
-    if re.fullmatch(r"[0-9a-f]{40}", before):
-        diff = subprocess.run(["git", "diff", "--name-only", before, commit], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
-        if diff.returncode == 0:
-            matches = [label for prefix, label in labels if any(line.startswith(prefix) for line in diff.stdout.splitlines())]
-            if matches:
-                return matches
-    return ["原型中心站点更新（本次未补充具体改动说明）。"]
+    return current
 
 
 def encode(value):
@@ -210,10 +231,11 @@ def encode(value):
 def prepare():
     notes = json.loads(Path("releases/notes.json").read_text(encoding="utf-8"))
     if len({note["id"] for note in notes}) != len(notes) or any(
-        not note["id"] or not note["changes"] or any(not isinstance(line, str) or not line.strip() for line in note["changes"])
+        not note["id"] or note["id"] in {row[2] for row in LEGACY_RELEASES[2:]} or note.get("scope") != "requirements"
+        or not note["changes"] or any(not isinstance(line, str) or not line.strip() for line in note["changes"])
         for note in notes
     ):
-        raise ValueError("Release notes must have unique IDs and non-empty public descriptions")
+        raise ValueError("Use unique IDs and non-empty public descriptions for requirements changes only")
     if not os.environ["RELEASE_TARGET"].strip():
         raise ValueError("A deployment target is required")
     commit = os.environ["GITHUB_SHA"]
@@ -229,7 +251,6 @@ def prepare():
         "commit": commit,
         "run": int(os.environ["GITHUB_RUN_NUMBER"]),
         "notes": notes,
-        "fallback": fallback_summary(os.environ.get("RELEASE_BEFORE", ""), commit),
         "templates": templates,
     }
     validate_run({"releases": []}, metadata)
@@ -256,8 +277,8 @@ def main():
         if not os.access(target, os.W_OK):
             raise PermissionError("The deployment directory is not writable")
     elif command == "publish":
-        entry = publish(target, metadata)
-        print(f"Recorded {entry['version']} on {entry['deployedOn']}")
+        current = publish(target, metadata)
+        print(f"Published build with requirements {current['version']}")
     else:
         raise ValueError("Expected check or publish")
 
