@@ -2182,7 +2182,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;div class=&quot;dates&quot;&gt;&lt;span&gt;日期选择&lt;/span&gt;&lt;div class=&quot;pair&quot;&gt;&lt;input aria-label=&quot;开始日期&quot; type=&quot;date&quot; name=&quot;start&quot; required&gt;&lt;span&gt;-&lt;/span&gt;&lt;input type=&quot;date&quot; aria-label=&quot;结束日期&quot; name=&quot;end&quot; required&gt;&lt;/div&gt;&lt;/div&gt;
           &lt;label class=&quot;userMode&quot;&gt;统计方式&lt;select name=&quot;mode&quot;&gt;&lt;option&gt;按用户统计&lt;/option&gt;&lt;option&gt;按礼物统计&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
           &lt;label class=&quot;anchorMode&quot;&gt;主播ID&lt;input name=&quot;aid&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入主播ID&quot;&gt;&lt;/label&gt;
-          &lt;label class=&quot;anchorMode&quot;&gt;工会ID&lt;input name=&quot;guild&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入工会ID&quot;&gt;&lt;/label&gt;
+          &lt;label class=&quot;anchorMode&quot;&gt;公会ID&lt;input name=&quot;guild&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入公会ID&quot;&gt;&lt;/label&gt;
           &lt;label class=&quot;anchorMode&quot;&gt;玩法选择&lt;select name=&quot;agame&quot;&gt;&lt;option&gt;全部玩法&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
           &lt;label class=&quot;userMode&quot;&gt;玩法选择&lt;select name=&quot;game&quot;&gt;&lt;option&gt;极速弯道&lt;/option&gt;&lt;option&gt;云虚宝箓&lt;/option&gt;&lt;option selected&gt;星核远征&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
           &lt;label class=&quot;byuser&quot;&gt;用户ID&lt;input name=&quot;uid&quot; type=&quot;search&quot; inputmode=&quot;numeric&quot; placeholder=&quot;请输入用户ID&quot;&gt;&lt;/label&gt;
@@ -2421,8 +2421,8 @@ function showAnchors(){
 }
 function renderWages(){
   const sum=k=&gt;wageRows.reduce((a,r)=&gt;a+Number(r[k]),0).toLocaleString(&#x27;zh-CN&#x27;);
-  $(&#x27;.totals&#x27;).innerHTML=&#x27;&lt;span&gt;礼物总流水：&lt;b&gt;&#x27;+sum(&#x27;total&#x27;)+&#x27;&lt;/b&gt;&lt;/span&gt;&lt;span&gt;主播实发合计：&lt;b&gt;&#x27;+sum(&#x27;anchorPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&lt;span&gt;家族实发合计：&lt;b&gt;&#x27;+sum(&#x27;guildPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&#x27;;
-  headers=[&#x27;序号&#x27;,&#x27;批次号&#x27;,&#x27;主播ID&#x27;,&#x27;主播昵称&#x27;,&#x27;新主播&#x27;,&#x27;工会ID&#x27;,&#x27;工会昵称&#x27;,&#x27;礼物总流水&#x27;,&#x27;直播总时长&#x27;,&#x27;主播参考工资&#x27;,&#x27;家族参考工资&#x27;,&#x27;主播实发&#x27;,&#x27;家族实发&#x27;,&#x27;结算状态&#x27;,&#x27;操作&#x27;];
+  $(&#x27;.totals&#x27;).innerHTML=&#x27;&lt;span&gt;直播间游戏流水合计：&lt;b&gt;&#x27;+sum(&#x27;total&#x27;)+&#x27;&lt;/b&gt;&lt;/span&gt;&lt;span&gt;主播实发合计：&lt;b&gt;&#x27;+sum(&#x27;anchorPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&lt;span&gt;公会实发合计：&lt;b&gt;&#x27;+sum(&#x27;guildPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&#x27;;
+  headers=[&#x27;序号&#x27;,&#x27;批次号&#x27;,&#x27;主播ID&#x27;,&#x27;主播昵称&#x27;,&#x27;新主播&#x27;,&#x27;公会ID&#x27;,&#x27;公会昵称&#x27;,&#x27;直播间游戏流水&#x27;,&#x27;直播总时长&#x27;,&#x27;主播参考工资&#x27;,&#x27;公会参考工资&#x27;,&#x27;主播实发&#x27;,&#x27;公会实发&#x27;,&#x27;结算状态&#x27;,&#x27;操作&#x27;];
   values=wageRows.map((r,i)=&gt;[i+1,r.batch,r.aid,r.name,r.isNew,r.gid,r.guild,r.total,Math.floor(r.minutes/60)+&#x27;时&#x27;+r.minutes%60+&#x27;分&#x27;,r.anchorRef,r.guildRef,r.anchorPaid,r.guildPaid,wageStatus[r.status],&#x27;&#x27;]);
   $(&#x27;[data-settle]&#x27;).disabled=!wageRows.some(r=&gt;r.status===0)||wageRows.some(r=&gt;r.editing);
   draw();
@@ -2521,7 +2521,7 @@ function draw(){
     if(anchor){
       const item=wageRows[row[0]-1];
       if(headers[j]===&#x27;操作&#x27;)return &#x27;&lt;td&gt;&#x27;+operation(item,row[0]-1)+&#x27;&lt;/td&gt;&#x27;;
-      if(item.editing&amp;&amp;(headers[j]===&#x27;主播实发&#x27;||headers[j]===&#x27;家族实发&#x27;)){
+      if(item.editing&amp;&amp;(headers[j]===&#x27;主播实发&#x27;||headers[j]===&#x27;公会实发&#x27;)){
         const key=headers[j]===&#x27;主播实发&#x27;?&#x27;anchorPaid&#x27;:&#x27;guildPaid&#x27;;
         const draft=item.draft[key].replaceAll(&#x27;&amp;&#x27;,&#x27;&amp;amp;&#x27;).replaceAll(&#x27;&quot;&#x27;,&#x27;&amp;quot;&#x27;).replaceAll(&#x27;&lt;&#x27;,&#x27;&amp;lt;&#x27;);
         return &#x27;&lt;td&gt;&lt;input data-amount=&quot;&#x27;+key+&#x27;&quot; data-index=&quot;&#x27;+(row[0]-1)+&#x27;&quot; inputmode=&quot;numeric&quot; type=&quot;text&quot; aria-label=&quot;&#x27;+headers[j]+&#x27;&quot; value=&quot;&#x27;+draft+&#x27;&quot;&gt;&lt;/td&gt;&#x27;;
@@ -2584,7 +2584,7 @@ function submit(weekly=false){
   next.weekly=weekly===true&amp;&amp;next.mode===&#x27;按用户统计&#x27;&amp;&amp;!next.sender;
   const alert=$(&#x27;[role=alert]&#x27;);alert.hidden=true;
   if(anchor){
-    const err=next.start&gt;next.end?&#x27;开始日期不能晚于结束日期&#x27;:!/^\d{0,12}$/.test(next.aid)?&#x27;请输入正确的主播ID&#x27;:!/^\d{0,12}$/.test(next.guild)?&#x27;请输入正确的工会ID&#x27;:&#x27;&#x27;;
+    const err=next.start&gt;next.end?&#x27;开始日期不能晚于结束日期&#x27;:!/^\d{0,12}$/.test(next.aid)?&#x27;请输入正确的主播ID&#x27;:!/^\d{0,12}$/.test(next.guild)?&#x27;请输入正确的公会ID&#x27;:&#x27;&#x27;;
     if(err){alert.textContent=err;alert.hidden=false;return}
     if(!form.reportValidity())return;
     q=next;page=1;calculate();save();return;
