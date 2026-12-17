@@ -1,4 +1,15 @@
+import { activityChapters, overviewChapters } from './adminGuides.js'
+import { guideDocument } from '../utils/guideDocument.js'
+
 const sources = {
+  'activity-statistics': async () => guideDocument(
+    (await import('../prototypes/activity-statistics/activity-guide.md?raw')).default,
+    activityChapters, new URL('../prototypes/activity-statistics/activity-guide.md', import.meta.url).href
+  ),
+  'admin-overview': async () => guideDocument(
+    (await import('../prototypes/admin-overview/overview-guide.md?raw')).default,
+    overviewChapters, new URL('../prototypes/admin-overview/overview-guide.md', import.meta.url).href
+  ),
   'live-pk-link': async () => {
     const [document, context] = await Promise.all([
       import('../prototypes/live-pk-link/requirements.generated.json'),

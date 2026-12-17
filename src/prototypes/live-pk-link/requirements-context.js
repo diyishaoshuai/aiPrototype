@@ -1,10 +1,12 @@
 import { editions } from './editions.js'
 import { createWorkbenchDemo, demoSections } from './workbench-scenes.js'
 import { releaseHistoryUrl } from '../../data/releaseHistory.js'
+import { publishedRevisions, revisionDetails } from './revisionDetails.js'
 
 export default {
   defaultEdition: 'standard',
   releaseHistoryUrl,
+  publishedRevisions, revisionDetails,
   downloads: {
     word: new URL('./downloads/requirements.docx', import.meta.url).href,
     markdown: new URL('./downloads/requirements.md', import.meta.url).href

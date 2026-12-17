@@ -1,8 +1,8 @@
 <template>
-  <section v-if="snapshot" class="prd-demo" :data-demo="scene" aria-label="原型对照">
+  <section v-if="snapshot" class="prd-demo" :data-demo="scene" aria-label="操作示例">
     <header class="prd-demo-head">
       <div class="prd-demo-heading">
-        <span class="prd-demo-eyebrow">原型对照</span>
+        <span class="prd-demo-eyebrow">操作示例</span>
         <h2>{{ snapshot.title }}</h2>
       </div>
       <button v-if="snapshot.available" type="button" class="prd-demo-reset" data-demo-action="reset"

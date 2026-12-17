@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import Icon from './LibraryIcon.vue'
 
-defineProps({ item: Object })
+defineProps({ item: Object, lazy: Boolean })
 const failed = ref(false)
 </script>
 
@@ -11,7 +11,7 @@ const failed = ref(false)
     <template v-if="item.coverImage && !failed">
       <div v-for="n in item._id==='live-pk-link' ? 3 : 1" :key="n" class="screen"
         :class="{phone: item.category==='移动端', browser: item.category==='网页端'}">
-        <img alt="" :src="item.coverImage" draggable="false" @error="failed=true">
+        <img alt="" :loading="lazy ? 'lazy' : 'eager'" decoding="async" :fetchpriority="lazy ? 'low' : 'auto'" :src="item.coverImage" draggable="false" @error="failed=true">
       </div>
     </template>
     <Icon v-else name="collection" width="32" height="32"/>

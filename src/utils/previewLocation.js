@@ -67,10 +67,10 @@ export function sharePath(item, input, documentOpen = false, chapter = '') {
   return '/preview/' + encodeURIComponent(item._id) + '?' + params
 }
 
-export function previewSize(type, width, height, zoom) {
+export function previewSize(type, width, height, zoom, minimum = {}, contentHeight = 0) {
   const phone = type === 'phone'
-  const w = phone ? 390 : Math.max(width, type === 'client' ? 1280 : 1100)
-  const h = phone ? 844 : Math.max(height, 640)
+  const w = phone ? 390 : Math.max(width, minimum.width || (type === 'client' ? 1280 : 1100))
+  const h = phone ? 844 : Math.max(height, minimum.height || 640, contentHeight)
   const fit = Math.min(width / w, height / h, 1)
   const scale = zoom || fit
   return { w, h, scale, width: Math.round(w * scale), height: Math.round(h * scale) }

@@ -1,6 +1,6 @@
 # 第一少帅的原型中心
 
-用来演示和评审产品原型的静态网站。首页负责浏览项目，预览页加载相应原型；带文档的项目可在同一页查看交互和规则。
+由第一少帅维护的产品原型中心，供项目演示和需求核对使用。有配套需求文档的原型可直接切换到文档阅读。
 
 正式入口：[prototype.filingservice.cn](https://prototype.filingservice.cn/dashboard)
 
@@ -40,15 +40,29 @@ npm run preview -- --host 127.0.0.1
 | 星趣官网（手机端） | `xingqu-h5` | 手机端官网页面 |
 | 星趣PC客户端 | `xingqu-client` | 直播工具界面、场景与浏览器媒体预览 |
 
-首页按最近更新排序，可按项目、设备类型及业务模块筛选，按 Ctrl+K 或 / 搜索。搜索支持多个以空格分隔的关键词。收藏、最近访问、归档和视图偏好仅保存在当前浏览器，归档不影响原型链接或其他人的列表。
+首页按最近更新排序，可按项目、设备类型及业务模块筛选，按 Ctrl+K 或 / 搜索。搜索支持多个以空格分隔的关键词。
 
-点击卡片打开原型，点击「文档」可直接打开该原型的需求文档（如 `/preview/live-pk-link?view=document`）。从预览返回时保留筛选和滚动位置。
+本机打开「整理原型」可按项目、终端、模块及关键词筛选。未归档、最近访问、我的收藏和已归档的数量跟随筛选条件变化。通过「•••」可设为首页主推、置顶或归档。置顶只影响本机默认排序。收藏和归档只影响整理页，访客看不到这些设置。
+
+本地和正式构建均使用白底手绘首页。主推先在本机试选，点击「用于下次发布」才将所选 ID 写入 [featured.json](src/data/featured.json)。将该文件随下次部署提交即可同步正式首页；按钮不会自动推送。仅本机 Vite 开发或预览服务支持写入。正式站、访客链接不提供整理入口。
+
+搜索多个关键词用空格分开，匹配文字会标出。在本机按回车或打开结果会记住最近 5 个关键词组合，聚焦空搜索框可选择、移除或清空。访客页不展示或保存这些搜索记录。
+
+「批量整理」可勾选或全选当前结果，统一收藏、取消收藏、归档或移出归档。筛选后隐藏的原型会取消选中。可在操作提示中撤销，或从「已归档」恢复原型，恢复时保留原有收藏。原型内容通过项目源文件维护，不提供在线协作编辑。
+
+点击卡片打开原型，点击「需求文档」可直接打开该原型的需求文档（如 `/preview/live-pk-link?view=document`）。当前标签页刷新或从预览返回时保留搜索、筛选、排序、视图和滚动位置；整理页、首页和各项目分享页各自独立。筛选云麓或燃Live时，打开直播间重构、需求文档及分享单件时均带上对应演示版本。
 
 ## 桌面预览
 
-顶栏可调整比例、恢复适应窗口、进入全屏或打开演示说明。按 Esc 或点击「退出全屏」返回。缩放与切换文档不重载主原型；「重置演示」需二次确认，回到初始画面并恢复自动缩放，直播间保留所选功能版本。
+桌面预览默认适应窗口。云麓活动统计、运营数据概览和星趣 PC 客户端按画布可用尺寸完整展示。官网和手机页面保留原有滚动，短视频可通过顶栏下拉框切换页面。直播间三端共享工具区下方的空间。
 
-点「分享」查看定位信息后再复制链接。本地预览链接仅本机可用，分享的是能重建的页面和演示参数，不是整个操作过程。
+顶栏可调整比例或按数字 0 恢复适应窗口。按 D 切换原型与需求文档；Shift + ← / → 按列表顺序切换上一个 / 下一个原型，单件分享及输入时不触发切换。原型加载超过 15 秒可点击「重新加载」。缩放与切换文档不重载原型；旧双栏链接直接打开对应章节。「重置演示」需二次确认，直播间保留所选版本。
+
+首页点「分享首页」可分享全部原型；选中项目后，右上角变为「分享项目」。弹窗中可切换范围、核对清单并预览访客页。项目链接展示该项目全部原型，不带入个人搜索词或筛选条件。从原型或文档返回时仍在该项目内。
+
+卡片上的链接按钮可分享单个原型或对应的需求文档。预览页点「分享」还可以定位到可还原的演示步骤，或在阅读文档时选择「当前章节」。单件分享不显示首页导航，访客页不显示整理和分享工具。分享范围仅控制页面展示，静态站不提供访问权限控制。
+
+分享默认使用正式站链接，未发布的内容不会自动上线。点击「改用本地链接」仅供本机调试。分享的是能重建的页面和演示参数，不是整个操作过程。
 
 | 原型 | 可分享的位置 |
 | --- | --- |
@@ -65,7 +79,7 @@ npm run preview -- --host 127.0.0.1
 | --- | --- |
 | 首页与预览页 | [src/views/](src/views/) |
 | 首页筛选、排序和本地偏好 | [library.js](src/stores/library.js) |
-| 预览画布、可分享参数、演示说明 | [PreviewCanvas.vue](src/components/PreviewCanvas.vue)、[previewLocation.js](src/utils/previewLocation.js)、[previewGuides.js](src/data/previewGuides.js) |
+| 预览画布、可分享参数、章节定位 | [PreviewCanvas.vue](src/components/PreviewCanvas.vue)、[previewLocation.js](src/utils/previewLocation.js)、[previewGuides.js](src/data/previewGuides.js) |
 | 静态封面及裁切 | [public/covers/](public/covers/)、[PrototypeCover.vue](src/components/PrototypeCover.vue) |
 | 项目名称、分类、标签和页面导航 | [src/data/mockPrototypes.js](src/data/mockPrototypes.js) |
 | 原型页面与交互 | [src/prototypes/](src/prototypes/) |
@@ -78,14 +92,21 @@ npm run preview -- --host 127.0.0.1
 
 ### 文档
 
-只有配置了 `requirementsDocument` 且登记了文档的项目，才在顶部显示「原型」和「文档」。文档按章查阅，切回原型不重新加载。直播间重构支持从原型侧栏直达文档小节，并在相关章节提供独立的可操作示例。
+只有配置了 `requirementsDocument` 且登记了文档的项目，才在顶部显示「原型演示」和「需求文档」。文档按章查阅，切回原型不重新加载。直播间重构保留「开发目录」和「开发说明」，可从「查看对应需求」直达关联小节。文档的相关章节提供独立的可操作示例。
+
+文档左侧可用 Ctrl+K 搜索标题、正文和表格，按方向键选择结果，回车定位，Esc 清除。分享链接保留章节位置，不包含搜索词。直播间文档的修订记录支持展开历史变更要点，本地对照只读，不产生发布记录。
+
+云麓后台的[活动统计](src/prototypes/activity-statistics/activity-guide.md)和[运营概览](src/prototypes/admin-overview/overview-guide.md)共用轻量阅读页。文档内的「查看对应原型」另开标签页展示示例，不影响原页面的演示状态。两份文档以各自的 Markdown 为唯一正文，直接提供原稿下载，不设版本记录。
+
+新增轻量文档时，在 [文档登记表](src/data/requirementsDocuments.js) 绑定原稿及章节配置，在 [原型列表](src/data/mockPrototypes.js) 填写同名文档键。原稿依次写一级标题、简介、二级章节及可选的三级标题，支持单行段落和简单表格。章节 ID、分组及示例参数见 [后台文档配置](src/data/adminGuides.js)。
 
 直播间重构的正文在 PA 文档库维护；此仓库使用从 Markdown 生成的网页阅读包，不手改生成文件。更新方式见[直播间重构说明](src/prototypes/live-pk-link/README.md#内置文档)。
 
 ### 测试
 
 ```bash
-node --test src/stores/library.test.js src/utils/previewLocation.test.js
+node --test src/utils/browseMemory.test.js scripts/local-feature.test.js
+node --test src/stores/library.test.js src/utils/portfolio.test.js src/utils/previewLocation.test.js src/utils/guideDocument.test.js
 node --test src/prototypes/live-pk-link/session.test.js src/prototypes/live-pk-link/walkthrough.test.js
 node --test src/prototypes/live-pk-link/workbench-scenes.test.js
 ```

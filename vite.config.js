@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite'
+import { localFeature } from './scripts/local-feature.js'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { resolve } from 'path'
@@ -9,7 +10,7 @@ export default defineConfig(({ mode }) => {
   const apiPort = env.API_PORT || '8080'
 
   return {
-    plugins: [vue()],
+    plugins: [vue(), localFeature()],
 
     resolve: {
       alias: {
@@ -48,8 +49,7 @@ export default defineConfig(({ mode }) => {
           entryFileNames: 'js/[name]-[hash].js',
           assetFileNames: '[ext]/[name]-[hash].[ext]',
           manualChunks: {
-            'vue-vendor': ['vue', 'vue-router', 'pinia'],
-            'ui-vendor': ['element-plus', 'vant']
+            'vue-vendor': ['vue', 'vue-router', 'pinia']
           }
         }
       },

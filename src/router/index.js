@@ -13,7 +13,7 @@ const routes = [
   {
     path: '/prototype/:id',
     name: 'PrototypeForm',
-    component: () => import('@/views/PrototypeForm.vue')
+    redirect: to => ({ name: 'Preview', params: to.params, query: { ...to.query, shared: 'true' } })
   },
   {
     path: '/preview/:id',

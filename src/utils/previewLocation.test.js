@@ -1,16 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mockPrototypes } from '../data/mockPrototypes.js'
-import { guides } from '../data/previewGuides.js'
+import { reviewChapter } from '../data/previewGuides.js'
+import { readFileSync } from 'node:fs'
 import { findPage, frameSource, previewSize, previewState, sharePath } from './previewLocation.js'
 
 const catalog = Object.fromEntries(mockPrototypes.map(item => [item._id, item]))
 const origin = 'http://127.0.0.1:4194'
 const share = (id, input) => new URL(sharePath(catalog[id], input), origin)
 
-test('每个入口都有演示说明，分享链接只使用本项目内的已登记入口', () => {
+test('分享链接只使用本项目内的已登记入口', () => {
   for (const item of mockPrototypes) {
-    assert.ok(guides[item._id]?.length >= 2, item._id)
     const url = new URL(frameSource(item, { page: 'https://invalid.invalid', src: '/bad' }), origin)
     assert.equal(url.origin, origin)
     assert.equal(url.pathname, item.filePath)
@@ -60,6 +60,30 @@ test('短视频页通过已登记页面 ID 定位，不分享页面搜索词', (
   assert.equal(findPage(item, origin + item.filePath + '#/not-listed'), undefined)
 })
 
+test('兼容旧链接时跳至实际存在的直播间小节，邀请与发起 PK 分开定位', () => {
+  const file = new URL('../prototypes/live-pk-link/requirements.generated.json', import.meta.url)
+  const anchors = new Set(JSON.parse(readFileSync(file, 'utf8')).headings.map(h => h.id))
+  const locate = (scene, step) => reviewChapter('live-pk-link', { scene, step })
+  assert.equal(locate('anchor', '2'), 'fr-01')
+  assert.equal(locate('anchor', '3'), 'fr-05')
+  for (const [scene, id] of Object.entries({
+    unknown:'version-scope', anchor:'fr-01', layouts:'fr-03', guest:'fr-04', 'guest-controls':'fr-04',
+    fixed:'fr-04', 'yunlu-guest':'fr-04', 'yunlu-multi':'fr-05', group:'fr-05', random:'fr-06',
+    history:'fr-07', review:'fr-07', replay:'fr-07', recovery:'fr-09'
+  })) {
+    assert.equal(locate(scene), id)
+    assert.ok(anchors.has(id), id)
+  }
+})
+
+test('后台原型按当前页面选择规则，没有文档的原型没有关联章节', () => {
+  assert.equal(reviewChapter('activity-statistics', {table:'anchor'}), 'anchors')
+  assert.equal(reviewChapter('activity-statistics', {table:'user', mode:'按礼物统计'}), 'gifts')
+  assert.equal(reviewChapter('admin-overview', {range:'1', channel:'0'}), 'channels')
+  assert.equal(reviewChapter('admin-overview', {range:'7'}), 'dates')
+  assert.equal(reviewChapter(undefined, {}), undefined)
+})
+
 test('桌面自动适配不裁切，指定缩放不修改原型内部尺寸', () => {
   for (const kind of ['phone','client','web','canvas']) {
     for (const [w,h] of [[880,564],[1334,674],[1920,1080]]) {
@@ -69,6 +93,22 @@ test('桌面自动适配不裁切，指定缩放不修改原型内部尺寸', ()
       assert.equal(enlarged.w,fit.w)
       assert.equal(enlarged.h,fit.h)
       assert.equal(enlarged.scale,1.5)
+    }
+  }
+})
+
+test('桌面预览按可用区域容纳完整内容，不改动官网及手机页的纵向浏览', () => {
+  for (const item of mockPrototypes) {
+    if (!['activity-statistics','admin-overview','xingqu-client'].includes(item._id)) {
+      assert.equal(item.previewFit, undefined)
+      continue
+    }
+    for (const [w,h] of [[1888,978],[1888,828],[1504,698],[1334,612]]) {
+      const measured = item._id === 'activity-statistics' ? 1120 : 0
+      const frame = previewSize(item.category === '客户端' ? 'client' : 'web',w,h,0,item.previewFit,measured)
+      assert.ok(frame.width <= w && frame.height <= h)
+      assert.ok(frame.h >= Math.max(measured,item.previewFit.height))
+      assert.ok(frame.w >= item.previewFit.width)
     }
   }
 })

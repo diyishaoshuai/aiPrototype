@@ -127,6 +127,13 @@ button.pointer-target{outline:2px solid #ee317e!important;outline-offset:2px;box
   .developer-dock[data-expanded="true"]{max-height:calc(var(--canvas-height) - 20px)}
 }
 .device{min-width:0}
+/* 工具区换行或自由操作增加按钮时，三端共享剩余高度。 */
+@media(min-width:766px){
+  #live-pk-prototype{height:100dvh;display:flex;flex-direction:column}
+  .walkthrough,.toolbar{flex:none;width:100%;max-width:1092px}
+  #pk-phones{flex:1;min-height:322px;width:100%;container-type:size;display:flex}
+  #pk-phones .device{--height:min(710px,calc(100cqh - 22px));width:min(348px,calc(var(--height)*.49))}
+}
 .device-label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 4px 4px;line-height:18px;font-size:12px;white-space:nowrap}
 .device-label span{color:var(--ws-muted);overflow:hidden;text-overflow:ellipsis}
 .phone{background:#09090c;color:#fff;height:var(--height);border:2px solid #24232a;border-radius:17px;position:relative;isolation:isolate;overflow:hidden;box-shadow:0 7px 22px #35273522}

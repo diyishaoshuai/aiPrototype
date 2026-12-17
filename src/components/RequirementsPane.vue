@@ -16,7 +16,16 @@
         </ul>
       </details>
     </Teleport>
-    <div class="prd-shell" :class="{ 'has-workbench': workbench, 'has-demo': currentDemo, 'has-reference': showReference }">
+    <dialog ref="viewer" class="prd-viewer" aria-labelledby="diagram-title"
+      @click.self="viewer.close()" @close="diagram=null">
+      <div v-if="diagram">
+        <header><strong id="diagram-title">{{ diagram.label }}</strong>
+          <button type="button" autofocus aria-label="关闭流程图" @click="viewer.close()">关闭 ×</button>
+        </header>
+        <div class="prd-image"><img :src="diagram.src" :alt="diagram.label" :width="diagram.width"></div>
+      </div>
+    </dialog>
+    <div class="prd-shell has-workbench" :class="{ 'has-demo': currentDemo, 'has-reference': showReference }">
       <aside class="prd-index">
         <header class="prd-index-head">
           <span class="prd-index-mark" aria-hidden="true">
@@ -24,7 +33,8 @@
           </span>
           <div class="prd-index-title"><strong>章节目录</strong></div>
         </header>
-        <nav class="prd-nav" aria-label="章节目录">
+        <DocumentSearch :sections="searchEntries" :active="active" @search="searchChanged" @select="jump"/>
+        <nav v-show="!searching" id="prd-directory" class="prd-nav" aria-label="章节目录">
           <button class="prd-nav-home" type="button" :aria-current="isHome ? 'page' : undefined"
             data-prd-chapter="document-home" @click="jump('document-home')">文档首页</button>
           <section v-for="group in navigation" :key="group.label" class="prd-nav-group">
@@ -32,7 +42,7 @@
             <template v-for="item in group.items" :key="item.id">
               <button type="button" :data-prd-chapter="item.id"
                 :aria-current="currentId === item.id ? 'page' : undefined" @click="jump(item.id)">{{ item.label }}</button>
-              <div v-if="workbench && currentId === item.id && item.subheadings.length" class="prd-nav-subsections">
+              <div v-if="currentId === item.id && item.subheadings.length" class="prd-nav-subsections">
                 <button v-for="section in item.subheadings" :key="section.id" type="button" :data-prd-section="section.id"
                   :aria-current="selectedId === section.id ? 'location' : undefined"
                   @click="jump(section.id)">{{ currentSectionLabel(section.label) }}</button>
@@ -96,6 +106,9 @@
               <span>{{ currentLabel }}</span>
             </nav>
             <span v-if="editionName" class="prd-edition" data-prd-current-edition>{{ editionName }}</span>
+            <a v-if="example" class="prd-example" :href="example" target="_blank" rel="noopener" title="在新标签页打开示例，保留当前原型进度">
+              查看对应原型 <span aria-hidden="true">↗</span>
+            </a>
           </header>
           <details v-if="chapter.subheadings.length" class="prd-inline-outline">
             <summary>本章内容</summary>
@@ -105,9 +118,10 @@
             </nav>
           </details>
           <!-- 本地发布脚本从 Markdown 生成正文，不接受用户输入的 HTML。 -->
-          <div ref="content" class="prd-content" v-html="chapter.html" @click="handleAnchor"></div>
+          <div ref="content" class="prd-content" v-html="chapter.html" @click="handleAnchor" @keydown="diagramKey"></div>
           <ReleaseHistory v-if="chapter.id === 'revisions' && document.releaseHistoryUrl"
-            :entries="revisionRows" :state="releaseState" @retry="loadReleases" />
+            :entries="revisionRows" :state="releaseState" :comparisons="document.revisionDetails"
+            @jump="jump" @retry="loadReleases" />
           <nav class="prd-pagination" aria-label="上一章与下一章">
             <button v-if="previousChapter" type="button" @click="jump(previousChapter.id)">
               <span>← 上一章</span><strong>{{ previousChapter.label }}</strong>
@@ -120,12 +134,12 @@
       </section>
       <aside v-if="showReference" class="prd-on-this-page" :data-expanded="demoExpanded">
         <button v-if="currentDemo" type="button" class="prd-mobile-demo" :aria-expanded="demoExpanded"
-          aria-controls="prd-workbench-demo" @click="demoExpanded = !demoExpanded">{{ demoExpanded ? '收起原型对照' : '展开原型对照' }}</button>
+          aria-controls="prd-workbench-demo" @click="demoExpanded = !demoExpanded">{{ demoExpanded ? '收起操作示例' : '展开操作示例' }}</button>
         <div v-if="currentDemo" id="prd-workbench-demo" class="prd-workbench-demo">
           <RequirementsWorkbench :scene="currentDemo" :edition="editionId" :create-demo="workbench.createDemo" />
         </div>
-        <nav v-else-if="chapterDemos.length" class="prd-section-nav" aria-label="本章原型对照">
-          <h2>本章原型对照</h2>
+        <nav v-else-if="chapterDemos.length" class="prd-section-nav" aria-label="本章操作示例">
+          <h2>本章操作示例</h2>
           <button v-for="item in chapterDemos" :key="item.id" type="button" @click="jump(item.id)">{{ currentSectionLabel(item.label) }}</button>
         </nav>
         <nav v-if="!workbench && chapter?.subheadings.length" class="prd-section-nav" aria-label="本章内容">
@@ -141,18 +155,22 @@
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { loadRequirementsDocument } from '@/data/requirementsDocuments'
+import DocumentSearch from './DocumentSearch.vue'
+import { clearHighlights, highlightSection } from '@/utils/documentSearch'
 import { loadReleaseHistory, releaseCommit } from '@/data/releaseHistory'
 import RequirementsWorkbench from './RequirementsWorkbench.vue'
 import ReleaseHistory from './ReleaseHistory.vue'
 import './requirements.css'
 
 const props = defineProps({
+  entryParams: { type: Object, default: () => ({}) },
   documentKey: { type: String, required: true },
   edition: { type: String, default: '' },
   target: { type: Object, default: null },
   downloadTarget: { type: Object, default: null },
   active: { type: Boolean, default: false }
 })
+const emit = defineEmits(['location'])
 const HOME = 'document-home'
 const icons = {
   layers: 'm3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5',
@@ -164,6 +182,8 @@ const reading = ref(null)
 const content = ref(null)
 const homeHeading = ref(null)
 const mobileIndex = ref(null)
+const viewer = ref(null)
+const diagram = ref(null)
 const downloadMenu = ref(null)
 const document = shallowRef(null)
 const releaseState = ref('loading')
@@ -192,7 +212,8 @@ const demoExpanded = ref(false)
 const isHome = computed(() => currentId.value === HOME)
 const chapter = computed(() => sections.value.find(section => section.id === currentId.value))
 const currentLabel = computed(() => chapter.value?.label ?? '文档首页')
-defineExpose({ selectedId, currentLabel })
+const selectionLabel = computed(() => chapter.value?.subheadings.find(part => part.id === selectedId.value)?.label || currentLabel.value)
+defineExpose({ selectedId, currentLabel, selectionLabel })
 const editionId = computed(() => Object.hasOwn(document.value?.editionLabels ?? {}, props.edition)
   ? props.edition : document.value?.defaultEdition)
 const editionName = computed(() => document.value?.editionLabels?.[editionId.value])
@@ -204,7 +225,11 @@ const currentDemo = computed(() => {
 })
 const chapterDemos = computed(() => workbench.value && chapter.value
   ? chapter.value.subheadings.filter(item => workbench.value.demos[item.id]) : [])
-const showReference = computed(() => Boolean(workbench.value ? currentDemo.value || chapterDemos.value.length : chapter.value?.subheadings.length))
+const showReference = computed(() => Boolean(currentDemo.value || chapterDemos.value.length))
+const example = computed(() => {
+  const params = document.value?.examples?.[currentId.value]
+  return params ? '/preview/' + props.documentKey + '?' + new URLSearchParams({ ...params, ...props.entryParams }) : ''
+})
 const shortcuts = computed(() => (document.value?.shortcuts ?? []).filter(item => hasHeading(item.id)))
 const orderedChapters = computed(() => navigation.value.flatMap(group => group.items))
 const orderIndex = computed(() => orderedChapters.value.findIndex(item => item.id === currentId.value))
@@ -227,6 +252,17 @@ const navigation = computed(() => {
 
 let anchors = new Map(), pendingFrame, loadRequest = 0, jumpRequest = 0, lastTarget
 let headingNodes = []
+const indexedSections = shallowRef([])
+const searchEntries = computed(() => indexedSections.value.map(part => {
+  if (part.id !== 'revisions' || !document.value?.releaseHistoryUrl) return part
+  const text = revisionRows.value.map(row => [row.version, row.deployedOn, row.author || '张森威', ...row.changes].join(' ')).join(' ')
+  return { ...part, text:part.text + ' ' + text }
+}))
+const searching = ref(false)
+function searchChanged(query) {
+  searching.value = !!query
+  clearHighlights(content.value)
+}
 const hasHeading = id => sections.value.length > 0 && anchors.has(id)
 const sectionLabel = label => label.replace(/^[一二三四五六七八九十]+、/, '').replace(/（FR-\d+）$/, '')
 const currentSectionLabel = label => label.replace(/^\d+\.\d+\s*/, '')
@@ -235,7 +271,7 @@ function splitDocument(data) {
   const template = window.document.createElement('template')
   template.innerHTML = data.html
   const entries = new Map(data.headings.map(item => [item.id, item]))
-  const result = []
+  const result = [], index = []
   let current = null
   anchors = new Map()
   for (const node of template.content.children) {
@@ -248,11 +284,19 @@ function splitDocument(data) {
     if (meta) {
       anchors.set(meta.id, current.id)
       if (meta.level === 3) current.subheadings.push(meta)
+      index.push({ id:meta.id, label:meta.label, text:'' })
+    } else if (!node.matches('figure, svg') && !(data.releaseHistoryUrl && current.id === 'revisions' && node.classList.contains('prd-table-wrap'))) {
+      const part = index[index.length - 1]
+      const text = node.matches('.prd-table-wrap')
+        ? [...node.querySelectorAll('th,td')].map(cell => cell.textContent).join(' ')
+        : node.textContent
+      part.text += (part.text ? ' ' : '') + text.trim().replace(/\s+/g, ' ')
     }
     if (!(data.releaseHistoryUrl && current.id === 'revisions' && node.classList.contains('prd-table-wrap'))) {
       current.html += node.outerHTML
     }
   }
+  indexedSections.value = index
   return result
 }
 
@@ -277,7 +321,11 @@ async function loadReleases() {
   const ticket = ++revisionRequest
   releases.value = []
   activeVersion.value = ''
-  if (!releaseCommit) { releaseState.value = 'local'; return }
+  if (!releaseCommit) {
+    releases.value = data.publishedRevisions ?? []
+    releaseState.value = 'local'
+    return
+  }
   releaseState.value = 'loading'
   try {
     const publication = await loadReleaseHistory()
@@ -293,11 +341,17 @@ async function loadReleases() {
 
 function syncChapter() {
   headingNodes = [...(content.value?.querySelectorAll('h2[id], h3[id]') ?? [])]
+  for (const node of content.value?.querySelectorAll('.prd-diagram') ?? []) {
+    node.setAttribute('role', 'button')
+    node.setAttribute('title', '点击放大流程图')
+    node.setAttribute('aria-haspopup', 'dialog')
+  }
   markVersion()
 }
 
-async function jump(id) {
+async function jump(id, query = '') {
   if (!props.active || (id !== HOME && !anchors.has(id))) return
+  clearHighlights(content.value)
   const ticket = ++jumpRequest
   currentId.value = id === HOME ? HOME : anchors.get(id)
   selectedId.value = id
@@ -311,8 +365,10 @@ async function jump(id) {
   const heading = headingNodes.find(node => node.id === id)
   const atChapterStart = id === currentId.value
   if (pendingFrame) cancelAnimationFrame(pendingFrame)
-  if (heading && !atChapterStart) {
-    region.scrollTop += heading.getBoundingClientRect().top - region.getBoundingClientRect().top - 24
+  const match = highlightSection(content.value, id, query)
+  const target = match || heading
+  if (target && (match || !atChapterStart)) {
+    region.scrollTop += target.getBoundingClientRect().top - region.getBoundingClientRect().top - (match ? 90 : 24)
   } else region.scrollTop = 0
   if (heading) heading.focus({ preventScroll: true })
   else homeHeading.value?.focus({ preventScroll: true })
@@ -320,7 +376,7 @@ async function jump(id) {
 }
 
 function onReadingScroll() {
-  if (pendingFrame) return
+  if (pendingFrame || !props.active) return
   pendingFrame = requestAnimationFrame(() => {
     pendingFrame = 0
     if (!props.active || !headingNodes.length) return
@@ -329,7 +385,27 @@ function onReadingScroll() {
   })
 }
 
+// 只放大当前文档中已经渲染的图，保留阅读位置，也避免重复图内元素的 ID。
+async function enlarge(node) {
+  const svg = node.querySelector('svg')
+  if (!svg || viewer.value.open) return
+  const source = new XMLSerializer().serializeToString(svg)
+  diagram.value = {
+    label: node.getAttribute('aria-label') || '流程图',
+    src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source),
+    width: Math.round(svg.viewBox.baseVal.width) || 850
+  }
+  await nextTick()
+  viewer.value?.showModal()
+}
+function diagramKey(event) {
+  if (!event.target.matches('.prd-diagram') || !['Enter', ' '].includes(event.key)) return
+  event.preventDefault()
+  enlarge(event.target)
+}
 function handleAnchor(event) {
+  const figure = event.target.closest('.prd-diagram')
+  if (figure) return enlarge(figure)
   const link = event.target.closest('a[href^="#"]')
   if (!link) return
   const id = link.getAttribute('href').slice(1)
@@ -376,14 +452,17 @@ watch([document, editionId, () => props.active, () => props.target], async () =>
   if (!props.active) return
   if (props.target && props.target !== lastTarget) {
     lastTarget = props.target
-    await jump(props.target.chapter)
+    await jump(anchors.has(props.target.chapter) ? props.target.chapter : HOME)
   } else {
     syncChapter()
+    // A short chapter cannot scroll its last heading to the top. Preserve the selected anchor.
     reading.value.focus({ preventScroll: true })
-    onReadingScroll()
   }
 }, { flush: 'post' })
 
+watch(selectedId, id => {
+  if (props.active) emit('location', id)
+})
 onMounted(load)
 watch(currentDemo, () => { demoExpanded.value = false })
 onBeforeUnmount(() => { ++loadRequest; ++jumpRequest; ++revisionRequest; if (pendingFrame) cancelAnimationFrame(pendingFrame) })

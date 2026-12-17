@@ -3124,7 +3124,7 @@ button:active {
 /* 场景网格 - 固定高度 */
 .scene-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   max-height: 80px;
   overflow-y: auto;
@@ -3143,8 +3143,8 @@ button:active {
 .scene-chip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 4px;
+  padding: 6px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
@@ -3200,6 +3200,7 @@ button:active {
 
 .chip-input {
   flex: 1;
+  min-width: 0;
   background: rgba(0, 0, 0, 0.4);
   border: 1px solid rgba(236, 64, 122, 0.6);
   border-radius: 3px;
@@ -3507,7 +3508,7 @@ button:active {
 .audience-rank-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   overflow-y: auto;
   padding-right: 4px;
   max-height: 220px;
@@ -3517,7 +3518,7 @@ button:active {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   background: rgba(255, 255, 255, 0.02);
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.04);

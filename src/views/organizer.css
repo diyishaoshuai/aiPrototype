@@ -1,0 +1,116 @@
+/* 个人整理：只出现在本机，不改变作品集卡片的行为。 */
+.organizing .local-tools {padding:27px 0 23px}
+.organizer-heading,.folders,.folders button,.batch,.notice,.batch label {display:flex;align-items:center}
+.organizer-heading {gap:18px}
+.files {width:68px;flex:none;transform:rotate(-3deg)}
+.organizer-heading h1 {font-size:25px;letter-spacing:.04em}
+.organizer-heading p {font-size:13px;margin:5px 0 0;line-height:1.6}
+.organizer-heading [role=alert] {color:var(--accent)}
+.publish-feature {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:5px;font-size:13px}
+.publish-feature span {color:var(--muted)}
+.publish-feature button {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.batch-start {
+  margin-left:auto;border:1.6px solid currentColor;padding:0 15px;gap:8px;height:37px;
+  border-radius:4px 7px 4px 5px;box-shadow:3px 3px 0 #25252520;white-space:nowrap;font-weight:600
+}
+.batch-start:not(:disabled):hover,.batch-start[aria-pressed=true] {background:#292929;color:white;border-color:#292929}
+.batch-start:disabled {opacity:.4;cursor:default}
+.organizing .toolbar {flex-wrap:wrap;row-gap:12px}
+.folders {gap:clamp(10px,1.55vw,28px);flex-wrap:wrap}
+.folders button {
+  position:relative;gap:6px;padding:6px 1px;white-space:nowrap;font-size:14px;color:var(--muted)
+}
+.folders button span {font:italic bold 15px/1.4 Georgia,serif;color:#737373}
+.organizing .folders button:hover,.organizing .folders button[aria-pressed=true] {color:var(--ink,#212129);background:transparent}
+.folders button[aria-pressed=true] {font-weight:700}
+.folders button[aria-pressed=true] span,.folders button:hover svg {color:var(--accent)}
+.folders button[aria-pressed=true]::after {
+  content:'';position:absolute;inset:auto 0 -5px;height:5px;
+  border-top:2.5px solid var(--accent);border-radius:55%;transform:rotate(-2deg)
+}
+.organizing .favorite[aria-pressed=true] {color:var(--accent)}
+.organizing .favorite[aria-pressed=true] svg {fill:currentColor}
+.organizing .favorite:hover {color:var(--accent)}
+.organizing .grid .title {padding-right:92px}
+.organizing .grid h3 {min-width:0;max-width:100%}
+.organizing .list .title {flex-wrap:wrap;row-gap:5px}
+
+.selecting main {padding-bottom:80px}
+.selecting .grid .title {padding-right:0}
+.selecting .open-mark {display:none}
+.selecting .list article {grid-template-columns:100px minmax(0,1fr) 34%;padding-left:48px}
+.selecting .list .thumbnail {grid-column:1}
+.selecting .list .info {grid-column:2}
+.selecting .list .meta {grid-column:3}
+.pick {position:absolute;inset:0;z-index:3;cursor:pointer;display:flex;padding:20px}
+.list .pick {align-items:center;padding-left:12px}
+.pick input {position:absolute;opacity:0;width:22px;height:22px;cursor:pointer}
+.pick span {
+  display:grid;place-items:center;width:22px;height:22px;border:1.7px solid #343434;
+  border-radius:4px 3px 6px 3px;color:transparent;background:white;box-shadow:1px 2px 1px #25252522
+}
+.pick input:focus-visible+span {outline:2px solid var(--accent);outline-offset:3px}
+.chosen .pick span {background:var(--accent);border-color:var(--accent);color:white}
+.selecting .grid .chosen .pencil-outline {stroke:var(--accent)}
+.selecting article.chosen,.selecting article.chosen:hover {background:#fdf6f5}
+
+.batch,.notice {
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:10;
+  max-width:calc(100vw - 32px);width:max-content;gap:12px;padding:10px 15px;
+  border:1.7px solid #292929;background:white;border-radius:6px 10px 5px 9px;
+  box-shadow:4px 5px 0 #2929292b,0 8px 25px #2222;white-space:nowrap
+}
+.batch button,.batch label,.notice button {font-size:13px;gap:6px;min-height:32px;padding:0 8px;border-radius:4px}
+.batch label {cursor:pointer;padding-left:2px}
+.batch input {width:16px;height:16px;accent-color:#292929;cursor:pointer}
+.batch span {padding-right:17px;border-right:1px dashed #aaa;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.batch button:disabled {opacity:.42;cursor:default}
+.batch button:enabled:hover,.notice button:hover {background:#eee}
+.notice {background:#292929;color:white;padding:6px 10px 6px 19px}
+.notice button:first-child {text-decoration:underline;text-underline-offset:4px}
+.notice button:hover {background:#444}
+@media(max-width:1050px) {
+  .organizing .toolbar .tools {margin-left:0}
+  .organizing .list article {gap:10px}
+}
+@media(max-width:830px) {
+  .organizing .files {width:54px}
+  .organizer-heading {gap:12px}
+  .organizing .grid .info .title {padding-right:0}
+  .organizing .grid .info {padding-top:42px}
+  .organizing.selecting .grid .info {padding-top:12px}
+  .organizing .grid .actions {margin:5px 0 0}
+  .selecting .list article {grid-template-columns:78px minmax(0,1fr);gap:5px 12px}
+  .selecting .list .meta {grid-area:2/2}
+}
+@media(max-width:650px) {
+  .organizing .grid {grid-template-columns:1fr}
+  .organizing .local-tools {padding:15px 0}
+  .organizing .files {display:none}
+  .organizing .grid .info {padding-top:12px}
+  .organizing:not(.selecting) .grid .info .title {padding-right:92px}
+  .organizing .grid .actions {margin-top:9px}
+  .organizer-heading h1 {font-size:21px}
+  .folders {gap:12px}
+  .batch {gap:4px;padding:6px 8px;flex-wrap:wrap}
+  .batch span {padding-right:7px}
+  .batch button {padding:0 6px}
+}
+@media(max-width:479px) {
+  .paper.organizing {min-width:300px}
+  .organizing.paper .mast {height:auto;flex-wrap:wrap;padding:12px 0}
+  .organizing .mast .brand {margin-right:auto}
+  .organizing.paper .search {order:1;flex:1 1 100%}
+  .organizing .organizer-heading {align-items:flex-start}
+  .organizing .organizer-heading p {font-size:12px}
+  .organizing .batch-start {padding:0 8px;font-size:13px}
+  .organizing .folders {display:grid;grid-template-columns:1fr 1fr;width:100%;gap:9px}
+  .organizing .folders button {justify-self:start}
+  .organizing .list article {grid-template-columns:56px minmax(0,1fr);gap:5px 10px;padding-inline:4px}
+  .organizing .list .actions {grid-area:3/2;justify-content:end}
+  .organizing .list .meta {font-size:11px;gap:5px;flex-wrap:wrap}
+  .organizing .list .title {flex-wrap:wrap}
+  .selecting .list article {padding-left:34px}
+  .list .pick {padding-left:4px}
+  .batch {justify-content:center}
+}
