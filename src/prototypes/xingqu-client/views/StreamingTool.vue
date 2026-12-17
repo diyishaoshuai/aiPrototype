@@ -1262,13 +1262,11 @@ const closeUserCard = (event) => {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
 .streaming-tool {
   display: flex;
   flex-direction: column;
   height: 100%;
-  font-family: 'Noto Sans SC', sans-serif;
+  font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
   background: #0a0a0a;
   position: relative;
   color: #f0f0f0;

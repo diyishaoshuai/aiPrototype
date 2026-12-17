@@ -9,7 +9,11 @@
     "server": "node server/start.js"
   },
   "dependencies": {
+    "@dicebear/avataaars": "7.2.0",
+    "@dicebear/core": "7.2.0",
     "@element-plus/icons-vue": "^2.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/orbitron": "5.3.1",
     "element-plus": "^2.5.0",
     "pinia": "^2.1.0",
     "vant": "4.9.22",

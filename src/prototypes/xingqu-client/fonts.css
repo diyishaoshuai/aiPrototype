@@ -1,0 +1,21 @@
+/* Only the streaming prototype uses these fonts. Licenses: /licenses/fonts.txt */
+@font-face {
+  font-family: 'Noto Sans SC';
+  font-weight: 100 900;
+  font-display: swap;
+  src: local('Noto Sans SC Variable'), url('./NotoSansSC-subset.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Orbitron';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('@fontsource-variable/orbitron/files/orbitron-latin-wght-normal.woff2') format('woff2');
+}

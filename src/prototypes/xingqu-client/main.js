@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import 'vant/es/style/base.css'
+import './fonts.css'
 import App from './App.vue'
 import routes from './router'
 

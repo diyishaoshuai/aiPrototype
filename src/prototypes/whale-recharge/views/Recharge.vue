@@ -23,7 +23,7 @@
       <!-- 用户信息 -->
       <transition name="fade">
         <div v-if="userInfo" class="user-info">
-          <img :src="userInfo.avatar" class="avatar" />
+          <img :src="userInfo.avatar" class="avatar" alt="" />
           <div class="user-text">
             <div class="nickname">{{ userInfo.nickname }}</div>
             <div class="user-id">ID: {{ userInfo.id }}</div>
@@ -100,6 +100,7 @@
 <script setup>
 import { ref } from 'vue'
 import { showToast } from 'vant'
+import logo from '../img/logo.png'
 
 const userId = ref('')
 const userInfo = ref(null)
@@ -122,15 +123,19 @@ const priceOptions = ref([
   { id: 10, diamond: '自定义', price: '', amount: 0, isCustom: true }
 ])
 
-const queryUser = () => {
+const queryUser = async () => {
   if (!userId.value) {
     showToast('请输入ID')
     return
   }
-  userInfo.value = {
-    id: userId.value,
-    nickname: '鲸鱼用户' + userId.value,
-    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userId.value}`
+  const id = userId.value
+  userInfo.value = { id, nickname: '鲸鱼用户' + id, avatar: logo }
+  try {
+    // 查询后才加载头像生成器，后一次查询优先。
+    const { avatarFor } = await import('../avatar.js')
+    if (userInfo.value.id === id) userInfo.value.avatar = avatarFor(id)
+  } catch {
+    // 头像资源不可用时保留本地 Logo，不阻塞查询结果。
   }
 }
 
