@@ -1,39 +1,30 @@
-name: Validate isolated Yunjing hosting
+name: Publish isolated Yunjing preview
 on:
   push:
     branches: [codex/deploy-yunjing-view-20261221]
 permissions:
   contents: read
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 jobs:
   hosting:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
-      - name: Check static hosting prerequisites without changing the web server
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build one independent visitor page
+        run: node scripts/build-yunjing-view.mjs "$RUNNER_TEMP/view"
+      - name: Publish and check only the Yunjing visitor site
         env:
           DEPLOY_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           HOST: ${{ secrets.REMOTE_HOST }}
           PORT: ${{ secrets.REMOTE_PORT }}
           ACCOUNT: ${{ secrets.REMOTE_USER }}
           ROOT_DIR: ${{ secrets.REMOTE_TARGET }}
-        run: |
-          set -euo pipefail
-          [[ "$ROOT_DIR" =~ ^/[a-zA-Z0-9_./-]+$ ]]
-          eval "$(ssh-agent -s)" >/dev/null
-          trap 'ssh-agent -k >/dev/null' EXIT
-          ssh-add - <<< "$DEPLOY_KEY" 2>/dev/null
-          unset DEPLOY_KEY
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -p "${PORT:-22}" "$ACCOUNT@$HOST" "sh -s -- '$ROOT_DIR'" <<'CHECK'
-          set -eu
-          test "$(head -c 40 "$1/release-revision.txt")" = '95f1e91ceda3dcced43360ace5a1499520be07df'
-          echo 'YJ: current deployment verified'
-          if test -w /etc/nginx/conf.d && test -w /var/www; then echo 'YJ: standard vhost directories ready'; fi
-          if test -w /etc/nginx/conf.d && test -w /var; then echo 'YJ: nginx vhost creation possible'; fi
-          if test -e /etc/nginx/conf.d/prototypeview.filingservice.cn.conf; then echo 'YJ: existing view host config'; fi
-          if test -e /etc/letsencrypt/live/prototypeview.filingservice.cn/fullchain.pem; then echo 'YJ: existing certificate'; fi
-          if command -v certbot >/dev/null && test -d /etc/letsencrypt/accounts/acme-v02.api.letsencrypt.org; then echo 'YJ: certbot ready'; fi
-          if test -x "$HOME/.acme.sh/acme.sh" && test -d "$HOME/.acme.sh/ca/acme-v02.api.letsencrypt.org"; then echo 'YJ: acme client ready'; fi
-          if test -w "$(dirname "${1%/}")"; then echo 'YJ: adjacent hosting directory possible'; fi
-          if test -d /www/server/panel/vhost/nginx; then echo 'YJ: panel-managed hosting'; fi
-          echo 'YJ: validation complete'
-          CHECK
+        run: bash scripts/yunjing/publish.sh

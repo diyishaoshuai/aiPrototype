@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>云鲸 · 首页与直播间</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./live-workspace.css">
+  <link rel="stylesheet" href="./view.css">
+  <script type="module" src="./view.js"></script>
+</head>
+<body class="live-workspace-theme">
+  <header>
+    <strong>云鲸 · 首页与直播间</strong>
+    <nav aria-label="项目内容">
+      <button id="show-demo" aria-pressed="true" title="切换原型与文档 (D)">原型演示</button>
+      <button id="show-doc" aria-pressed="false" title="切换原型与文档 (D)">需求文档</button>
+    </nav>
+    <div id="tools">
+      <button id="minus" aria-label="缩小">−</button><output>100%</output><button id="plus" aria-label="放大">＋</button>
+      <button id="fit" title="适应窗口 (0)">适应窗口</button>
+      <button id="reset">重置演示</button>
+    </div>
+    <a hidden id="download" download="云鲸首页与直播间需求文档v0.1.md" href="./requirements.md">下载文档</a>
+  </header>
+  <main id="stage">
+    <div id="sheet"><iframe title="云鲸首页与直播间交互演示" src="./demo.html" sandbox="allow-scripts allow-same-origin"></iframe></div>
+  </main>
+  <main id="reader" hidden>
+    <aside><strong>章节目录</strong><button data-id="">文档首页</button><!--directory--></aside>
+    <article tabindex="-1"><!--document--></article>
+  </main>
+  <dialog aria-label="确认重置"><strong>重置演示？</strong><p>清空本次操作，回到初始画面并恢复自动缩放。</p>
+    <form method="dialog"><button value="cancel">取消</button><button value="reset">确认重置</button></form>
+  </dialog>
+</body>
+</html>

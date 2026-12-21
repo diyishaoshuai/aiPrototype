@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>云鲸 · 首页与直播间</title>
+  <link rel="stylesheet" href="../../styles/live-workspace.css">
+  <link rel="stylesheet" href="./banner.css">
+</head>
+<body class="live-workspace-theme">
+  <main data-mode="guide">
+    <section class="walkthrough" aria-label="演示控制台">
+      <div class="walkthrough-heading">
+        <strong><span aria-hidden="true">▶</span> 交互演示</strong>
+        <div class="modes" role="group" aria-label="操作模式">
+          <button data-mode-pick="guide" aria-pressed="true">演示模式</button>
+          <button data-mode-pick="free" aria-pressed="false">自由操作</button>
+        </div>
+      </div>
+      <div id="demo-guide">
+        <div id="scenarios" role="group" aria-label="演示场景"></div>
+        <div class="step-row">
+          <span id="step-count">选演示</span>
+          <div class="step-copy" aria-live="polite"><strong id="step-title"></strong><p id="step-note"></p></div>
+          <div class="step-tools" role="group" aria-label="演示步进">
+            <button data-step="auto">连续播放</button>
+            <button data-step="prev">上一步</button>
+            <button data-step="replay">重播</button>
+            <button data-step="next">下一步</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside class="catalog" aria-label="开发目录">
+      <h2>开发目录</h2>
+      <div class="contents">
+        <header class="overview">
+          <span class="tag">云鲸 · 移动端</span>
+          <h1>首页与直播间</h1>
+          <dl>
+            <dt>首页</dt><dd>双列主播卡片</dd>
+            <dt>直播间</dt><dd>观众视角</dd>
+            <dt>活动入口</dt><dd>拖拽与吸附</dd>
+          </dl>
+        </header>
+        <nav aria-label="交互环节">
+          <section>
+            <h3>页面布局</h3>
+            <div>
+              <button data-scene="home" aria-current="step">首页与频道</button>
+              <button data-scene="cards">主播卡片与标识</button>
+              <button data-scene="room">顶部资料与榜单</button>
+              <button data-scene="public">公屏与操作栏</button>
+            </div>
+          </section>
+          <section>
+            <h3>Banner 交互</h3>
+            <div>
+              <button data-scene="start">默认展示</button>
+              <button data-scene="move">跟手拖拽</button>
+              <button data-scene="tap">点击与防误触</button>
+            </div>
+          </section>
+          <section>
+            <h3>边缘处理</h3>
+            <div>
+              <button data-scene="dock">吸附与弹幕避让</button>
+              <button data-scene="fold">贴边收起与展开</button>
+            </div>
+          </section>
+        </nav>
+      </div>
+      <footer><button id="reset">恢复默认位置<svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg></button></footer>
+    </aside>
+
+    <section class="stage" aria-label="首页与直播间交互演示">
+      <div class="devices">
+      <div class="phone home-phone" aria-label="云鲸首页">
+        <div class="feed">
+          <div class="system" aria-hidden="true"><b>19:38</b><span><svg viewBox="0 0 48 14"><path d="M1 12v-2m4 2V7m4 5V4m4 8V1M18 5q6-6 12 0m-10 3q4-4 8 0m-6 3q2-2 4 0M34 3h11v8H34zm13 3v2M36 6h6v2h-6z"/></svg></span></div>
+          <div class="search-line">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5M17.5 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg>请输入昵称 / 云鲸号</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10Q3 8 5 7L11 2.8Q12 2 13 2.8L20 8Q21 9 21 11V19Q21 22 18 22H6Q3 22 3 19ZM12 17V10M8.5 13.5 12 10l3.5 3.5"/></svg>
+          </div>
+          <div class="channels" role="group" aria-label="首页频道"></div>
+          <div class="scroll-list">
+            <div class="promo"><span>云鲸直播</span><strong>公会招募</strong><i></i></div>
+            <div class="cards"></div>
+          </div>
+          <div class="bottom-nav">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>直播</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15.9 8.1l-2 5.8-5.8 2 2-5.8Z"/></svg>发现</span>
+            <i aria-label="开播"></i><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16q-3 4-10 4l-7 2 1-5A10 9 0 1 1 20 16ZM8 11h.1M12 11h.1M16 11h.1"/></svg>消息</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M3 21a9 7 0 1 1 18 0Z"/></svg>我的</span>
+          </div>
+        </div>
+      </div>
+      <div class="phone live-phone" aria-label="直播间">
+        <div class="vacant" hidden><b>已退出直播间</b><span>点选首页的主播卡片重新进入</span><button id="enter">重新进入</button></div>
+        <div class="room">
+          <img class="portrait" src="./assets/host.png" alt="" draggable="false">
+          <div class="stream-photo" hidden></div>
+          <div class="live-overlay">
+            <div class="system" aria-hidden="true"><b>19:38</b><span><svg viewBox="0 0 48 14"><path d="M1 12v-2m4 2V7m4 5V4m4 8V1M18 5q6-6 12 0m-10 3q4-4 8 0m-6 3q2-2 4 0M34 3h11v8H34zm13 3v2M36 6h6v2h-6z"/></svg></span></div>
+            <div class="live-top">
+              <div class="bio">
+                <i class="face current-face"></i>
+                <b id="host-name"></b>
+                <span class="level" id="room-level"><i class="medal"></i><span id="host-level"></span></span>
+                <em>＋ 关注</em>
+              </div>
+              <span class="audience"><i class="face" style="--pos:0% 0%"></i><i class="face" style="--pos:50% 50%"></i><i class="face" style="--pos:0% 100%"></i></span>
+              <span id="watching"></span><button type="button" id="leave" aria-label="退出示例直播间"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="live-ranks">
+              <span><b>♛ 热力榜</b> 1269.92万</span>
+              <button id="rank-pick" aria-label="切换主播日榜与用户日榜"></button>
+              <span class="guild"><i>✦</i><span id="guild"></span> ›</span>
+            </div>
+          </div>
+          <div class="chat" aria-hidden="true">
+            <div class="chat-sample">
+              <div class="combo"><span class="face" style="--pos:50% 50%"></span><span>海盐汽水<small>送 小星星</small></span><b>★</b><strong>× 12</strong></div>
+              <p><i>◇ 2富</i><em>浮光：</em>今天唱什么呀，能再唱一次昨天那首歌吗？</p>
+              <p><i>◇ 7富</i><em>晚风：</em>这首好听！</p>
+              <p><em>星星点灯</em> 来了</p>
+              <p><i>◇ 3富</i><em>海盐汽水</em> 送出 <b>小星星 × 12</b></p>
+            </div>
+          </div>
+          <div class="live-actions" aria-hidden="true">
+            <span>来聊聊天…</span>
+            <i title="连麦"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 1 0 14 0M12 18v4"/></svg></i>
+            <i title="消息"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16q-3 4-10 4l-7 2 1-5A10 9 0 1 1 20 16ZM8 11h.1M12 11h.1M16 11h.1"/></svg></i>
+            <i title="更多"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></i>
+            <i title="礼物"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v11h16V10M12 21V8M2 7h20v4H2zM12 7c-9 1-10-6-5-5 2 0 4 2 5 5 1-3 3-5 5-5 5-1 4 6-5 5Z"/></svg></i>
+          </div>
+          <div class="bounds">
+            <div class="guide" hidden></div>
+            <button id="banner" aria-label="活动 Banner，可拖动或轻触" aria-describedby="hint">
+              <svg class="whale" viewBox="0 0 76 54" aria-hidden="true">
+                <path d="M3 42Q15 36 31 41T73 40M8 48Q22 44 36 48T65 47" stroke="#ebd8ff" opacity=".55"/>
+                <path d="M54 22Q59 13 70 16Q69 23 60 26C55 45 12 47 9 31C6 17 25 12 37 22Q50 32 53 26Q44 21 46 13Q53 14 54 22" fill="#fff" stroke="none"/>
+                <path d="M24 14Q24 7 18 7M27 14Q29 9 33 10" stroke-width="2.8"/>
+                <circle cx="17" cy="27" r="1.8" fill="#59398c" stroke="none"/>
+                <path d="M28 32Q25 39 36 40" fill="#d8c7ff" stroke="none"/>
+                <path d="M64 2v9m-4.5-4.5h9M5 12v5m-2.5-2.5h5" stroke-width="1.3"/>
+              </svg>
+              <span class="event-title">云鲸盛典</span><small>年度人气榜</small>
+              <span class="handle" aria-hidden="true">活动</span>
+            </button>
+          </div>
+          <output id="toast" hidden>已模拟打开活动</output>
+        </div>
+      </div>
+      </div>
+      <p id="hint">拖动后松手贴边，继续向外拖可收起</p>
+    </section>
+
+    <aside class="spec" aria-label="开发说明">
+      <h2>开发说明</h2>
+      <header class="spec-intro">
+        <div class="meta"><span class="tag" id="ref"></span><button id="follow" hidden>跟随演示</button></div>
+        <h3 id="topic"></h3>
+        <div class="tabs" role="group" aria-label="说明分类">
+          <button aria-pressed="true">实现规则</button>
+          <button aria-pressed="false">异常与限制</button>
+          <button aria-pressed="false">验收用例</button>
+        </div>
+      </header>
+      <div class="contents">
+        <div id="notes"></div>
+        <div class="state"><span>操作反馈</span><strong id="status" role="status">右侧 · 默认位置</strong></div>
+      </div>
+      <footer><a id="read" href="./requirements.md" target="_blank" rel="noopener">查看对应需求 <svg viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a></footer>
+    </aside>
+    <div id="finger" aria-hidden="true" hidden></div>
+  </main>
+  <script type="module" src="./banner.js"></script>
+</body>
+</html>

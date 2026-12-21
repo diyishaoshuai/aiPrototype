@@ -1,0 +1,32 @@
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;color:var(--ws-ink);font:14px/1.6 var(--ws-font);display:flex;flex-direction:column;height:100dvh;background:var(--ws-canvas)}
+header,header nav,#tools,form {display:flex;align-items:center;gap:6px}
+header {display:grid;grid-template-columns:1fr auto 1fr;gap:12px;background:white;border-bottom:1px solid var(--ws-line);padding:14px 24px}
+header strong {font-size:17px}
+#tools,#download {justify-self:end}
+button,a {border:0;background:none;font:inherit;color:inherit;padding:7px 12px;cursor:pointer;text-decoration:none;border-radius:8px}
+button:hover,a:hover,button[aria-current=true] {background:var(--ws-accent-soft);color:var(--ws-accent)}
+button[aria-pressed=true] {color:var(--ws-accent);font-weight:bold;background:var(--ws-accent-soft)}
+output {text-align:center;min-width:44px}
+button:disabled {opacity:.4;cursor:default}
+main {min-height:0;flex:1}
+#stage {overflow:auto}
+#sheet {margin:auto;position:relative;overflow:hidden}
+iframe {display:block;border:0;transform-origin:top left}
+#reader {display:grid;grid-template-columns:256px minmax(0,1fr);gap:16px;padding:16px;margin-inline:auto;width:min(100%,1440px)}
+aside,article,dialog {border-radius:12px;border:1px solid var(--ws-line);background:white;padding:20px;overflow:auto}
+aside button {display:block;text-align:left;width:100%;font-size:13px}
+aside strong {display:block;padding:6px 12px 14px}
+article {font-size:15px;line-height:1.85;padding:22px clamp(24px,4vw,74px) 50vh;outline:none}
+h1 {font-size:25px;margin:0 0 8px}
+h2 {font-size:21px;border-bottom:1px solid var(--ws-line);padding:8px 0;scroll-margin:14px}
+h3 {font-size:17px}
+table {border-collapse:collapse;width:100%}
+th,td {border:1px solid var(--ws-line);text-align:left;padding:9px;vertical-align:top}
+th {background:var(--ws-subtle)}
+td:first-child {min-width:86px}
+form {justify-content:end}
+form button:last-child {background:var(--ws-accent);color:white}
+dialog::backdrop {background:#231e4433}
+@media(max-width:880px){header {grid-template-columns:auto 1fr;gap:6px;padding:6px}header strong {display:none}#reader{grid-template-columns:1fr}aside{max-height:22vh}button{padding:6px}}

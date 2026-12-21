@@ -1,0 +1,4 @@
+云鲸直播间原型 · 直播画面底图 host.png
+生成方式：内置 imagegen。虚构主播，仅用于原型演示，不是直播间真实用户数据。
+
+Use case: photorealistic-natural. Create one vertical 9:19 portrait photograph to fill the video layer of a livestream prototype. A fictional 27-year-old East Asian female presenter with long loose dark hair, wispy bangs and slender round silver glasses, wearing a slate-blue crew-neck fine ribbed top with a tiny clip-on microphone at the collar. Seated comfortably looking toward the front camera with a gentle smile, daylight from a window, softly out-of-focus light cool grey interior and pale curtains. Realistic skin detail, authentic phone video still. Waist-up composition, face centered horizontally, eyes about 29% down, leave some headroom above hair and keep the bottom third simple for chat overlays to be added later. Output only the full-bleed photographic frame. No lettering, UI, icons, collage, logos, borders or watermark.
