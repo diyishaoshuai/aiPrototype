@@ -53,6 +53,8 @@ img { width:100%;display:block;pointer-events:none }
 .feedback-prototype img { width:267%;max-width:none;transform:translate(-31.25%,-20.65%) }
 .whale-recharge { background:linear-gradient(120deg,#bbe3fb,#d9f2ff 56%,#c1ddff) }
 .whale-recharge .phone {width:32%}
+.yunjing-banner {background:linear-gradient(120deg,#d2d6fa,#f2edff 56%,#dacdf9)}
+.yunjing-banner .phone {width:66%;top:6%;border:none;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 2cqw 2cqw #27274e28)}
 .xingqu-client { background:linear-gradient(115deg,#d1d8e7,#e7eaf4 51%,#c5cfe2) }
 .xingqu-web { background:#e4defb }
 .xingqu-h5 { background:#ffdfca }

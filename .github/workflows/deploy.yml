@@ -28,6 +28,17 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Build one independent visitor page
+        run: node scripts/build-yunjing-view.mjs "$RUNNER_TEMP/view"
+      - name: Publish and check only the Yunjing visitor site
+        env:
+          DEPLOY_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOST: ${{ secrets.REMOTE_HOST }}
+          PORT: ${{ secrets.REMOTE_PORT }}
+          ACCOUNT: ${{ secrets.REMOTE_USER }}
+          ROOT_DIR: ${{ secrets.REMOTE_TARGET }}
+        run: bash scripts/yunjing/publish.sh
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 

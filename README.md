@@ -30,6 +30,7 @@ npm run preview -- --host 127.0.0.1
 
 | 原型 | 项目 ID | 演示内容 |
 | --- | --- | --- |
+| 云鲸首页与直播间 | `yunjing-banner` | 左侧首页点选主播，右侧同步展示直播间，可查看榜单轮播、公屏与礼物连击。选择左右吸附、弹幕避让、收起与展开、点击与防误触、边界与中断分步演示，或连续播放全部 16 步。可直接接手拖动，也可切换自由操作。[需求文档 v0.1](src/prototypes/yunjing-banner/requirements.md) |
 | 云麓后台活动统计 | `activity-statistics` | 默认查询今日。用户数据统计支持逐日查询、最近 7 天汇总和赠送用户查询；主播数据统计支持核对实发金额、模拟申请结算。模拟用户 ID 1001003，主播 ID 2001001 |
 | 后台运营数据概览 | `admin-overview` | 模拟开播主播、在线用户及充值数据，可切换今日、近 7 天、近 30 天及充值渠道 |
 | 直播间重构 | `live-pk-link` | 两位主播和一位观众联动，演示主播连线、观众连麦、PK、随机匹配和赛后处理；可切换标准版、云麓版、燃 Live 版 |
@@ -112,6 +113,12 @@ node --test src/prototypes/live-pk-link/workbench-scenes.test.js
 ```
 
 新增或修改页面后，用本地预览核对入口、跳转和交互；改入口或路由时，再运行 `npm run build`。
+
+## 云鲸单件分享
+
+仅云鲸首页与直播间使用 prototypeview.filingservice.cn 下的 /p/固定码/。正式站从卡片或预览页复制链接。个人站内打开为 /workspace/yunjing-banner；旧单件入口只转交文档和章节定位参数。其他原型路由不变。
+
+独立访客页只打包云鲸演示、图片、需求文档及通用样式。执行 `node scripts/build-yunjing-view.mjs <空目录>` 可本地生成。发布先校验访客站 HTTPS 和 404，再将固定分享码注入个人站构建。分享码及备份保存在服务器 /var/lib/prototypeview.filingservice.cn 的 private 和 backup 子目录；迁移时一起保留，勿重新生成，勿提交到源码仓库。本机开发如需正式链接，用忽略提交的 .env.local 配置 VITE_YUNJING_CODE。
 
 ## 部署
 

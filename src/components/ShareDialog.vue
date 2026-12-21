@@ -5,6 +5,7 @@ import { hasRequirementsDocument } from '@/data/requirementsDocuments'
 import { collectionPath, officialOrigin, projectItems, projectPath, projects } from '@/utils/portfolio'
 import { selectPrototypes } from '@/stores/library'
 import { sharePath } from '@/utils/previewLocation'
+import { yunjingLink } from '@/utils/yunjingLink'
 import Icon from './LibraryIcon.vue'
 
 const props = defineProps({ target: { type: Object, required: true } })
@@ -28,11 +29,17 @@ const entries = computed(() => {
 const preview = location.origin !== officialOrigin
 const usePreview = ref(false)
 const origin = computed(() => usePreview.value ? location.origin : officialOrigin)
+const singleYunjing = computed(() => item?._id === 'yunjing-banner' || (limited.value && selected.value.id === 'yunjing'))
 const url = computed(() => {
+  if (singleYunjing.value && !usePreview.value) {
+    return yunjingLink(!!item && mode.value !== 'prototype', mode.value === 'chapter' ? chapter : '')
+  }
   if (!item) return origin.value + (limited.value ? projectPath(selected.value) : collectionPath)
   return origin.value + sharePath(item, state, mode.value !== 'prototype', mode.value === 'chapter' ? chapter : '')
 })
 const description = computed(() => {
+  if (!url.value) return '尚未配置云鲸正式分享链接，请使用本地预览。'
+  if (!item && singleYunjing.value) return '仅打开云鲸首页与直播间，可切换至配套需求文档。'
   if (!item) return limited.value ? '访客只看到该项目下的全部原型，不带入搜索和筛选条件。' : '访客可浏览全部项目，不带入搜索和筛选条件。'
   if (mode.value === 'chapter') return '打开时定位到所选章节，可继续阅读整份需求文档。'
   if (mode.value === 'document') return '从文档首页开始阅读，可切换到对应原型。'
@@ -97,11 +104,11 @@ onBeforeUnmount(() => dialog.value.close())
         </section>
         <div class="link-label">
           <label for="share-url">{{ usePreview ? '本地预览链接' : '正式站链接' }}</label>
-          <a :href="url" target="_blank" rel="noopener noreferrer">预览访客页 <Icon name="external" width="14" height="14"/></a>
+          <a v-if="url" :href="url" target="_blank" rel="noopener noreferrer">预览访客页 <Icon name="external" width="14" height="14"/></a>
         </div>
         <div class="link-box">
           <input ref="field" :key="url" id="share-url" readonly :value="url" @click="$event.target.select()">
-          <button class="copy" @click="copy" aria-live="polite">
+          <button class="copy" :disabled="!url" @click="copy" aria-live="polite">
             <Icon :name="status==='copied' ? 'check' : 'link'" width="16" height="16"/>
             {{ status==='copied' ? '已复制' : usePreview ? '复制本地链接' : '复制正式链接' }}
           </button>

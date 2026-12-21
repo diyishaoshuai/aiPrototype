@@ -7,6 +7,7 @@ export const projects = [
   { id: 'ranlive', name: '燃Live' },
   { id: 'xingqu', name: '星趣' },
   { id: 'whale', name: '鲸鱼Live' },
+  { id: 'yunjing', name: '云鲸' },
   { id: 'common', name: '通用' }
 ]
 
@@ -58,5 +59,6 @@ export function workLocation(id, context, document = false, scope = '') {
   const edition = projectEdition(id, context, scope)
   if (edition) query.edition = edition
   if (document) query.view = 'document'
-  return { name: 'Preview', params: { id }, query }
+  const name = id === 'yunjing-banner' && !context.shared && import.meta.env?.PROD ? 'YunjingWorkspace' : 'Preview'
+  return { name, params: { id }, query }
 }

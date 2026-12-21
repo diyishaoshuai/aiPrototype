@@ -169,6 +169,24 @@ export const mockPrototypes = [
     updatedAt: '2026-12-09'
   },
   {
+    _id: 'yunjing-banner',
+    projects: ['云鲸'],
+    module: '直播互动',
+    summary: '首页双列卡片、直播间标识与 Banner 拖拽',
+    coverImage: '/covers/yunjing-banner.png',
+    title: '首页与直播间',
+    description: '从首页点选主播进入直播间，体验榜单轮播和活动 Banner 拖拽、贴边与收起。',
+    category: '移动端',
+    tags: ['首页', '直播间', 'Banner', '拖拽', '吸附', '收起', '弹幕'],
+    filePath: '/src/prototypes/yunjing-banner/index.html',
+    requirementsDocument: { key: 'yunjing-banner' },
+    previewCanvas: 'dotted',
+    status: 'PUBLISHED',
+    pageStructure: [],
+    createdAt: '2026-12-21',
+    updatedAt: '2026-12-21'
+  },
+  {
     _id: 'live-pk-link',
     projects: ['云麓', '燃Live'],
     module: '直播互动',

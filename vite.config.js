@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
           'feedback-prototype': resolve(__dirname, 'src/prototypes/feedback-prototype/index.html'),
           'activity-statistics': resolve(__dirname, 'src/prototypes/activity-statistics/index.html'),
           'admin-overview': resolve(__dirname, 'src/prototypes/admin-overview/index.html'),
+          'yunjing-banner': resolve(__dirname, 'src/prototypes/yunjing-banner/index.html'),
           'live-pk-link': resolve(__dirname, 'src/prototypes/live-pk-link/index.html')
         },
         output: {
