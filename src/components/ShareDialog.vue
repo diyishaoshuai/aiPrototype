@@ -39,7 +39,7 @@ const url = computed(() => {
 })
 const description = computed(() => {
   if (!url.value) return '尚未配置云鲸正式分享链接，请使用本地预览。'
-  if (!item && singleYunjing.value) return '仅打开云鲸首页与直播间，可切换至配套需求文档。'
+  if (!item && singleYunjing.value) return '仅打开云鲸直播间，可切换至配套需求文档。'
   if (!item) return limited.value ? '访客只看到该项目下的全部原型，不带入搜索和筛选条件。' : '访客可浏览全部项目，不带入搜索和筛选条件。'
   if (mode.value === 'chapter') return '打开时定位到所选章节，可继续阅读整份需求文档。'
   if (mode.value === 'document') return '从文档首页开始阅读，可切换到对应原型。'

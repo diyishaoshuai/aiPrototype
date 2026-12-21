@@ -21,29 +21,17 @@ function explain(key) {
 }
 const chapters = ['gestures', 'limits', 'checks']
 const notes = {
-  home: [
-    'FR-06', '首页与频道',
-    ['顶部导航', '搜索框右侧为历史记录和开播入口。频道横排，选中项加粗并在右下角显示粉色弧线。', '内容顺序', '推荐页先展示横幅，再展示双列主播卡片。底部固定直播、发现、开播、消息、我的。'],
-    ['滚动范围', '滚动卡片列表时，搜索栏、频道和底部导航留在原位，横幅随列表上移。', '运营内容', '横幅按运营配置显示，没有投放时列表上移。原型只模拟频道和进房。'],
-    ['AC-11 · 频道切换', '点击「热门」再回到「推荐」，核对高亮、列表与横幅。', 'AC-12 · 滚动', '滚至列表底部，最后一行不被导航遮住。']
-  ],
-  cards: [
-    'FR-07', '主播卡片与标识',
-    ['左下两行', '第一行是等级图标、等级数字和城市，第二行是主播昵称，右下角显示人数。', '状态与进房', '正在 PK 的主播在右上角显示「PK 对抗」。点击整张卡片，直播间切换至该主播。'],
-    ['长昵称', '昵称单行省略，优先留出完整人数。城市按已有隐私状态展示，不补造位置。', '不同房间', '切换时更新主播信息，清除上个房间的活动位置和收起状态。'],
-    ['AC-13 · 标签', '对比普通卡、PK 卡和长昵称卡，核对图标在前、数字在后。', 'AC-14 · 联动', '点不同主播，核对两端头像、昵称、等级和人数。PK 标签仅演示样式。']
-  ],
   room: [
-    'FR-08', '顶部资料与榜单',
+    'FR-06', '顶部资料与榜单',
     ['主播与观众', '左侧为主播头像、昵称、等级标识和关注按钮；右侧为观众头像、在线人数和退出按钮。', '第二排', '左侧为热力榜，中央轮播主播日榜和用户日榜，右侧显示公会。点中间可手动切换。'],
-    ['空间不足', '昵称和公会名过长时单行省略，退出入口和关注按钮保持可见。', '展示范围', '首页与直播间的主播等级一致，未加入公会时不显示公会入口。'],
-    ['AC-15 · 顶部布局', '切换长昵称主播，确认头像、人数和退出不重叠。', 'AC-16 · 返回首页', '点右上角退出，左侧列表保留频道和浏览位置。']
+    ['空间不足', '昵称和公会名过长时单行省略，退出入口和关注按钮保持可见。', '展示范围', '未加入公会时不显示公会入口。'],
+    ['AC-11 · 顶部布局', '确认头像、人数和退出不重叠。', 'AC-12 · 重新进入', '退出后重新进入直播间，活动入口恢复默认位置。']
   ],
   public: [
-    'FR-09', '公屏与操作栏',
+    'FR-07', '公屏与操作栏',
     ['发言和送礼', '公屏左上方展示送礼连击。发言依次为等级图标、数字、昵称、正文；进房和送礼消息分行。', '活动位与操作栏', '右侧展示可拖拽的活动入口。底栏依次为输入、连麦、消息、更多和礼物。'],
     ['弹幕避让', '公屏保留整块安全区，拖到这里松手会回到右侧。', '演示边界', '只演示布局和手势，不会发言、关注、充值或赠礼。'],
-    ['AC-17 · 消息', '长消息自然换行，不挤入活动区或底部操作栏。', 'AC-18 · 联合验收', '把活动入口拖到左下公屏后松手，确认靠右展开。向外拖可收起。']
+    ['AC-13 · 消息', '长消息自然换行，不挤入活动区或底部操作栏。', 'AC-14 · 联合验收', '把活动入口拖到左下公屏后松手，确认靠右展开。向外拖可收起。']
   ],
 
   start: [
@@ -163,8 +151,6 @@ function settle(animate = false) {
   }
 }
 function reset() {
-  const selected = $('.cards [data-host="'+current+'"]')
-  if (selected) selected.setAttribute('aria-pressed',true)
   $('.live-phone').classList.remove('empty')
   $('.vacant').hidden=true
   $('.room').inert=false
@@ -342,8 +328,8 @@ function renderGuide() {
   for (const el of $('#scenarios').children) el.setAttribute('aria-pressed',el.dataset.scenario === route)
   const list = scenes[route]?.[1] ?? []
   $('#step-count').textContent = route ? (step+1)+' / '+list.length : '选演示'
-  $('#step-title').textContent = list[step]?.[2] ?? '点击首页卡片切换主播'
-  $('#step-note').textContent = list[step]?.[3] ?? '直播间可拖动活动入口，也可选上方场景演示。'
+  $('#step-title').textContent = list[step]?.[2] ?? '拖动直播间活动入口'
+  $('#step-note').textContent = list[step]?.[3] ?? '选择上方场景分步查看，或点击「连续播放」。'
   btn('prev').disabled = !route || !step
   btn('next').disabled = !route || step === list.length-1
   btn('replay').disabled = !route
@@ -399,7 +385,7 @@ function nextBeat() {
   return next ? [next,0] : null
 }
 async function show(key,n,animate=true,auto=false) {
-  if ($('.live-phone').classList.contains('empty')) enterRoom(current,'room')
+  if ($('.live-phone').classList.contains('empty')) enterRoom()
   stopDemo()
   cancel()
   const id = run
@@ -503,7 +489,7 @@ resize.observe(banner)
 
 $('#reset').addEventListener('click', reset)
 menu.forEach(button => button.addEventListener('click', () => {
-  if ($('.live-phone').classList.contains('empty') && !['home','cards'].includes(button.dataset.scene)) enterRoom(current,'room')
+  if ($('.live-phone').classList.contains('empty')) enterRoom()
   pinned = true
   $('#follow').hidden = false
   describe(button.dataset.scene,0)
@@ -517,25 +503,7 @@ if (window.parent !== window) {
   })
 }
 
-// 两个页面只共享演示数据；频道顺序、样例值不代表推荐算法。
-const hosts = [
-  ['小满同学',8,'杭州',18,'星海公会',-1],
-  ['一只南风',6,'合肥',22,'微风公会',0,true],
-  ['小眠电台',11,'重庆',21,'声浪公会',1],
-  ['晴天里的海盐汽水',16,'保密',1256,'晴空之下音乐公会',2],
-  ['可乐不加冰',5,'上海',14,'山海公会',3],
-  ['橘子汽水',12,'长沙',38,'音符公会',4,true],
-  ['一颗小梨',7,'成都',27,'春日公会',5],
-  ['小南弹唱',9,'广州',10,'拾光公会',6],
-  ['元气桃桃',3,'北京',17,'拾光公会',7],
-  ['海边日落',4,'苏州',9,'',8]
-]
-const channels = {
-  '附近':[0,2,8,9], '关注':[1,4,0,7], '推荐':hosts.map((_,i)=>i),
-  '热门':[3,5,6,1,2,0,8,4], '才艺':[2,7,6,5], '自推':[6,0,1,9], '新秀':[8,9,4,1]
-}
-const spot = n => n%3*50+'% '+Math.floor(n/3)*50+'%'
-let station = '推荐', current = 0, rankIndex = 0
+let rankIndex = 0
 const rankLabels = ['主播日榜 第9名 ›','用户日榜 第12名 ›']
 const rankButton = $('#rank-pick')
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -551,68 +519,11 @@ function startRanks() {
     if (!rankButton.matches(':hover, :focus-visible')) showRank(rankIndex+1)
   },4000)
 }
-const levelClass = level => level>=14?'ruby':level>=10?'gold':''
-const chapterByScene = { home:'homepage', cards:'homepage', room:'live', public:'live' }
+const chapterByScene = { room:'live', public:'live' }
 function currentChapter() {
   return chapterByScene[scene] ? (tab===2?'layout-checks':chapterByScene[scene]) : chapters[tab]
 }
 
-function fillCards() {
-  for (const b of $('.channels').children) b.setAttribute('aria-pressed',b.textContent===station)
-  $('.promo').hidden = station !== '推荐'
-  $('.cards').replaceChildren(...channels[station].map(id=>{
-    const [name,level,city,people,,photo,pk] = hosts[id]
-    const card = document.createElement('button')
-    card.className = 'card'
-    card.dataset.host = id
-    card.setAttribute('aria-label','进入'+name+'的直播间')
-    card.setAttribute('aria-pressed',current===id && !$('.live-phone').classList.contains('empty'))
-    card.style.setProperty('--pos',spot(photo))
-    card.innerHTML = (photo<0 ? '<img src="'+$('.portrait').src+'" alt="">' : '<span class="photo"></span>') +
-      (pk ? '<span class="pk"><b>PK</b> 对抗</span>' : '') +
-      '<span class="place"><span class="level '+levelClass(level)+'"><i class="medal"></i>'+level+'</span>'+city+'</span>'+
-      '<span class="identity"><b>'+name+'</b><span>'+people.toLocaleString('en-US')+'</span></span>'
-    card.onclick = () => enterRoom(id,'cards')
-    return card
-  }))
-  $('.scroll-list').scrollTop=0
-}
-
-function enterRoom(id,page) {
-  current=id
-  const [name,level,,people,club,photo]=hosts[id]
-  for(const card of $('.cards').children) card.setAttribute('aria-pressed',Number(card.dataset.host)===id)
-  $('.live-phone').classList.remove('empty')
-  $('.vacant').hidden=true
-  $('.room').inert=false
-  $('.stream-photo').hidden=photo<0
-  $('.room').style.setProperty('--pos',spot(photo))
-  $('.current-face').classList.toggle('xiaoman',photo<0)
-  $('#host-name').textContent=name
-  $('#host-level').textContent=level
-  $('#room-level').className='level '+levelClass(level)
-  $('.guild').hidden=!club
-  $('#guild').textContent=club
-  $('#watching').textContent=people.toLocaleString('en-US')
-  showRank(0)
-  startRanks()
-  reset()
-  explain(page)
-  status.textContent='正在看 · '+name
-}
-for(const channel of Object.keys(channels)) {
-  const el=document.createElement('button')
-  el.textContent=channel
-  el.onclick=()=>{
-    station=channel
-    fillCards()
-    pinned=false
-    $('#follow').hidden=true
-    explain('home')
-    status.textContent=channel+' · '+channels[station].length+' 位主播'
-  }
-  $('.channels').append(el)
-}
 rankButton.onclick=()=>{
   showRank(rankIndex+1)
   startRanks()
@@ -626,10 +537,13 @@ $('#leave').onclick=()=>{
   $('.live-phone').classList.add('empty')
   $('.vacant').hidden=false
   $('.room').inert=true
-  for(const b of $('.cards').children) b.setAttribute('aria-pressed',false)
-  explain('home')
-  status.textContent='已返回首页'
+  status.textContent='已退出直播间'
 }
-$('#enter').onclick=()=>enterRoom(current,'room')
-fillCards()
-enterRoom(0,'home')
+function enterRoom() {
+  showRank(0)
+  startRanks()
+  reset()
+  explain('room')
+}
+$('#enter').onclick=enterRoom
+enterRoom()

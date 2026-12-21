@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>云鲸 · 首页与直播间</title>
+  <title>云鲸 · 直播间</title>
   <link rel="stylesheet" href="../../styles/live-workspace.css">
   <link rel="stylesheet" href="./banner.css">
 </head>
@@ -36,9 +36,8 @@
       <div class="contents">
         <header class="overview">
           <span class="tag">云鲸 · 移动端</span>
-          <h1>首页与直播间</h1>
+          <h1>直播间</h1>
           <dl>
-            <dt>首页</dt><dd>双列主播卡片</dd>
             <dt>直播间</dt><dd>观众视角</dd>
             <dt>活动入口</dt><dd>拖拽与吸附</dd>
           </dl>
@@ -47,9 +46,7 @@
           <section>
             <h3>页面布局</h3>
             <div>
-              <button data-scene="home" aria-current="step">首页与频道</button>
-              <button data-scene="cards">主播卡片与标识</button>
-              <button data-scene="room">顶部资料与榜单</button>
+              <button data-scene="room" aria-current="step">顶部资料与榜单</button>
               <button data-scene="public">公屏与操作栏</button>
             </div>
           </section>
@@ -73,46 +70,28 @@
       <footer><button id="reset">恢复默认位置<svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg></button></footer>
     </aside>
 
-    <section class="stage" aria-label="首页与直播间交互演示">
+    <section class="stage" aria-label="直播间交互演示">
       <div class="devices">
-      <div class="phone home-phone" aria-label="云鲸首页">
-        <div class="feed">
-          <div class="system" aria-hidden="true"><b>19:38</b><span><svg viewBox="0 0 48 14"><path d="M1 12v-2m4 2V7m4 5V4m4 8V1M18 5q6-6 12 0m-10 3q4-4 8 0m-6 3q2-2 4 0M34 3h11v8H34zm13 3v2M36 6h6v2h-6z"/></svg></span></div>
-          <div class="search-line">
-            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5M17.5 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg>请输入昵称 / 云鲸号</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10Q3 8 5 7L11 2.8Q12 2 13 2.8L20 8Q21 9 21 11V19Q21 22 18 22H6Q3 22 3 19ZM12 17V10M8.5 13.5 12 10l3.5 3.5"/></svg>
-          </div>
-          <div class="channels" role="group" aria-label="首页频道"></div>
-          <div class="scroll-list">
-            <div class="promo"><span>云鲸直播</span><strong>公会招募</strong><i></i></div>
-            <div class="cards"></div>
-          </div>
-          <div class="bottom-nav">
-            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>直播</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15.9 8.1l-2 5.8-5.8 2 2-5.8Z"/></svg>发现</span>
-            <i aria-label="开播"></i><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16q-3 4-10 4l-7 2 1-5A10 9 0 1 1 20 16ZM8 11h.1M12 11h.1M16 11h.1"/></svg>消息</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M3 21a9 7 0 1 1 18 0Z"/></svg>我的</span>
-          </div>
-        </div>
-      </div>
       <div class="phone live-phone" aria-label="直播间">
-        <div class="vacant" hidden><b>已退出直播间</b><span>点选首页的主播卡片重新进入</span><button id="enter">重新进入</button></div>
+        <div class="vacant" hidden><b>已退出直播间</b><button id="enter">重新进入</button></div>
         <div class="room">
           <img class="portrait" src="./assets/host.png" alt="" draggable="false">
-          <div class="stream-photo" hidden></div>
           <div class="live-overlay">
             <div class="system" aria-hidden="true"><b>19:38</b><span><svg viewBox="0 0 48 14"><path d="M1 12v-2m4 2V7m4 5V4m4 8V1M18 5q6-6 12 0m-10 3q4-4 8 0m-6 3q2-2 4 0M34 3h11v8H34zm13 3v2M36 6h6v2h-6z"/></svg></span></div>
             <div class="live-top">
               <div class="bio">
-                <i class="face current-face"></i>
-                <b id="host-name"></b>
-                <span class="level" id="room-level"><i class="medal"></i><span id="host-level"></span></span>
+                <i class="face xiaoman"></i>
+                <b id="host-name">小满同学</b>
+                <span class="level" id="room-level"><i class="medal"></i><span id="host-level">8</span></span>
                 <em>＋ 关注</em>
               </div>
               <span class="audience"><i class="face" style="--pos:0% 0%"></i><i class="face" style="--pos:50% 50%"></i><i class="face" style="--pos:0% 100%"></i></span>
-              <span id="watching"></span><button type="button" id="leave" aria-label="退出示例直播间"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              <span id="watching">18</span><button type="button" id="leave" aria-label="退出示例直播间"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
             </div>
             <div class="live-ranks">
               <span><b>♛ 热力榜</b> 1269.92万</span>
               <button id="rank-pick" aria-label="切换主播日榜与用户日榜"></button>
-              <span class="guild"><i>✦</i><span id="guild"></span> ›</span>
+              <span class="guild"><i>✦</i><span id="guild">星海公会</span> ›</span>
             </div>
           </div>
           <div class="chat" aria-hidden="true">

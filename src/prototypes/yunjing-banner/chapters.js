@@ -7,7 +7,6 @@ export default {
     detail: '核对安全边界、中断及切房。', example: {} },
   '四、Banner 交付验收': { id: 'checks', group: '直播间 Banner', icon: 'check',
     detail: '按操作场景逐项验证。', example: {} },
-  '五、首页布局': { id: 'homepage', group: '页面布局', icon: 'layers' },
-  '六、直播间布局': { id: 'live', group: '页面布局', icon: 'flow' },
-  '七、页面布局验收': { id: 'layout-checks', group: '页面布局', icon: 'check' }
+  '五、直播间布局': { id: 'live', group: '页面布局', icon: 'flow' },
+  '六、直播间布局验收': { id: 'layout-checks', group: '页面布局', icon: 'check' }
 }
