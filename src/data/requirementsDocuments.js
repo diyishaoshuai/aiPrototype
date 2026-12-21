@@ -3,9 +3,9 @@ import { guideDocument } from '../utils/guideDocument.js'
 
 const sources = {
   'yunjing-banner': async () => guideDocument(
-    (await import('../prototypes/yunjing-banner/requirements.md?raw')).default,
+    (await import('../prototypes/yunjing-banner/yunjing-guide.md?raw')).default,
     (await import('../prototypes/yunjing-banner/chapters.js')).default,
-    new URL('../prototypes/yunjing-banner/requirements.md', import.meta.url).href
+    new URL('../prototypes/yunjing-banner/yunjing-guide.md', import.meta.url).href
   ),
   'activity-statistics': async () => guideDocument(
     (await import('../prototypes/activity-statistics/activity-guide.md?raw')).default,
