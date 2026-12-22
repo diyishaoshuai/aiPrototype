@@ -95,15 +95,18 @@ export const walkthroughs = [
   {
     id: 'random', name: '随机匹配',
     steps: [
-      step('匹配到对手', '两位主播分别发起随机匹配，随后收到确认卡片；观众还在看原直播。', [A, B], [[A, 'open-pk'], [A, 'random-join'], [B, 'open-pk'], [B, 'random-join']]),
-      step('只有一方接受', '主播 A 显示「等待对方确认」，不会先开 PK。', [A, B], [[A, 'random-accept']]),
-      step('双方接受才开打', '主播 B 确认后，三个端才同步进入同一局。', everyone, [[B, 'random-accept']])
+      step('匹配到对手', 'A 已等待 8 秒，B 加入匹配。两人收到同一轮确认，观众仍看原直播。', [A, B], [[A, 'open-pk'], [A, 'random-join'], ['elapse', 8000], [B, 'open-pk'], [B, 'random-join']]),
+      step('A 接受，等待 B 确认', '只有 A 接受，不连线、不开局。', [A, B], [['elapse', 2000], [A, 'random-accept']]),
+      step('B 拒绝，A 继续匹配', 'B 退出匹配。A 已等待 8 秒，加上确认的 4 秒，剩余 18 秒。', [A, B], [['elapse', 2000], [B, 'random-cancel']]),
+      step('沿用原计时', '再过 3 秒，A 的剩余时间从 18 秒减到 15 秒，仍可取消匹配。', [A], [['elapse', 3000]]),
+      step('再次匹配，重新确认', 'B 主动重新发起匹配。上一次的接受已失效，两人都需要重新选择。', [A, B], [[B, 'open-pk'], [B, 'random-join']]),
+      step('双方接受才开打', '两位主播都接受后，主播和观众同步进入同一局 PK。', everyone, [[A, 'random-accept'], [B, 'random-accept']])
     ]
   },
   {
     id: 'review', name: 'PK 赛后 60 秒', seed: [...directPK, ['elapse', 292_000]],
     steps: [
-      step('PK结束 · 赛后倒计时', '三端显示「PK结束（60s）」并保留分屏和结果。双方仍在同一条连线。', everyone, [['advance', '结束本局']]),
+      step('PK结束 · 赛后倒计时', '连线保留，旧局停止计分。此时可点「PK → 再来一局」，这里先演示不发邀请、等到期。', everyone, [['advance', '结束本局']]),
       step('60 秒到期 · 回到连线中', '比分、胜负和赛后倒计时收起，三端保持原来的分屏，显示「连线中」，不自动开下一局。', everyone,
         [['advance', '走完赛后60秒']]),
       step('可查看上场结果', '回到连线后，观众可以点「上场结果」回看，不需要重进直播间。', [W], [[W, 'last']])
@@ -116,6 +119,8 @@ export const walkthroughs = [
       step('约下一局，不提前停止旧局', '主播 A 发再来一局邀请，主播 B 可以接受或取消，旧局照常。', [A, B], [[A, 'open-pk'], [A, 'replay-send']]),
       step('旧局按时结算', '两端没有提前开新局；旧局先显示平局，原邀请仍可应答。', [A, W], [advance]),
       step('接受后立即开始新一局', '保留原来的主播和房间，不必重新连线，也不用再点开始。', everyone, [[B, 'replay-accept']]),
+      step('赛后也能新发邀请', '第 2 局已结算。主播 B 在赛后发起「再来一局」，应答时间不超过赛后剩余时间。', [A, B], [advance, [B, 'open-pk'], [B, 'replay-send']]),
+      step('赛后直接开下一局', '主播 A 接受，赛后倒计时立即结束。双方保持连线，直接进入第 3 局。', everyone, [[A, 'replay-accept']]),
       step('赛后查看上场结果', '快进新局和赛后，回普通连线；观众可以从当前房间打开上场结果。', [W], [['batch', [advance, advance], '快进到赛后'], [W, 'last']])
     ]
   },

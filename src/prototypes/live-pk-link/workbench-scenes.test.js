@@ -58,6 +58,17 @@ test('观众邀请原型对照显示实时剩余时间和超时结果', () => {
   assert.equal(run(demo, 'invite', 'timeout').countdown, null)
 })
 
+test('赛后对照可以拒绝后重发、直接开局或到期回普通连线', () => {
+  for (const version of ['standard', 'yunlu', 'ranlive']) {
+    const demo = createWorkbenchDemo('review', version)
+    assert.match(run(demo, 'settle', 'replay-send').status, /等待 B/)
+    assert.match(run(demo, 'replay-reject').status, /已拒绝/)
+    assert.equal(run(demo, 'replay-send', 'replay-accept').phaseId, 'pk')
+    demo.reset()
+    assert.equal(run(demo, 'settle', 'replay-send', 'review-end', 'replay-accept').phaseId, 'link')
+  }
+})
+
 test('last result appears after review and remains until the next PK starts', () => {
   const demo = createWorkbenchDemo('review', 'ranlive')
   let state = run(demo, 'settle')
@@ -70,6 +81,21 @@ test('last result appears after review and remains until the next PK starts', ()
   state = run(demo, 'next-accept')
   assert.equal(state.phase, 'PK 中')
   assert.match(state.status, /入口已隐藏/)
+})
+
+test('文档示例：拒绝后使用原剩余时间，重新匹配不继承接受状态', () => {
+  let now = 0
+  const demo = createWorkbenchDemo('random', 'yunlu', () => now)
+  run(demo, 'match', 'accept-0')
+  now += 4000
+  const resumed = run(demo, 'decline')
+  assert.match(resumed.status, /A 按原计时继续匹配/)
+  assert.equal(resumed.countdown, 26)
+  now += 3000
+  assert.equal(demo.getSnapshot().countdown, 23)
+  assert.match(run(demo, 'rejoin').status, /0 \/ 2/)
+  assert.equal(run(demo, 'accept-1', 'decline-a').countdown, 30)
+  assert.equal(run(demo, 'cancel').countdown, null)
 })
 
 test('anchor invite and random match retain separate consent rules', () => {

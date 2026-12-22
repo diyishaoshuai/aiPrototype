@@ -14,5 +14,19 @@
     "changes": [
       "原型、文档及 Word、Markdown 下载共用一个正式版本号和同一份修订记录。"
     ]
+  },
+  {
+    "id": "live-pk-random-continue-after-decline",
+    "scope": "requirements",
+    "changes": [
+      "随机 PK 一方接受、另一方拒绝时，拒绝方退出，接受方按原截止时间继续匹配。再次匹配须双方重新确认。"
+    ]
+  },
+  {
+    "id": "live-pk-review-replay",
+    "scope": "requirements",
+    "changes": [
+      "PK 赛后 60 秒内可发起「再来一局」。原参赛主播全部同意后立即开局；拒绝不重置倒计时，到期未达成一致则邀请失效，仍连线的主播回到普通连线。"
+    ]
   }
 ]

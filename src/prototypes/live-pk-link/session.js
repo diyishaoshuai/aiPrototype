@@ -20,8 +20,11 @@ export const EXTRAS = extraNames.map((person, n) => {
   return id
 })
 const INVITATION = 10_000
+export const MATCH_WAIT = 30_000
+const NO_OPPONENT = '暂未匹配到对手，请重试'
 const PK = 300_000
 const REVIEW = 60_000
+const REPLAY_TTL = 60_000
 const peer = i => 1 - i
 const name = i => people[i].name
 const options = () => ({ layout: 'float', approval: true, fansOnly: false, inviteOnly: false })
@@ -40,6 +43,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     away: {}, viewerEnded: false
   })
   let s = fresh()
+  let matchId = 0
   const now = () => getTime() + s.offset
   const guestInviteNow = () => getGuestInviteTime() + s.offset + s.guestInviteOffset
   const guestInviteRemaining = () => s.guestInvite ? Math.max(0, s.guestInvite.expires - guestInviteNow()) : null
@@ -61,6 +65,11 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   const roster = () => s.link?.members ?? []
   const inLink = i => roster().includes(i)
   const normalPK = () => s.pk?.mode === 'pair'
+  // Only the active round or its live review can supply the original lineup.
+  const replayRound = i => {
+    const round = s.pk ?? (s.review ? s.result : null)
+    return edition.replay && round?.members.includes(i) && round.members.every(inLink) ? round : null
+  }
   const pairPicture = () => normalPK() || (!!s.review && s.result?.mode === 'pair')
   const guest = id => id === VIEWER ? s.guest : s.demoGuests[id]
   const guestSeats = room => [s.guest, ...Object.values(s.demoGuests)]
@@ -77,7 +86,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   const canApply = i => edition.spectatorMic && live(i) && (!inLink(i) || edition.pkMic && normalPK())
   const canSetGuestLayout = i => canApply(i) && !inLink(i) && edition.guestLayouts.length > 1
   const isCaller = i => s.link?.owner === i
-  const dismissable = i => !['incoming', 'pk-kickoff-incoming', 'replay', 'guest-incoming', 'random-confirm', 'confirm-add-with-guests'].includes(view(i).panel)
+  const dismissable = i => !['incoming', 'pk-kickoff-incoming', 'replay', 'guest-incoming', 'random-wait', 'random-confirm', 'confirm-add-with-guests'].includes(view(i).panel)
 
   function dismissInvite(reason) {
     const inv = s.invite
@@ -133,6 +142,20 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
       if (message) feedback(i, message)
     }
   }
+  function leaveMatch(i) {
+    const pair = s.match
+    const other = peer(i)
+    clearMatch()
+    if (!pair || pair.accepted.includes(i)) feedback(i, '已取消匹配')
+    if (!pair) return
+    if (!pair.accepted.includes(other)) return feedback(other, '对方未接受，本次匹配已结束')
+    if (!live(other) || s.link || s.invite) return
+    const deadline = pair.deadlines[other]
+    if (deadline <= now()) return feedback(other, NO_OPPONENT)
+    s.queueAt[other] = deadline
+    open(other, 'random-wait')
+    feedback(other, '对方已拒绝，继续匹配中')
+  }
   function dismissGuestInvite(message = '') {
     const inv = s.guestInvite
     s.guestInvite = null
@@ -155,7 +178,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
     const p = s.pk
     const loser = ender == null ? null : p.mode === 'team' ? p.teams[ender] : ender
     const item = { id: p.id, own: 0, opponent: 0, result: loser === null ? '平局' : '提前结束',
-      mode: p.mode, members: [...p.members], teams: { ...p.teams }, reason, loser,
+      mode: p.mode, members: [...p.members], teams: { ...p.teams }, duration: p.duration, reason, loser,
       // The interactive model has no gift scoring; capture the same zero scores shown in the live view.
       scores: Object.fromEntries(p.members.map(h => [h, 0])),
       ...(p.mode === 'team' ? { teamScores: { 0: 0, 1: 0 } } : {}) }
@@ -247,7 +270,7 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   }
   function stop(i) {
     if (s.invite?.to === i || (s.invite?.from === i && s.invite.kind !== 'pk')) dismissInvite()
-    if (s.match || i in s.queueAt) clearMatch('对方已不可参与')
+    if (s.match || i in s.queueAt) clearMatch('当前无法开局，本次匹配已结束')
     if (inLink(i)) unpair(i)
     if (s.room === i) { changeRoom(null); s.viewerEnded = true }
     s.on[i] = false
@@ -290,9 +313,13 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
       changed = true
     }
     if (guestInviteRemaining() === 0) { dismissGuestInvite(GUEST_INVITE_TIMEOUT_TEXT); changed = true }
-    if (s.match?.expires <= t) { clearMatch('匹配确认已超时'); changed = true }
-    if (Object.values(s.queueAt).some(at => at <= t)) { clearMatch('暂未匹配到合适的主播'); changed = true }
-    if (s.replay?.expires <= t) { dismissReplay(); changed = true }
+    if (s.match?.expires <= t) { clearMatch('确认超时，本次匹配已结束'); changed = true }
+    if (Object.values(s.queueAt).some(at => at <= t)) { clearMatch(NO_OPPONENT); changed = true }
+    if (s.replay?.expires <= t) {
+      feedback(s.replay.from, '再来一局的邀请已过期')
+      dismissReplay()
+      changed = true
+    }
     if (s.addInvite?.expires <= t) {
       clearAddInvite(s.addInvite.confirm ? '未确认结束观众连麦，未加入新主播' : '连线邀请已超时'); changed = true
     }
@@ -335,10 +362,10 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   function replayReply(i, accept) {
     const replay = s.replay
     if (!replay?.targets.includes(i) || replay.accepted.includes(i)) return
-    if (!accept) { feedback(replay.from, name(i) + '拒绝了你的邀请'); dismissReplay(); return }
+    if (!accept) { feedback(replay.from, '对方拒绝了你的邀请'); dismissReplay(); return }
     replay.accepted.push(i)
     if (HOSTS.includes(i)) open(i)
-    if (replay.targets.every(h => replay.accepted.includes(h)) && s.link && (s.pk || s.review)) {
+    if (replay.targets.every(h => replay.accepted.includes(h)) && replayRound(replay.from)) {
       if (s.pk) saveResult('重新开局')
       startPK(replay.mode, replay.members, replay.teams, replay.duration)
     }
@@ -479,22 +506,26 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
         break
       case 'random-join':
         if (!member || inLink(i) || s.invite || s.match || i in s.queueAt) break
-        s.queueAt[i] = now() + 30_000; open(i, 'random-wait')
+        delete s.toast[i]
+        s.queueAt[i] = now() + MATCH_WAIT; open(i, 'random-wait')
         if (peer(i) in s.queueAt && live(peer(i)) && !inLink(peer(i))) {
-          s.match = { owner: peer(i), accepted: [], expires: now() + INVITATION }
+          // Preserve each original deadline, but only the confirmation timer runs against this pair.
+          s.match = { id: ++matchId, owner: peer(i), accepted: [], expires: now() + INVITATION, deadlines: s.queueAt }
           s.queueAt = {}
+          delete s.toast[peer(i)]
           for (const h of HOSTS) open(h, 'random-confirm')
         }
         break
       case 'random-cancel':
-        if (member && (s.match || i in s.queueAt)) clearMatch(s.match ? '匹配已取消' : '')
+        if (arg != null && arg !== (s.match?.id ?? s.queueAt[i])) break
+        if (member && (s.match || i in s.queueAt)) leaveMatch(i)
         break
       case 'random-accept':
-        if (!member || !s.match || s.match.accepted.includes(i)) break
+        if (!member || !s.match || (arg != null && arg !== s.match.id) || s.match.accepted.includes(i)) break
         s.match.accepted.push(i); open(i, 'random-confirm')
         if (s.match.accepted.length === HOSTS.length) {
           const owner = s.match.owner
-          if (!HOSTS.every(live) || s.link || s.invite) { clearMatch('对方已不可参与'); break }
+          if (!HOSTS.every(live) || s.link || s.invite) { clearMatch('当前无法开局，本次匹配已结束'); break }
           clearMatch(); createLink(owner); startPK('pair', [...roster()], {}, s.duration[owner])
         }
         break
@@ -545,15 +576,17 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
           startPK(s.draft.mode, [...s.draft.members], { ...s.draft.teams })
         }
         break
-      case 'replay-send':
-        if (edition.replay && member && s.pk?.members.includes(i) && !s.replay) {
-          const p = s.pk, targets = p.members.filter(h => h !== i)
-          s.replay = { from: i, to: targets[0], targets, accepted: [], members: [...p.members], teams: { ...p.teams },
-            mode: p.mode, duration: p.duration, expires: Math.min(now() + REVIEW, p.end + REVIEW) }
-          open(i)
-          for (const h of targets) if (HOSTS.includes(h)) open(h, 'replay')
-        }
+      case 'replay-send': {
+        const p = replayRound(i)
+        if (!member || !p || s.replay) break
+        const targets = p.members.filter(h => h !== i)
+        const reviewEnd = s.review?.end ?? (p.end + REVIEW)
+        s.replay = { from: i, to: targets[0], targets, accepted: [], members: [...p.members], teams: { ...p.teams },
+          mode: p.mode, duration: p.duration, expires: Math.min(now() + REPLAY_TTL, reviewEnd) }
+        open(i)
+        for (const h of targets) if (HOSTS.includes(h)) open(h, 'replay')
         break
+      }
       case 'replay-cancel':
         if (s.replay?.from === i) dismissReplay(); else replayReply(i, false)
         break
@@ -813,5 +846,5 @@ export function createSession(getTime = Date.now, editionId = 'standard', getGue
   }
 
   return { edition, get state() { return s }, now, phase, view, watch, live, watchable, watchRooms, focus, roster, inLink, normalPK, guestPlacement, guest, guestSeats, guestFull, isCaller, dismissable, pending, canSetGuestLayout, canApply,
-    dispatch, tick, advance, advanceGuestInvite, guestInviteRemaining, reset() { s = fresh() } }
+    replayRound, dispatch, tick, advance, advanceGuestInvite, guestInviteRemaining, reset() { s = fresh() } }
 }

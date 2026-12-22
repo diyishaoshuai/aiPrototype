@@ -12,7 +12,7 @@ export const demoSections = Object.freeze({
 
 export function createWorkbenchDemo(id, editionId, wall = Date.now) {
   // The same state machine as the full prototype, with its own clock and room.
-  const model = createSession(() => 100_000, editionId, wall)
+  const model = createSession(id === 'random' ? wall : () => 100_000, editionId, wall)
   const d = model.dispatch
   let feedback = ''
   const connect = kind => { d(A, 'send', kind); d(B, 'accept') }
@@ -116,13 +116,24 @@ export function createWorkbenchDemo(id, editionId, wall = Date.now) {
       state: () => {
         const match = model.state.match
         const pk = model.phase() === 'pk'
+        const waiting = [A, B].find(h => h in model.state.queueAt)
+        const deadline = match?.expires ?? model.state.queueAt[waiting]
+        const unconfirmed = [A, B].filter(h => !match?.accepted.includes(h))
         return {
-          description: '系统找到对手之后，还要双方确认；只接受一人不会开局。',
+          description: '双方接受才开局。试试 A 确认、B 拒绝，观察 A 的匹配时间。',
+          countdown: deadline == null ? null : Math.max(0, Math.ceil((deadline - model.now()) / 1000)),
+          countdownLabel: match ? '确认剩余' : '匹配剩余',
           status: pk ? '双方已确认，双人 PK 开始。' : match ?
-            `已匹配：${match.accepted.length} / 2 位主播确认。` : model.state.toast[A]?.message || '两位主播尚未开始匹配。',
+            `已匹配：${match.accepted.length} / 2 位主播确认。` : waiting != null ?
+            `${anchor(1 - waiting)} 已退出，${anchor(waiting)} 按原计时继续匹配。` :
+            model.state.toast[A]?.message || model.state.toast[B]?.message || '两位主播尚未开始匹配。',
           actions: pk ? [] : match ? [
-            ...[A, B].filter(host => !match.accepted.includes(host)).map(host => action('accept-' + host, anchor(host) + '确认', () => d(host, 'random-accept'))),
-            action('decline', 'B 拒绝匹配', () => d(B, 'random-cancel'))
+            ...unconfirmed.map(host => action('accept-' + host, anchor(host) + '确认', () => d(host, 'random-accept', match.id))),
+            ...unconfirmed.map(host => action(host === B ? 'decline' : 'decline-a', anchor(host) + '拒绝', () => d(host, 'random-cancel', match.id)))
+          ] : waiting != null ? [
+            action('rejoin', anchor(1 - waiting) + '重新匹配', () => d(1 - waiting, 'random-join')),
+            action('cancel', anchor(waiting) + '取消匹配', () => d(waiting, 'random-cancel', deadline)),
+            timeout
           ] : [action('match', 'A、B 加入匹配', () => { d(A, 'random-join'); d(B, 'random-join') })]
         }
       }
@@ -133,14 +144,26 @@ export function createWorkbenchDemo(id, editionId, wall = Date.now) {
         const phase = model.phase()
         const hasLast = phase === 'link' && !!model.state.result
         const pendingNext = !!model.state.kickoff
+        if (phase === 'review') {
+          const waiting = !!model.state.replay
+          return {
+            description: 'PK 已结算，连线保留。赛后可直接发起「再来一局」，邀请最晚在倒计时归零时失效。',
+            status: waiting ? '等待 B 应答，赛后倒计时继续。' : feedback || '本局停止计分，两位主播可直接约下一局。',
+            actions: [
+              ...(waiting ? [
+                action('replay-accept', 'B 接受并开局', () => d(B, 'replay-accept')),
+                action('replay-reject', 'B 拒绝', () => { d(B, 'replay-cancel'); feedback = 'B 已拒绝，赛后倒计时继续，仍可再次邀请。' })
+              ] : [action('replay-send', 'A 邀请再来一局', () => d(A, 'replay-send'))]),
+              action('review-end', '快进到赛后结束', advance)
+            ]
+          }
+        }
         return {
-          description: '先展示本局结果 60 秒。回到连线后才能查看「上场结果」，下一局正式开始时隐藏。',
-          status: phase === 'review' ? '本局结果展示中：赛后 60 秒倒计时。' :
-            hasLast ? (pendingNext ? '下一局等待确认，「上场结果」仍可看。' : '已回到普通连线，可查看上场结果。') :
+          description: '赛后最长 60 秒。回到普通连线后才能查看「上场结果」，下一局正式开始时隐藏。',
+          status: hasLast ? (pendingNext ? '下一局等待确认，「上场结果」仍可看。' : '已回到普通连线，可查看上场结果。') :
               model.state.seq > 1 ? '下一局正式开始，「上场结果」入口已隐藏。' : '当前 PK 进行中，未显示赛后结果。',
           result: model.view(VIEWER).panel === 'last' && hasLast ? model.state.result.result : null,
           actions: phase === 'pk' ? (model.state.seq === 1 ? [action('settle', '快进到 PK 结束', advance)] : []) :
-            phase === 'review' ? [action('review-end', '快进赛后 60 秒', advance)] :
               hasLast ? [action('last', '观众查看上场结果', () => d(VIEWER, 'last')),
                 pendingNext ? action('next-accept', 'B 接受并开启下一局', () => d(B, 'kickoff-accept')) :
                   action('next-request', 'A 发起下一局邀请', nextPK)] : []
@@ -170,7 +193,8 @@ export function createWorkbenchDemo(id, editionId, wall = Date.now) {
       return {
         title: scene.title, phase: phaseName[phase], phaseId: phase, available: state.available !== false,
         description: state.description, status: state.status, layout: state.layout ?? 'grid',
-        result: state.result, countdown: state.countdown ?? null, tiles: state.available === false ? [] : tiles(),
+        result: state.result, countdown: state.countdown ?? null, countdownLabel: state.countdownLabel,
+        tiles: state.available === false ? [] : tiles(),
         actions: (state.actions ?? []).map(({ id, label }) => ({ id, label }))
       }
     },

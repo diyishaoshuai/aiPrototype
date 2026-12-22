@@ -55,6 +55,9 @@ const checks = {
   random: [
     m => { assert.equal(m.view(0).panel, 'random-confirm'); assert.equal(m.view(1).panel, 'random-confirm'); assert.equal(m.phase(), 'single') },
     m => { assert.deepEqual(m.state.match.accepted, [0]); assert.equal(m.state.pk, null) },
+    m => { assert.equal(m.view(0).panel, 'random-wait'); assert.equal(m.view(1).panel, ''); assert.equal(m.state.queueAt[0] - m.now(), 18000) },
+    m => { assert.equal(m.state.queueAt[0] - m.now(), 15000); assert.equal(m.state.link, null) },
+    m => { assert.deepEqual(m.state.match.accepted, []); assert.equal(m.state.match.expires - m.now(), 10000) },
     m => { assert.equal(m.phase(), 'pk'); assert.equal(m.state.pk.id, 1) }
   ],
   review: [
@@ -67,7 +70,9 @@ const checks = {
     m => { assert.equal(m.state.replay.from, 0); assert.equal(m.state.pk.id, 1) },
     m => { assert.equal(m.state.review.end - m.now(), 59_999); assert.equal(m.view(1).panel, 'replay'); assert.equal(m.state.history[0].result, '平局') },
     m => { assert.equal(m.state.pk.id, 2); assert.equal(m.state.history.length, 1) },
-    m => { assert.equal(m.phase(), 'link'); assert.equal(m.view(VIEWER).panel, 'last'); assert.equal(m.state.result.id, 2) }
+    m => { assert.equal(m.phase(), 'review'); assert.equal(m.state.replay.from, 1); assert.equal(m.view(0).panel, 'replay'); assert.equal(m.state.result.id, 2) },
+    m => { assert.equal(m.state.pk.id, 3); assert.equal(m.state.history.length, 2); assert.equal(m.state.review, null) },
+    m => { assert.equal(m.phase(), 'link'); assert.equal(m.view(VIEWER).panel, 'last'); assert.equal(m.state.result.id, 3) }
   ],
   recovery: [
     m => { assert.equal(m.state.pk.id, 1); assert.ok(0 in m.state.away) },
@@ -136,7 +141,8 @@ test('Yunlu and Ran Live walkthroughs expose only their edition’s actions', ()
   assert.deepEqual(fuel.map(s => s.id), ['anchor', 'random', 'review', 'replay'])
   const f = createSession(c.now, 'ranlive')
   restore(f, c, fuel[0], 3); assert.equal(f.state.pk.mode, 'pair')
-  restore(f, c, fuel[1], 2); assert.equal(f.state.pk.mode, 'pair')
+  restore(f, c, fuel[1], 2); assert.equal(f.state.queueAt[0] - f.now(), 18000)
+  restore(f, c, fuel[1], fuel[1].steps.length - 1); assert.equal(f.state.pk.mode, 'pair')
   restore(f, c, fuel[3], 3); assert.equal(f.state.pk.id, 2)
 })
 

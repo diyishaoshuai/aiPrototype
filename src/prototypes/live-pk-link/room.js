@@ -1,6 +1,6 @@
 import '../../styles/live-workspace.css'
 import './room.css'
-import { createSession, DEVICES, HOSTS, VIEWER, EXTRAS, people, demoGuestIds, PK_GUEST_LIMIT } from './session.js'
+import { createSession, DEVICES, HOSTS, VIEWER, EXTRAS, people, demoGuestIds, PK_GUEST_LIMIT, MATCH_WAIT } from './session.js'
 import { applyWalkthroughAction, createWalkthroughClock, walkthroughSteps, editionWalkthroughs } from './walkthrough.js'
 import { editions, getEdition } from './editions.js'
 import { createWalkthroughPointer, walkthroughCue } from './walkthrough-pointer.js'
@@ -339,7 +339,7 @@ function pkPanel(i, override = false) {
       stage === 'link' ? (members.length === 2 ? rule('常规PK', '2人 ｜ 时长' + s.duration[i] / 60_000 + '分钟', btn('邀请PK', 'start-pk', '', 'pink')) :
       rule('多人PK', '各自为战 ｜ 时长5分钟', btn(edition.multiApproval ? '邀请全员PK' : '选择参赛者', 'prepare-multi', 'multi', 'pink')) +
       (edition.team ? rule('组队PK', '分成2队PK ｜ 时长5分钟', btn('立即开始', 'prepare-multi', 'team', 'pink', 'aria-label="组队PK：立即开始"')) : '')) :
-      rule(modeTitle(s.pk?.mode ?? s.result?.mode), stage === 'pk' ? '进行中' : '赛后阶段', !edition.replay || stage !== 'pk' || !s.pk.members.includes(i) ? '' :
+      rule(modeTitle(s.pk?.mode ?? s.result?.mode), stage === 'pk' ? '进行中' : 'PK 赛后', !game.replayRound(i) ? '' :
         s.replay ? (s.replay.from === i ? btn('取消邀请', 'replay-cancel', '', 'outline') : '<span class="muted-text">等待应答</span>') : btn('再来一局', 'replay-send', '', 'pink'))
     const more = edition.multi && !s.kickoff && members.length < 9 && (stage === 'link' || game.normalPK())
       ? btn('＋ 寻找更多主播', 'find-more', '', 'pink wide find-host') : ''
@@ -405,12 +405,16 @@ function sheet(i) {
           isSender && EXTRAS.includes(h) && !x.accepted.includes(h) ? actions(btn('模拟接受', 'kickoff-demo-reply', h + ':yes', 'pink'), btn('模拟拒绝', 'kickoff-demo-reply', h + ':no')) : '')).join(''), '', 'requests']
     }
     case 'replay': return ['邀请你来一局PK', pairActions('replay-cancel', '接受', 'replay-accept'), '', 'replay']
-    case 'random-wait': return ['正在匹配', '<p class="plain-status">正在为你寻找对手 · ' + clock(s.queueAt[i], 'seconds') + '</p>' + btn('取消匹配', 'random-cancel', '', 'wide'), '', 'request-modal']
+    case 'random-wait': {
+      const deadline = s.queueAt[i]
+      return ['正在匹配', `<p class="plain-status match-time">已等待 ${clock(deadline - MATCH_WAIT, 'up')} · 剩余 ${clock(deadline, 'down')}</p>` +
+        btn('取消匹配', 'random-cancel', deadline, 'wide'), '', 'request-modal']
+    }
     case 'random-confirm': {
       if (!s.match) break
       const accepted = s.match.accepted.includes(i)
-      return ['已匹配到对手', `<div class="invite-card">${avatar(peer(i))}<b>${name(peer(i))}</b><small>等待应答 ${clock(s.match.expires, 'seconds')}</small></div>` +
-        actions(btn(accepted ? '取消匹配' : '拒绝', 'random-cancel'), accepted ? '<span class="muted-text">等待对方确认</span>' : btn('接受', 'random-accept', '', 'pink')), '', 'request-modal']
+      return ['已匹配到对手', `<div class="invite-card">${avatar(peer(i))}<b>${name(peer(i))}</b><small>确认剩余 ${clock(s.match.expires, 'seconds')}</small></div>` +
+        actions(btn(accepted ? '取消匹配' : '拒绝', 'random-cancel', s.match.id), accepted ? '<span class="muted-text">等待对方确认</span>' : btn('接受', 'random-accept', s.match.id, 'pink')), '', 'request-modal']
     }
     case 'pk-length':
       return ['常规PK时长', '<div class="option-stack">' + [2, 5, 10, 15].map(n => btn(n + '分钟' + (s.duration[i] === n * 60000 ? ' ✓' : ''), 'set-length', n)).join('') + '</div>',

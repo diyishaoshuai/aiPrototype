@@ -2,8 +2,7 @@ import { developerNotes, noteFocus, noteTabs } from './developer-notes.js'
 
 export function createDeveloperPanel(root, openRequirements) {
   const get = selector => root.querySelector(selector)
-  const wide = window.matchMedia('(min-width: 1780px)')
-  const toggles = [...root.querySelectorAll('[data-developer-toggle]')]
+  const scope = get('#developer-scope')
   const tabs = [...root.querySelectorAll('[data-developer-tab]')]
   const directory = get('.developer-catalog')
   const overview = get('[data-developer-overview]')
@@ -12,14 +11,6 @@ export function createDeveloperPanel(root, openRequirements) {
   const ref = get('[data-developer-ref]')
   const follow = get('[data-developer-follow]')
   const requirement = get('[data-developer-requirement]')
-  const labels = { scope: '开发目录', spec: '开发说明' }
-  const panes = Object.fromEntries(toggles.map(button => {
-    const key = button.dataset.developerToggle
-    return [key, {
-      button, dock: button.closest('.developer-dock'), content: get('#' + button.getAttribute('aria-controls')),
-      pill: button.querySelector('.developer-toggle-label'), open: false
-    }]
-  }))
   let edition, contextKey, autoTopic, layoutCount, manualTopic, lastContent, catalogEdition
   let tab = 'flow'
   const chapters = {
@@ -35,31 +26,6 @@ export function createDeveloperPanel(root, openRequirements) {
     if (className) node.className = className
     return node
   }
-
-  function setPane(key, open) {
-    const pane = panes[key]
-    if (open && !wide.matches) {
-      const other = key === 'scope' ? 'spec' : 'scope'
-      if (panes[other].open) setPane(other, false)
-    }
-    const restoreFocus = !open && pane.content.contains(document.activeElement)
-    pane.open = open
-    pane.dock.dataset.expanded = String(open)
-    pane.content.hidden = !open
-    pane.pill.hidden = open
-    pane.button.setAttribute('aria-expanded', String(open))
-    pane.button.setAttribute('aria-label', (open ? '收起' : '展开') + labels[key])
-    if (restoreFocus) pane.button.focus({ preventScroll: true })
-  }
-
-  // Expanded on a presentation-size monitor; the narrow overlay opens on demand.
-  for (const key of Object.keys(panes)) setPane(key, wide.matches)
-  wide.addEventListener('change', () => {
-    if (!wide.matches && panes.scope.open && panes.spec.open) {
-      const focusedOnScope = panes.scope.dock.contains(document.activeElement)
-      setPane(focusedOnScope ? 'spec' : 'scope', false)
-    }
-  })
 
   function paint() {
     const { edition: info, sections, topics, active } = developerNotes(edition, manualTopic ?? autoTopic, layoutCount)
@@ -88,7 +54,7 @@ export function createDeveloperPanel(root, openRequirements) {
         }
         return section
       }))
-      panes.scope.content.scrollTop = 0
+      scope.scrollTop = 0
     }
     for (const button of directory.querySelectorAll('button')) {
       if (button.dataset.developerTopic === active) button.setAttribute('aria-current', 'true')
@@ -97,6 +63,16 @@ export function createDeveloperPanel(root, openRequirements) {
     follow.hidden = !manualTopic
     const key = [edition, active, active === 'layouts' ? layoutCount : '', tab].join(':')
     if (key === lastContent) return
+    // 只移动目录自身，不滚动中间演示或外层页面。
+    if (!manualTopic && active !== 'overview') {
+      const current = directory.querySelector('[aria-current]')
+      if (current) {
+        const item = current.getBoundingClientRect()
+        const area = scope.getBoundingClientRect()
+        if (item.bottom > area.bottom) scope.scrollTop += item.bottom - area.bottom + 8
+        else if (item.top < area.top) scope.scrollTop -= area.top - item.top + 8
+      }
+    }
     lastContent = key
     const spec = topics[active]
     requirement.dataset.chapter = chapters[active]
@@ -113,23 +89,12 @@ export function createDeveloperPanel(root, openRequirements) {
     detail.scrollTop = 0
   }
 
-  for (const [key, pane] of Object.entries(panes)) {
-    pane.button.addEventListener('click', () => setPane(key, !pane.open))
-    pane.dock.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !pane.open) return
-      event.preventDefault()
-      setPane(key, false)
-      pane.button.focus({ preventScroll: true })
-    })
-  }
   directory.addEventListener('click', event => {
     const button = event.target.closest('[data-developer-topic]')
     if (!button) return
     manualTopic = button.dataset.developerTopic
     tab = 'flow'
     paint()
-    setPane('spec', true)
-    if (!wide.matches) title.focus({ preventScroll: true })
   })
   follow.addEventListener('click', () => {
     manualTopic = null

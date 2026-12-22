@@ -31,7 +31,7 @@
         <div v-if="snapshot.result" class="prd-demo-result"><span>上场结果</span><strong>{{ snapshot.result }}</strong></div>
       </div>
       <div class="prd-demo-status" role="status"><span>当前状态</span><p>{{ snapshot.status }}</p></div>
-      <p v-if="snapshot.countdown !== null" class="prd-demo-countdown" data-demo-countdown>观众应答剩余 {{ snapshot.countdown }} 秒</p>
+      <p v-if="snapshot.countdown !== null" class="prd-demo-countdown" data-demo-countdown>{{ snapshot.countdownLabel || '观众应答剩余' }} {{ snapshot.countdown }} 秒</p>
       <div v-if="snapshot.actions.length" class="prd-demo-controls">
         <div class="prd-demo-controls-label">操作演示</div>
         <div class="prd-demo-actions">

@@ -191,6 +191,54 @@ test('replay invitation respects the original battle, result and post-review bou
   assert.deepEqual(m.state.on, [true, true])
 })
 
+test('拒绝只让已接受方带原截止时间续排；再匹配必须重新确认', () => {
+  for (const edition of ['standard', 'yunlu', 'ranlive']) {
+    for (const keep of [0, 1]) {
+      const { model: m, d, elapse } = rig(edition)
+      const leave = 1 - keep
+      d(0, 'random-join'); elapse(8000); d(1, 'random-join')
+      const old = m.state.match.id
+      d(keep, 'random-accept', old); elapse(4000); d(leave, 'random-cancel', old)
+      const remaining = keep === 0 ? 18000 : 26000
+      assert.deepEqual(m.state.queueAt, { [keep]: m.now() + remaining })
+      assert.equal(m.view(leave).panel, '')
+      assert.equal(m.view(keep).panel, 'random-wait')
+      assert.equal(m.state.link, null)
+      assert.deepEqual(Object.keys(m.state.toast), [String(keep)])
+      assert.equal(m.state.toast[keep].message, '对方已拒绝，继续匹配中')
+      d(keep, 'close'); elapse(3000)
+      assert.equal(m.view(keep).panel, 'random-wait')
+      assert.equal(m.state.queueAt[keep] - m.now(), remaining - 3000)
+      d(leave, 'random-join')
+      d(leave, 'random-cancel', old); d(keep, 'random-accept', old)
+      assert.deepEqual(m.state.match.accepted, [])
+      d(leave, 'random-accept'); assert.equal(m.state.pk, null)
+      d(keep, 'random-accept'); d(keep, 'random-accept')
+      assert.equal(m.state.pk.id, 1)
+      assert.deepEqual(m.state.queueAt, {})
+      assert.equal(m.state.match, null)
+    }
+  }
+})
+
+test('多次拒绝不延长匹配，原时限不打断正在进行的确认', () => {
+  for (const accept of [true, false]) {
+    const { model: m, d, elapse } = rig()
+    d(0, 'random-join')
+    const deadline = m.state.queueAt[0]
+    for (let n = 0; n < 2; n++) {
+      d(1, 'random-join'); d(0, 'random-accept'); elapse(5000); d(1, 'random-cancel')
+      assert.equal(m.state.queueAt[0], deadline)
+    }
+    elapse(19000); d(1, 'random-join'); d(0, 'random-accept'); elapse(1000)
+    assert.equal(m.state.match.expires - m.now(), 9000)
+    d(1, accept ? 'random-accept' : 'random-cancel')
+    assert.equal(m.phase(), accept ? 'pk' : 'single')
+    assert.deepEqual(m.state.queueAt, {})
+    if (!accept) assert.equal(m.state.toast[0].message, '暂未匹配到对手，请重试')
+  }
+})
+
 test('random match needs two current accepts; cancel and expiry never start a round', () => {
   const { model: m, d, elapse } = rig()
   d(0, 'random-join'); d(0, 'send', 'pk'); assert.equal(m.state.invite, null)
@@ -214,6 +262,82 @@ test('fan restriction blocks both application paths, but not a valid direct invi
   d(0, 'permission', 'direct'); d(VIEWER, 'apply'); assert.equal(m.state.guest, null)
   d(0, 'invite-viewer'); d(VIEWER, 'guest-accept')
   assert.equal(m.state.guest.room, 0); assert.equal(m.state.pk.id, id)
+})
+
+test('三版赛后均可新发：拒绝不重置，再邀立即开局，原结果不变', () => {
+  for (const edition of ['standard', 'yunlu', 'ranlive']) {
+    const { model: m, d, connect, elapse } = rig(edition)
+    d(0, 'set-length', 2); connect('pk')
+    const link = m.state.link
+    elapse(120_000 + 48_000)
+    const end = m.state.review.end
+    const result = m.state.result
+    d(VIEWER, 'replay-send')
+    assert.equal(m.state.replay, null)
+    d(1, 'replay-send'); d(0, 'replay-send')
+    assert.equal(m.state.replay.from, 1)
+    assert.equal(m.state.replay.expires, end)
+    assert.equal(m.view(0).panel, 'replay')
+    elapse(3_000); d(0, 'replay-cancel')
+    assert.equal(m.state.review.end - m.now(), 9_000)
+    assert.equal(m.state.replay, null)
+    d(0, 'replay-send'); elapse(8_999); d(1, 'replay-accept'); d(1, 'replay-accept')
+    assert.equal(m.phase(), 'pk')
+    assert.equal(m.state.pk.id, 2)
+    assert.equal(m.state.pk.end - m.now(), 120_000)
+    assert.equal(m.state.link, link)
+    assert.equal(m.state.review, null)
+    assert.equal(m.state.replay, null)
+    assert.deepEqual(m.state.history, [result])
+    assert.equal(result.reason, '自然结算')
+  }
+})
+
+test('赛后到期未同意，归零时接受无效，普通连线不能沿用旧局邀请', () => {
+  const { model: m, d, connect, elapse } = rig()
+  connect('pk'); elapse(359_000); d(0, 'replay-send')
+  assert.equal(m.state.replay.expires - m.now(), 1000)
+  elapse(1000); d(1, 'replay-accept'); d(0, 'replay-send')
+  assert.equal(m.phase(), 'link')
+  assert.equal(m.view(1).panel, '')
+  assert.equal(m.state.replay, null)
+  assert.match(m.state.toast[0].message, /过期/)
+  assert.equal(m.state.seq, 1)
+  assert.equal(m.state.history.length, 1)
+})
+
+test('多人和组队赛后仅邀请原参赛者，全员同意才按原阵容重开', () => {
+  for (const [edition, mode] of [['standard', 'team'], ['standard', 'multi'], ['yunlu', 'multi']]) {
+    const { model: m, d, connect } = rig(edition)
+    connect('anchor')
+    const selective = edition === 'standard' && mode === 'multi'
+    d(VIEWER, 'layout-demo', selective ? 4 : 3)
+    d(0, 'prepare-multi', mode)
+    if (edition === 'yunlu') {
+      d(1, 'kickoff-accept'); d(VIEWER, 'remote-reply', '2:yes')
+    } else {
+      if (selective) d(0, 'select-member', 1)
+      d(0, 'start-multi'); d(0, 'start-multi-confirm')
+    }
+    const first = m.state.pk
+    m.advance()
+    if (selective) {
+      d(1, 'replay-send')
+      assert.equal(m.state.replay, null)
+      assert.equal(m.replayRound(1), null)
+    }
+    d(0, 'replay-send')
+    assert.deepEqual(m.state.replay.targets, selective ? [2, 3] : [1, 2])
+    d(VIEWER, 'remote-reply', '2:yes')
+    assert.equal(m.phase(), 'review')
+    if (selective) d(VIEWER, 'remote-reply', '3:yes')
+    else d(1, 'replay-accept')
+    assert.equal(m.state.pk.id, 2)
+    assert.equal(m.state.pk.mode, mode)
+    assert.deepEqual(m.state.pk.members, first.members)
+    assert.deepEqual(m.state.pk.teams, first.teams)
+    assert.equal(m.state.history.length, 1)
+  }
 })
 
 test('group round and replay wait for every selected member and preserve history', () => {
