@@ -2174,8 +2174,8 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;div class=&quot;other&quot;&gt;&lt;svg class=&quot;lucide lucide-chart-column&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 3v16a2 2 0 0 0 2 2h16&quot;/&gt;&lt;path d=&quot;M18 17V9&quot;/&gt;&lt;path d=&quot;M13 17V5&quot;/&gt;&lt;path d=&quot;M8 17v-3&quot;/&gt;&lt;/svg&gt;数据统计&lt;/div&gt;
     &lt;div class=&quot;group&quot;&gt;&lt;svg class=&quot;lucide lucide-calendar-days&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M8 2v4&quot;/&gt;&lt;path d=&quot;M16 2v4&quot;/&gt;&lt;rect width=&quot;18&quot; height=&quot;18&quot; x=&quot;3&quot; y=&quot;4&quot; rx=&quot;2&quot;/&gt;&lt;path d=&quot;M3 10h18&quot;/&gt;&lt;path d=&quot;M8 14h.01&quot;/&gt;&lt;path d=&quot;M12 14h.01&quot;/&gt;&lt;path d=&quot;M16 14h.01&quot;/&gt;&lt;path d=&quot;M8 18h.01&quot;/&gt;&lt;path d=&quot;M12 18h.01&quot;/&gt;&lt;path d=&quot;M16 18h.01&quot;/&gt;&lt;/svg&gt;活动管理&lt;svg class=&quot;lucide lucide-chevron-up&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;m18 15-6-6-6 6&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;
     &lt;nav aria-label=&quot;活动管理&quot;&gt;
-      &lt;button type=&quot;button&quot; data-view=&quot;user&quot; class=&quot;cursor-interaction&quot;&gt;&lt;svg class=&quot;lucide lucide-credit-card&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect width=&quot;20&quot; height=&quot;14&quot; x=&quot;2&quot; y=&quot;5&quot; rx=&quot;2&quot;/&gt;&lt;line x1=&quot;2&quot; x2=&quot;22&quot; y1=&quot;10&quot; y2=&quot;10&quot;/&gt;&lt;/svg&gt;用户数据统计&lt;/button&gt;
-      &lt;button type=&quot;button&quot; data-view=&quot;anchor&quot; class=&quot;cursor-interaction&quot;&gt;&lt;svg class=&quot;lucide lucide-monitor&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect width=&quot;20&quot; height=&quot;14&quot; x=&quot;2&quot; y=&quot;3&quot; rx=&quot;2&quot;/&gt;&lt;line x1=&quot;8&quot; x2=&quot;16&quot; y1=&quot;21&quot; y2=&quot;21&quot;/&gt;&lt;line x1=&quot;12&quot; x2=&quot;12&quot; y1=&quot;17&quot; y2=&quot;21&quot;/&gt;&lt;/svg&gt;主播数据统计&lt;/button&gt;
+      &lt;button type=&quot;button&quot; data-view=&quot;user&quot; class=&quot;cursor-interaction&quot;&gt;&lt;svg class=&quot;lucide lucide-credit-card&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect width=&quot;20&quot; height=&quot;14&quot; x=&quot;2&quot; y=&quot;5&quot; rx=&quot;2&quot;/&gt;&lt;line x1=&quot;2&quot; x2=&quot;22&quot; y1=&quot;10&quot; y2=&quot;10&quot;/&gt;&lt;/svg&gt;用户活动统计&lt;/button&gt;
+      &lt;button type=&quot;button&quot; data-view=&quot;anchor&quot; class=&quot;cursor-interaction&quot;&gt;&lt;svg class=&quot;lucide lucide-monitor&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect width=&quot;20&quot; height=&quot;14&quot; x=&quot;2&quot; y=&quot;3&quot; rx=&quot;2&quot;/&gt;&lt;line x1=&quot;8&quot; x2=&quot;16&quot; y1=&quot;21&quot; y2=&quot;21&quot;/&gt;&lt;line x1=&quot;12&quot; x2=&quot;12&quot; y1=&quot;17&quot; y2=&quot;21&quot;/&gt;&lt;/svg&gt;主播活动统计&lt;/button&gt;
     &lt;/nav&gt;
   &lt;/aside&gt;
   &lt;div class=&quot;workspace&quot;&gt;
@@ -2426,8 +2426,8 @@ function showAnchors(){
 }
 function renderWages(){
   const sum=k=&gt;wageRows.reduce((a,r)=&gt;a+Number(r[k]),0).toLocaleString(&#x27;zh-CN&#x27;);
-  $(&#x27;.totals&#x27;).innerHTML=&#x27;&lt;span&gt;直播间游戏流水合计：&lt;b&gt;&#x27;+sum(&#x27;total&#x27;)+&#x27;&lt;/b&gt;&lt;/span&gt;&lt;span&gt;主播实发合计：&lt;b&gt;&#x27;+sum(&#x27;anchorPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&lt;span&gt;公会实发合计：&lt;b&gt;&#x27;+sum(&#x27;guildPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&#x27;;
-  headers=[&#x27;序号&#x27;,&#x27;批次号&#x27;,&#x27;主播ID&#x27;,&#x27;主播昵称&#x27;,&#x27;新主播&#x27;,&#x27;公会ID&#x27;,&#x27;公会昵称&#x27;,&#x27;直播间游戏流水&#x27;,&#x27;直播总时长&#x27;,&#x27;主播参考工资&#x27;,&#x27;公会参考工资&#x27;,&#x27;主播实发&#x27;,&#x27;公会实发&#x27;,&#x27;结算状态&#x27;,&#x27;操作&#x27;];
+  $(&#x27;.totals&#x27;).innerHTML=&#x27;&lt;span&gt;直播间活动流水合计：&lt;b&gt;&#x27;+sum(&#x27;total&#x27;)+&#x27;&lt;/b&gt;&lt;/span&gt;&lt;span&gt;主播实发合计：&lt;b&gt;&#x27;+sum(&#x27;anchorPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&lt;span&gt;公会实发合计：&lt;b&gt;&#x27;+sum(&#x27;guildPaid&#x27;)+&#x27;&lt;/b&gt; 积分&lt;/span&gt;&#x27;;
+  headers=[&#x27;序号&#x27;,&#x27;批次号&#x27;,&#x27;主播ID&#x27;,&#x27;主播昵称&#x27;,&#x27;新主播&#x27;,&#x27;公会ID&#x27;,&#x27;公会昵称&#x27;,&#x27;直播间活动流水&#x27;,&#x27;直播总时长&#x27;,&#x27;主播参考工资&#x27;,&#x27;公会参考工资&#x27;,&#x27;主播实发&#x27;,&#x27;公会实发&#x27;,&#x27;结算状态&#x27;,&#x27;操作&#x27;];
   values=wageRows.map((r,i)=&gt;[i+1,r.batch,r.aid,r.name,r.isNew,r.gid,r.guild,r.total,Math.floor(r.minutes/60)+&#x27;时&#x27;+r.minutes%60+&#x27;分&#x27;,r.anchorRef,r.guildRef,r.anchorPaid,r.guildPaid,wageStatus[r.status],&#x27;&#x27;]);
   $(&#x27;[data-settle]&#x27;).disabled=!wageRows.some(r=&gt;r.status===0)||wageRows.some(r=&gt;r.editing);
   draw();
@@ -2562,7 +2562,7 @@ function populate(state){
   q={...initial};
   anchor=m.view===&#x27;anchor&#x27;;
   $(&#x27;main&#x27;).classList.toggle(&#x27;anchors&#x27;,anchor);
-  const label=anchor?&#x27;主播数据统计&#x27;:&#x27;用户数据统计&#x27;;
+  const label=anchor?&#x27;主播活动统计&#x27;:&#x27;用户活动统计&#x27;;
   all(&#x27;[data-name]&#x27;).forEach(el=&gt;el.textContent=label);
   $(&#x27;table&#x27;).setAttribute(&#x27;aria-label&#x27;,label+&#x27;结果&#x27;);
   all(&#x27;[data-view]&#x27;).forEach(b=&gt;b.setAttribute(&#x27;aria-current&#x27;,b.dataset.view===(anchor?&#x27;anchor&#x27;:&#x27;user&#x27;)?&#x27;page&#x27;:&#x27;false&#x27;));
@@ -2632,7 +2632,7 @@ $(&#x27;footer input&#x27;).onkeydown=e=&gt;{if(e.key===&#x27;Enter&#x27;)e.targ
 $(&#x27;[data-export]&#x27;).onclick=()=&gt;{
   const csv=[headers,...values].map(r=&gt;(anchor?r.slice(0,-1):r).join(&#x27;,&#x27;)).join(String.fromCharCode(13,10));
   const a=document.createElement(&#x27;a&#x27;);a.href=URL.createObjectURL(new Blob([String.fromCharCode(65279),csv],{type:&#x27;text/csv;charset=utf-8&#x27;}));
-  a.download=(anchor?&#x27;主播数据统计-&#x27;+q.agame:&#x27;用户数据统计-&#x27;+q.game)+&#x27;-&#x27;+q.start+&#x27;至&#x27;+q.end+&#x27;.csv&#x27;;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),1200);
+  a.download=(anchor?&#x27;主播活动统计-&#x27;+q.agame:&#x27;用户活动统计-&#x27;+q.game)+&#x27;-&#x27;+q.start+&#x27;至&#x27;+q.end+&#x27;.csv&#x27;;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),1200);
 };
 populate(window.openai?.widgetState||{modelContent:{view:&#x27;anchor&#x27;}});
 window.addEventListener(&#x27;openai:set_globals&#x27;,e=&gt;{const g=e.detail?.globals;if(g&amp;&amp;&#x27;widgetState&#x27; in g)populate(g.widgetState)});

@@ -1,11 +1,11 @@
 const byUser = { table:'user', mode:'按用户统计', game:'星核远征' }
 const byHost = { table:'anchor', game:'全部玩法' }
 export const activityChapters = {
-  '用户 ID 与日期': { id:'users', group:'用户数据统计', icon:'people', detail:'对照手选日期逐日展示与最近7天合并。', example:byUser },
-  '赠送用户 ID': { id:'senders', group:'用户数据统计', icon:'flow', detail:'按赠送用户查询每位收礼对象的流水。', example:byUser },
-  '按礼物统计': { id:'gifts', group:'用户数据统计', example:{ ...byUser, mode:'按礼物统计' } },
-  '主播与批次': { id:'anchors', group:'主播数据统计', icon:'layers', detail:'按主播、公会和批次核对流水与实发积分。', example:byHost },
-  '修正与申请结算': { id:'settlement', group:'主播数据统计', icon:'check', detail:'确认提交范围、修正条件和结算状态。', example:byHost }
+  '用户 ID 与日期': { id:'users', group:'用户活动统计', icon:'people', detail:'对照手选日期逐日展示与最近7天合并。', example:byUser },
+  '赠送用户 ID': { id:'senders', group:'用户活动统计', icon:'flow', detail:'按赠送用户查询每位收礼对象的流水。', example:byUser },
+  '按礼物统计': { id:'gifts', group:'用户活动统计', example:{ ...byUser, mode:'按礼物统计' } },
+  '主播与批次': { id:'anchors', group:'主播活动统计', icon:'layers', detail:'按主播、公会和批次核对流水与实发积分。', example:byHost },
+  '修正与申请结算': { id:'settlement', group:'主播活动统计', icon:'check', detail:'确认提交范围、修正条件和结算状态。', example:byHost }
 }
 export const overviewChapters = {
   '统计时间': { id:'dates', group:'统计范围', icon:'layers', detail:'单日看小时，多日看自然日。', example:{ range:'7' } },

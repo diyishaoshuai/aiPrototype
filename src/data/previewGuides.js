@@ -17,7 +17,7 @@ export function reviewChapter(key, state) {
 export function shareSummary(item, state, sceneName) {
   switch (item._id) {
     case 'activity-statistics':
-      return [state.table === 'user' ? '用户数据统计' : '主播数据统计',
+      return [state.table === 'user' ? '用户活动统计' : '主播活动统计',
         state.game, state.mode].filter(Boolean).join(' · ')
     case 'admin-overview':
       return [({ '1': '今日', '7': '近 7 天', '30': '近 30 天' })[state.range] || state.date || '今日',

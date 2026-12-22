@@ -139,7 +139,7 @@ export const mockPrototypes = [
     summary: '查询用户流水、核对主播实发积分并模拟结算',
     coverImage: '/covers/activity-statistics.webp',
     title: '云麓后台活动统计',
-    description: '用户数据统计支持逐日、最近 7 天汇总和赠送用户查询；主播数据统计可按日期、主播、公会查询流水，修正实发积分并申请结算。模拟用户 ID：1001003，主播 ID：2001001。',
+    description: '用户活动统计支持逐日、最近 7 天汇总和赠送用户查询；主播活动统计可按日期、主播、公会查询流水，修正实发积分并申请结算。模拟用户 ID：1001003，主播 ID：2001001。',
     category: '网页端',
     tags: ['运营后台', '活动统计', '送礼统计'],
     filePath: '/src/prototypes/activity-statistics/index.html',
