@@ -87,6 +87,7 @@ export function createScreens(api) {
  const main=(k,s,head,top='')=>view('',s,{head,top,cls:'j-'+k,bottom:bar(k)})
  const follow=i=>A('follow',S.follow.has(i)?'已关注':'＋ 关注',i,'j-follow'+(S.follow.has(i)?' done':''))
  const ids=[0,1,2,3,4,5,6,7,8,9]
+ const fanIds=ids.slice(0,6)
  const person=(i,sub='',tail='',dest='profile')=>`<div class="j-person">${G(dest,face(i)+`<span><b>${people[i][0]}</b><small>${sub||'ID：'+uid(i)}</small></span>`,i)}${tail}</div>`
  const titleOf=i=>i==null?E(S.name):people[i][0]
  const card=(i,large=false,sub='')=>A('room',`${pic(i)}<span class="j-ribbon">${large?'♛ 热门推荐':sub}</span>
@@ -217,6 +218,13 @@ export function createScreens(api) {
    return view('通知详情',`<div class="notice-from">${badge(key)}<span><b>${title}</b><small>2026年${+date.slice(0,2)}月${+date.slice(-2)}日 13:13</small></span></div>
      <div class="notice-copy">${body}${action}</div>`,{cls:'notice-detail'})
  }
+ function friendRows(query=''){
+   const friends=fanIds.filter(id=>S.follow.has(id))
+   const q=query.trim()
+   const rows=friends.filter(id=>[people[id][0],uid(id),id===0?'666888':''].some(value=>value.includes(q)))
+     .map(id=>person(id,'',A('follow','取关',id,'j-follow done'))).join('')
+   return `<div class="mutual-count">当前互关人数 ${friends.length}</div>`+(rows||empty(q?'暂无匹配的好友':'暂无互关好友'))
+ }
  function community(p){
   const k=p.key, i=avatarId(p.arg||2)
   if(k==='feed'){
@@ -228,7 +236,12 @@ export function createScreens(api) {
   if(k==='picture')return pictureView(p.arg||'mic',frame)
   if(k==='detail')return detail(p)
   if(k==='messages'){
-    const head=`<div class="inbox-title"><h2>消息</h2>${G('support',I('headset'))}</div>`
+   const switches=['消息','好友'].map((label,n)=>`<button data-action="tab" data-arg="${n}" aria-pressed="${p.tab===n}">${label}</button>`).join('')
+   const head=`<div class="inbox-title"><div class="inbox-tabs" role="group" aria-label="消息与好友">${switches}</div>${G('feedback',entries.feedback.name)}</div>`
+   if(p.tab===1){
+     const search=`<label class="inbox-find friend-find">${I('search')}${input('friend-query','请输入昵称/ID/靓号',p.friendQuery,'search')}</label>`
+     return main(k,`<div class="inbox-friends">${friendRows(p.friendQuery)}</div>`,head,search)
+   }
     const search=A('nav',I('search')+'请输入昵称/ID/靓号','inboxSearch','inbox-find')
     const shortcuts=['system','guildNotice','accountNotice','discipline'].map(key=>
       G(key,`<span class="msg-icon type-${key}"></span>${entries[key].name}`)).join('')
@@ -267,7 +280,7 @@ export function createScreens(api) {
    const portrait=own?me(16.6):face(a,18)
    const profileTags=own?S.tags:['人美声甜','外向孤独患者','A4腰','情绪化']
    const bio=own?E(S.bio)||'暂未填写简介':people[i][3]+' · '+(people[i][1]||'自由主播')
-   const stats=own?G('follows',`<b>${S.follow.size}</b>关注`)+G('fans','<b>6</b>粉丝'):`<span><b>36</b>关注</span><span><b>${fansOf(i)}</b>粉丝</span>`
+   const stats=own?G('follows',`<b>${S.follow.size}</b>关注`)+G('fans',`<b>${fanIds.length}</b>粉丝`):`<span><b>36</b>关注</span><span><b>${fansOf(i)}</b>粉丝</span>`
    const live=!own&&liveNow(i)?A('room','<i class="online-bars"></i> 直播中',i,'bio-onair'):''
    const gallery=`<div class="bio-photo">${G('picture',pic(cover),cover)}${live}<div>${photos.map((id,n)=>A('view-cover',pic(id),n,n===(p.cover||0)?'selected':'','照片'+(n+1))).join('')}</div></div>`
    const wealth=own?S.wealthLevel:people[i][2],host=own?S.hostLevel:1
@@ -318,7 +331,7 @@ export function createScreens(api) {
      const posts=S.posts.filter(x=>x.owner==null)
      const likes=posts.reduce((sum,x)=>sum+x.likes,0)
      const comments=posts.reduce((sum,x)=>sum+x.replies.filter(r=>r.author!=null).length,0)
-     const counts=G('follows','关注 <b>'+S.follow.size+'</b>')+G('fans','粉丝 <b>6</b>')+
+     const counts=G('follows','关注 <b>'+S.follow.size+'</b>')+G('fans',`粉丝 <b>${fanIds.length}</b>`)+
        `<span>获赞 <b>${likes}</b></span><span>评论 <b>${comments}</b></span>`
      const tools=[['level','等级'],['noble','贵族'],['store','商城'],['bag','背包']]
      const head=`<div class="j-mehead">${G('picture',me(16)+'<span class="sr-only">查看头像</span>',S.avatar)}
@@ -335,7 +348,7 @@ export function createScreens(api) {
    if(own||k==='profile')return biography(p,i,own)
    if(k==='edit')return editProfile(p)
    if(k==='follows'||k==='fans'){
-     const arr=k==='follows'?[...S.follow]:ids.slice(0,6)
+     const arr=k==='follows'?[...S.follow]:fanIds
      return view(entries[k].name,arr.length?block(arr.map(n=>person(n,'',follow(n))).join('')):empty('暂无关注','home','发现主播'))
    }
    if(k==='hallRule')return view('展馆规则',block(label('每周点亮')+para('按礼物分别累计收到数量。达到目标即可点亮，每周一 00:00 重新统计。')+label('展馆晋级')+para('甄选展馆连续 2 周满馆，可晋级巅峰展馆。')))
@@ -535,7 +548,7 @@ export function createScreens(api) {
  function controls(p){
    const command=(op,text)=>A(op,text,'','wave-simulate')
    let actions=''
-   if(p.key==='messages')actions=command('read','全部已读')+A('switch-tab','回首页','home','wave-simulate')
+   if(p.key==='messages'&&p.tab===0)actions=command('read','全部已读')+A('switch-tab','回首页','home','wave-simulate')
    if(p.key==='coHost'&&p.invited!=null)actions=A('studio','对方接受','accepted','wave-simulate')+A('studio','对方拒绝','declined','wave-simulate')
    if(p.key==='mic'&&p.waiting&&!p.declined)actions=command('allowMic','主播同意')+command('declineMic','主播拒绝')
    if(p.key==='match'){
@@ -984,6 +997,13 @@ export function createScreens(api) {
      api.page.y=0
      return refresh(false)
     case 'tab':
+     if(p.key==='messages'){
+       if(p.tab===n)return
+       p.positions??={}
+       p.positions[p.tab]=$('#screen .j-scroll').scrollTop
+       p.tab=n;p.y=p.positions[n]||0
+       return refresh(false)
+     }
       if(p.key==='guildDesk')Object.assign(p,{q:'',edit:null,expand:null,from:null,to:null})
       if(p.key==='anchor')p.mode=n
       if(p.key==='gift'&&n===p.tab)return
@@ -1206,6 +1226,12 @@ export function createScreens(api) {
    refresh()
  }
  $('.live-phone').addEventListener('input',e=>{
+  if(e.target.id==='friend-query'){
+    api.page.friendQuery=e.target.value
+    $('#screen .inbox-friends').innerHTML=friendRows(e.target.value)
+    $('#screen .j-scroll').scrollTop=0
+    return
+  }
    if(api.page.key==='hostCard'&&e.target.id.startsWith('studio-')){
      api.page.draft[e.target.id.slice(7)]=e.target.value.trim()
    }
@@ -1247,6 +1273,7 @@ export function createScreens(api) {
    if(e.target.id==='quantity'){api.page.qty=+e.target.value;refresh()}
  })
  $('.live-phone').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&e.target.id==='friend-query')return e.target.blur()
    if(e.key==='Enter'&&!e.isComposing&&e.target.type==='search'&&e.target.id!=='query')return handle('flow','query:'+e.target.id)
    if(e.key==='Enter'&&!e.isComposing&&e.target.id==='query'){remember(api.page.q);refresh()}
    if(e.key==='Enter'&&!e.isComposing&&e.target.id==='typed')handle(api.page.key==='detail'?'comment':'send')

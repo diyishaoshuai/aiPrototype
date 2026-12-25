@@ -63,14 +63,13 @@ const sections = [
 'picture|查看大图|黑底预览动态配图或个人主页照片。|单击照片或黑色区域关闭。双击照片放大，再双击还原；放大后可拖动查看。长按照片可模拟保存，不写入相册。|feed detail profile',
 ]],
 ['消息','msg','community',[
-'messages|消息列表|分类通知和最近会话。|右上角进入客服。未读数显示在会话右侧，点开后只清除对应未读数。通讯录和全部已读仅供目录演示。|inboxSearch contacts system guildNotice accountNotice discipline chat support',
+'messages|消息列表|顶部可切换「消息」与「好友」。|「消息」显示分类通知和最近会话，点开会话只清除对应未读数。「好友」展示互关名单。两个页签右上角均可打开「投诉与建议」。|inboxSearch system guildNotice accountNotice discipline chat feedback',
 'inboxSearch|搜索消息|按昵称、ID 或靓号查找用户。|点击搜索或回车查询，也可按已有私信筛选，进入会话时定位并高亮匹配的消息。|messages chat',
 'noticeDetail|通知详情|展示来源、时间和完整内容。|从分类列表点入，返回后保留列表位置。工资到账的签收仅在本次演示生效。|system guildNotice accountNotice discipline',
 'guildNotice|公会消息|查看公会通知。|从通知详情可前往公会中心。|messages noticeDetail union',
 'accountNotice|账户通知|查看账户变动。|工资到账通知可模拟签收，签收后可查看结算明细。|messages noticeDetail wage',
 'wage|结算明细|展示结算时间、项目及到账状态。|本页只演示查看，不发放积分。|accountNotice points',
 'discipline|处罚通知|展示处罚信息和反馈渠道。|可查看规则与前往问题反馈。|messages noticeDetail penalty feedback',
-'contacts|通讯录|从关注和粉丝中选择私信对象。|选中用户直接打开对应会话。|messages follows',
 'system|系统消息|按时间展示系统通知。|仅展示示例公告，不读取真实聊天记录。|messages noticeDetail support',
 'chat|私信会话|查看双方气泡、输入消息和打开对方主页。|发送仅追加到本地会话；最近会话移到顶部并显示最新消息。|profile messages',
 'support|联系客服|展示客服会话与人工服务时间。|可输入问题并看到本地发送状态，不实际联系客服。|feedback',
@@ -133,7 +132,7 @@ const sections = [
 'password|修改密码|验证手机号，填写并确认示例密码。|两次不一致不能保存。重置完成后回到密码登录，修改完成后回到账号与安全。|security pwdLogin',
 'teen|青少年模式|开启或关闭均需确认。|点打开或关闭，依次点按示例验证项再确认。取消不变更状态。开启后限制充值、赠礼和开播。|settings wallet',
 'about|关于我们|展示云鲸标识和协议入口。|协议展示为原型说明，不代表正式上线条款。|terms privacy',
-'feedback|投诉与建议|选择反馈类型并填写问题描述。|描述限 500 字，不能只填空格。最多添加 3 张示例图片。失败保留内容，成功后可在我的反馈查看本次演示记录。|support',
+'feedback|投诉与建议|选择反馈类型并填写问题描述。|描述限 500 字，不能只填空格。最多添加 3 张示例图片。失败保留内容，成功后可在我的反馈查看本次演示记录。|messages settings',
 'logout|退出登录|退出当前演示身份。|取消留在设置，确认后进入模拟登录，不会退出手机上的账号。|login',
 'cancel|账号注销|查看注销须知和确认状态。|演示仅到申请结果，不实际注销、不清空账号。|settings',
 'clear|清理缓存|确认是否清理本地缓存。|只改变示例缓存值，不触碰电脑或手机文件。|settings',
@@ -151,6 +150,7 @@ const sections = [
 ]
 export const normalizeQuery=value=>value.toLowerCase().replace(/[\s·→＋+、，/]+/gu,'')
 const shortcuts={
+  messages:'好友 互关',
   mic:'连麦 观众上麦 申请上麦 下麦',requests:'连麦管理 邀请上麦 观众连线',coHost:'主播连麦 邀请连线',
   picture:'照片 图片 看图 双击放大 长按保存 相册',
   miniApps:'游戏服务须知 西游 星核远征 急速弯道 云虚宝箓',pk:'随机匹配 指定PK 邀请PK',match:'随机PK 拒绝续配 匹配超时',gift:'送礼 赠送 背包礼物 余额不足 互动宝箱 翠玉 赤焰 星耀 礼物说明',

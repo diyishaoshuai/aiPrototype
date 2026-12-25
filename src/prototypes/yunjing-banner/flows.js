@@ -185,10 +185,6 @@ export function createFlows(ctx){
      }).join('')
      return view('',q?rows||empty('暂无匹配的用户'):'',{head,cls:'msg-finder'})
    }
-   if(k==='contacts'){
-     const list=t?ids.slice(0,6):[...S.follow]
-     return view('通讯录',list.length?B(list.map(i=>person(i,'',I('msg'),'chat')).join('')):empty('暂无关注的用户'),{top:tabs(['关注','粉丝'],t)})
-   }
    if(k==='wage')return view('结算明细',hero('本期结算积分','26,000','已到账','violet')+B(record('直播收益','上周','26,000 积分')+link('points','查看余额')))
    if(k==='manual'||k==='machine'){
      const manual=k==='manual'

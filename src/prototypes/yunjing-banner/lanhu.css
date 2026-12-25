@@ -81,12 +81,19 @@
 #screen .j-messages .system b{font-weight:600}
 #screen .j-messages .system span{display:flex;align-items:center}
 .inbox-title{display:flex;justify-content:space-between;align-items:center;padding:0 var(--side);height:13.86cqw;flex:none}
-.inbox-title h2{position:relative;font-size:6.4cqw;line-height:8cqw;margin:0;font-weight:800;top:.3cqw}
-.inbox-title h2:after{content:"";position:absolute;left:0;bottom:-2.25cqw;width:7.2cqw;height:.87cqw;border-radius:1cqw;background:#de337b}
-.inbox-title button{display:grid;place-items:center;width:9.6cqw;height:9.6cqw;border:1px solid #f0e1e6;border-radius:3.45cqw;background:#ffffffde;color:#ac154d;box-shadow:0 .38cqw 1.33cqw #67284308}
-#screen .inbox-title svg{width:5.15cqw;height:5.15cqw}
+.inbox-tabs{display:flex;align-items:center;gap:5.6cqw}
+.inbox-tabs button{position:relative;width:13cqw;min-height:11cqw;white-space:nowrap;font-size:5.33cqw;font-weight:500;color:#89828d}
+.inbox-tabs button[aria-pressed=true]{font-size:6.4cqw;font-weight:800;color:#282231}
+.inbox-tabs button[aria-pressed=true]:after{content:"";position:absolute;left:0;bottom:-.5cqw;width:7.2cqw;height:.87cqw;border-radius:1cqw;background:#de337b}
+.inbox-title>[data-to=feedback]{display:flex;align-items:center;justify-content:center;min-height:9.6cqw;padding:0 4cqw;white-space:nowrap;font-size:3.65cqw;font-weight:500;border:1px solid #f0e1e6;border-radius:5cqw;background:#ffffffde;color:#342931;box-shadow:0 .38cqw 1.33cqw #67284308}
 #screen .j-messages .inbox-find{width:auto;flex:none;height:10.94cqw;margin:2.66cqw var(--side) 0;gap:2.14cqw;background:white;border-radius:3.2cqw;padding:0 3.2cqw;border:1px solid #eedfe5;box-shadow:0 .6cqw 1.8cqw #46243c0c;color:#797682;font-size:3.47cqw}
 #screen .j-messages .inbox-find svg{width:4cqw;height:4cqw}
+.friend-find input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:inherit;color:#282231;padding:0;height:100%}
+.friend-find:focus-within{outline:1px solid #eb8daf}
+.inbox-friends{padding:0 var(--side)}
+.mutual-count{padding:4.6cqw 0 1.6cqw;font-size:3.75cqw;font-weight:600}
+.inbox-friends .j-person small{margin-top:.8cqw}
+.inbox-friends .j-follow{min-width:15cqw;border-radius:5cqw}
 
 .inbox-types{display:grid;grid-template-columns:repeat(4,1fr);padding:3.73cqw 3.6cqw 3.2cqw}
 .inbox-types button{display:grid;justify-items:center;gap:2.53cqw;font-size:3.2cqw;font-weight:550;line-height:4.53cqw}

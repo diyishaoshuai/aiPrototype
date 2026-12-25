@@ -148,8 +148,10 @@ export const stories=[
  story('账户通知签收','从到账通知核对积分和结算明细。','messages',[
   g('accountNotice','打开账户通知','展示账户相关消息。'),g('noticeDetail:accountNotice:1','查看工资到账通知','详情内可签收。'),s('receipt','模拟签收','同一条记录不再显示签收按钮。'),g('wage','打开结算明细','检查签收后的入口。'),s('nav:points','查看积分','跳转到积分钱包。')
  ]),
- story('处罚通知与通讯录','查看处罚通知，返回后从演示区进入通讯录。','messages',[
-  g('discipline','打开处罚通知','查看通知列表。'),g('noticeDetail','查看通知详情','确认处罚原因。'),back('回到通知','discipline'),back('返回消息页','messages'),s('!>contacts','从开发说明进入通讯录','通讯录入口不在手机页头。','contacts'),t(1,'切换到粉丝','可选择联系人。'),g('chat','打开私信','进入选择的会话。','chat')
+ story('处罚通知与好友','查看处罚通知，再切到好友查看互关名单和个人主页。','messages',[
+  g('discipline','打开处罚通知','查看通知列表。'),g('noticeDetail','查看通知详情','确认处罚原因。'),back('回到通知','discipline'),back('返回消息页','messages'),
+  t(1,'切到好友','查看当前互关名单。'),g('profile','查看好友主页','点击好友头像或昵称，进入对方个人主页。','profile'),back('返回好友','messages'),
+  g('feedback','打开投诉与建议','两个页签共用右上角的反馈入口。','feedback'),back('返回好友','messages'),t(0,'切回消息','恢复最近会话列表。')
  ]),
  ...section('钱包与装扮'),
  story('充值与订单','取消的订单不会入账，确认后仅增加一条记录。','wallet',[

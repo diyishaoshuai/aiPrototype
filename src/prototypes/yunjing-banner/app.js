@@ -256,6 +256,8 @@ export function mountApp(banner) {
     if(p.bottom>b.bottom)routes.scrollTop+=p.bottom-b.bottom+18
   }
   function pageInfo(p){
+    if(p.key==='messages'&&p.tab===1)return {...entries.messages,name:'好友',description:'当前互关人数与好友名单。',
+      rule:'按昵称、ID 或靓号搜索互关好友，人数显示全部互关人数。点击好友进入个人主页，取关仅更新演示名单。右上角「投诉与建议」返回后保留当前页签。',links:['feedback']}
     if(p.key==='anchor'&&p.leader){
       const origin=p.fromMe?'me':'anchor'
       return {...entries[origin],name:'贡献榜单',description:'切换趣味榜与推荐榜，查看对应的礼物贡献流水。',
@@ -421,6 +423,11 @@ export function mountApp(banner) {
   function openRoom(id=0){ go('room',id) }
   // 右侧关联页面和左侧目录共用入口。按上下文补齐需要直播间的面板。
   function jump(key,fromDirectory,query=''){
+    if(fromDirectory&&key==='messages'){
+      const tab=/好友|互关/.test(query)?1:0
+      if(current.key!=='messages')return go(key,'',{tab})
+      return app.handle('tab',String(tab))
+    }
     if(fromDirectory&&['newGuild','applyGuild'].includes(key)&&app.cast().S.guildMode>=3)return go(key,'',{preview:true})
     if(fromDirectory&&key==='guildDesk'&&guildTab(query)){
       if(current.key!=='guildDesk')return go(key,'',{tab:guildTab(query)})
