@@ -253,7 +253,16 @@ main:not(.banner-lab) .phone{width:calc((var(--height) - 12px)*.462085 + 12px);a
 .j-payway button:last-child i{background:#171421}
 .j-block .picked,.j-gifts .picked{background:#fffbf3;border-color:#ffac51}
 .j-prices .picked small{color:#f38b2f}
-.j-payfoot>button{font-size:3cqw;margin:1cqw 4cqw;color:#a6778e}
+.charge-terms,.charge-terms label{display:flex;align-items:center}
+.charge-terms{justify-content:center;flex-wrap:wrap;font-size:2.88cqw;color:#776878;line-height:1.65;padding:1cqw 2cqw}
+.charge-terms label{gap:.8cqw}
+#screen .charge-terms input{width:3.4cqw;height:3.4cqw;accent-color:#ed3b72;margin:0}
+.charge-terms button{color:#cd285d}
+.hall-sheet{height:59%}
+.hall-heading{display:flex;align-items:center;gap:3cqw;padding:3cqw 4cqw;border-bottom:1px solid #f2f1f6}
+.hall-heading b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:4cqw}
+.hall-heading [data-to]{font-size:3.3cqw;color:#7251cb}
+.hall-heading button{display:flex;align-items:center;min-height:7cqw}
 .j-payfoot .j-btn{flex:none;width:auto;padding-inline:5cqw}
 .j-goods{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;padding:3cqw 4cqw}
 .j-goods>*{padding:2cqw;background:#fff;border-radius:3cqw;text-align:left}
@@ -328,7 +337,6 @@ main:not(.banner-lab) .phone{width:calc((var(--height) - 12px)*.462085 + 12px);a
 .j-white .j-tabs{margin-block:1.3cqw}
 .j-white .j-scroll{padding-bottom:2cqw}
 .j-white .j-payfoot .j-foot{min-height:0}
-.j-white .j-payfoot>button{margin-block:.4cqw}
 .room:not(.j-radio) .j-live-extras>.j-photo:not(.star-photo){inset:0 auto auto 50%;height:100%;width:auto;aspect-ratio:1;transform:translateX(-50%)}
 .j-pair .j-split>div .j-photo:not(.star-photo){width:72cqw;left:50%;transform:translateX(-50%)}
 /* 状态切换留在桌面说明栏，手机内只展示业务入口。 */

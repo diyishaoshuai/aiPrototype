@@ -245,7 +245,7 @@ export function mountApp(banner) {
     if(director.active)return
     if(walk)return
     routes.querySelector('[aria-current]')?.removeAttribute('aria-current')
-    const active=current?.key==='share'&&current.arg?basePage().key:current?.key
+    const active=current?.key==='share'&&current.arg?basePage().key:current?.fromMe?'me':current?.key
     const item=routes.querySelector('[data-route="'+active+'"]')
     if(!item)return
     item.setAttribute('aria-current','page')
@@ -255,14 +255,23 @@ export function mountApp(banner) {
     if(p.top<b.top+34)routes.scrollTop+=p.top-b.top-48
     if(p.bottom>b.bottom)routes.scrollTop+=p.bottom-b.bottom+18
   }
+  function pageInfo(p){
+    if(p.key==='anchor'&&p.leader){
+      const origin=p.fromMe?'me':'anchor'
+      return {...entries[origin],name:'贡献榜单',description:'切换趣味榜与推荐榜，查看对应的礼物贡献流水。',
+        rule:p.fromMe?'从「我的」进入，返回时直接回到「我的」。':'沿用主播中心所选周期，返回后保留选择。',links:[origin]}
+    }
+    if(p.key==='terms'&&p.arg)return {...entries.terms,name:p.arg}
+    return entryFor(p.key,p.arg)
+  }
   function panel(){
-    const info=entryFor(director?.bannerScene&&current.key==='room'?'demo':current.key,current.arg)
+    const info=director?.bannerScene&&current.key==='room'?entries.demo:pageInfo(current)
     const {name,group,description,rule,links,chapter}=info
     $('#journey').replaceChildren()
     $('#page-notes').innerHTML=`${walk?sceneNotes():''}<header><small>开发说明　/　${group}</small><h2>${name}</h2><p>${description}</p></header>
-    <section class="contents">${chapter==='broadcast'?'<p class="note-state">仅使用演示数据，不会真实开播或发送邀请</p>':''}${app.states(current)}<h3>交互规则</h3><p>${rule}</p>
+    <section class="contents">${chapter==='broadcast'?'<p class="note-state">仅使用演示数据，不会真实开播或发送邀请</p>':''}${current.fromMe?'':app.states(current)}<h3>交互规则</h3><p>${rule}</p>
     <h3>关联页面</h3>${links.map(key=>goBtn(key,entryFor(key,current.key==='profile'?current.arg||'1':'').name+icon('more'))).join('')}
-    <div class="note-state">${past.length?'返回至：'+entries[past.at(-1).key].name:'当前为演示起点'}<br>数据仅在本次演示中生效</div></section>
+    <div class="note-state">${past.length?'返回至：'+pageInfo(past.at(-1)).name:'当前为演示起点'}<br>数据仅在本次演示中生效</div></section>
     <footer><a href="./yunjing-guide.md" data-chapter="${chapter}" target="_blank" rel="noopener">查看对应需求${icon('doc')}</a></footer>`
     if(director.active&&!lab)director.paint()
   }
@@ -331,7 +340,7 @@ export function mountApp(banner) {
     if(layer.querySelector('.j-scroll'))layer.querySelector('.j-scroll').scrollTop=current.y
     room.inert=!isLive||current.sheet
     screen.inert=isLive||current.sheet
-    phone.setAttribute('aria-label',entryFor(current.key,current.arg).name)
+    phone.setAttribute('aria-label',pageInfo(current).name)
     panel()
     if(!keep)$('#page-notes').scrollTop=current.noteFrame||0
     $('#page-notes .contents').scrollTop=current.noteY||0
@@ -364,7 +373,7 @@ export function mountApp(banner) {
   }
   function replace(key,arg='',options={}){ future=[];move({...page(key,arg),...options}) }
   function back({completed=false}={}){
-    if(current?.key==='reward'&&current.stage===3)return finishFlow('invite',['reward','inviteList'])
+    if(current?.key==='reward'&&current.stage===3)return finishFlow('invite',['reward'])
     if(current?.key==='feedback'&&(current.picker||current.history))return app.handle('account','feedback-back')
     if(current?.key==='noble'&&current.rules)return app.handle('noble-rules','')
     if(current?.key==='numberShop'){
@@ -383,7 +392,7 @@ export function mountApp(banner) {
     if(current?.key==='requests'&&current.confirmSeat)return app.handle('keep-seat','')
     if(current?.key==='guildDesk'&&current.edit!=null)return app.handle('flow','gcCancel')
     if(current?.key==='guildDesk'&&current.tab)return app.handle('tab','0')
-    if(current?.key==='anchor'&&current.leader)return app.handle('flow','leader')
+    if(current?.key==='anchor'&&current.leader&&!current.fromMe)return app.handle('flow','leader')
     if(current?.orderId)return app.handle('bill-close','')
     if(current?.key==='complaint'&&current.describe){current.describe=false;return refresh(false)}
     if(current?.key==='tagEdit'&&current.adding){current.adding=false;return refresh(false)}

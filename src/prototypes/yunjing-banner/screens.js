@@ -52,9 +52,9 @@ const avatarId=n=>people[+n]?+n:0
 export function createScreens(api) {
  const {icon:I,esc:E,goBtn:G,act:A,go,back,home,replace,refresh,feedback:toast}=api
  const rooms=new Set('room viewerPK host playing linked onmic'.split(' '))
- const sheets=new Set('guildHosts card viewers heat speak miniApps tools effects font share gift mic roomMail beauty panel manage requests pk match result finish verify pay clear logout consent'.split(' '))
+ const sheets=new Set('hall guildHosts card viewers heat speak miniApps tools effects font share gift mic roomMail beauty panel manage requests pk match result finish verify pay clear logout consent'.split(' '))
  Object.keys(studioBases).forEach(key=>sheets.add(key))
- const under=k=>studioBases[k]||({beauty:'ready',panel:'host',manage:'host',requests:'host',pk:'host',match:'host',result:'host',finish:'host',verify:'me',pay:'wallet',clear:'settings',logout:'settings',consent:'splash'})[k]||'room'
+ const under=k=>studioBases[k]||({hall:'mine',beauty:'ready',panel:'host',manage:'host',requests:'host',pk:'host',match:'host',result:'host',finish:'host',verify:'me',pay:'wallet',clear:'settings',logout:'settings',consent:'splash'})[k]||'room'
  const S={
   photos:[9,1,2],traits:{gender:'女',height:'183',weight:'50',birthday:'1996-07-07'},name:'小鲸不熬夜',bio:'在云鲸，遇见同频的你',avatar:9,host:0,follow:new Set([2,5,8]),verified:false,
   posts:[{id:1,owner:1,text:'今晚准备了一首新歌，先放一小段排练花絮。\n你们想在直播间听完整版吗？',album:['mic','keys','music'],time:'今天 16:20',likes:28,replies:[{author:3,text:'今晚见！'}]},
@@ -220,12 +220,11 @@ export function createScreens(api) {
  function community(p){
   const k=p.key, i=avatarId(p.arg||2)
   if(k==='feed'){
-    const head=`<div class="j-head social-head"><b>云鲸广场</b></div>`
+    const head=`<div class="j-head social-head"><b>云鲸广场</b>${G('publish',I('plus')+'发动态')}</div>`
     const list=p.tab?S.posts.filter(x=>S.follow.has(x.owner)):S.posts
     return main(k,list.map(x=>post(x)).join('')||empty('暂无关注动态','home','去看看直播'),head,tabs(['推荐','关注'],p.tab))
   }
   if(k==='publish')return composePost(p)
-  if(k==='myfeed')return view('我的动态',S.posts.filter(x=>x.owner===null).map(x=>post(x)).join(''),{right:G('publish','发动态')})
   if(k==='picture')return pictureView(p.arg||'mic',frame)
   if(k==='detail')return detail(p)
   if(k==='messages'){
@@ -283,8 +282,8 @@ export function createScreens(api) {
    const guildId=own?S.guildId:flows.guildId(guild)
    const guildTile=guild?`<div class="bio-guild"><span>${E(guild)}</span>${guildId?'<b>ID '+guildId+'</b>':''}</div>`:''
    const tiles=`<div class="bio-tiles">
-     ${G('level','财富等级 · Lv.'+wealth+'<b>'+wealth+'富</b>')}
-     ${G('level','主播等级 · Lv.'+host+'<b>'+host+'皇冠</b>','host')}
+     <div class="bio-level">财富等级 · Lv.${wealth}<b>${wealth}富</b></div>
+     <div class="bio-level">主播等级 · Lv.${host}<b>${host}皇冠</b></div>
      ${guildTile}${G('hall','礼物展馆<b>'+face(0,5.1)+face(2,5.1)+'</b>',own?'self':i)}</div>`
    const list=S.posts.filter(x=>x.owner===(own?null:i))
    const menuItems=own?G('share','分享主页','mine'):G('chat','私信',i)+G('share','分享主页',i)+G('complaint','举报','user:'+i)+
@@ -330,7 +329,7 @@ export function createScreens(api) {
       `<div class="j-bill">${G('wallet','我的钱包<small>'+coins(S.gold)+' ›</small>')}${G('invite','邀请收益<small>查看明细 ›</small>')}</div>`+
       `<div class="lh-centers">${A('broadcast','主播中心','anchor')}${A('broadcast','公会中心','union')}</div>`+
       `<div class="lh-common"><b>常用功能</b><div>${tools.map(([id,name])=>G(id,`<i></i>${name}`)).join('')}</div></div>`+
-      block(link('ranking','榜单','','chart')+link('myfeed','','','heart')+link('following','关注直播','','tv')+
+      block(row('my-rank','榜单','','','chart')+row('my-posts','我的动态','','','heart')+
         link('support','客服','','headset')+link('verify','实名认证',S.verified?'已认证':'','lock')+link('settings','','','settings')),head)
    }
    if(own||k==='profile')return biography(p,i,own)
@@ -341,15 +340,16 @@ export function createScreens(api) {
    }
    if(k==='hallRule')return view('展馆规则',block(label('每周点亮')+para('按礼物分别累计收到数量。达到目标即可点亮，每周一 00:00 重新统计。')+label('展馆晋级')+para('甄选展馆连续 2 周满馆，可晋级巅峰展馆。')))
    if(k==='naming')return view('冠名用户',block(label(p.arg||'桂花')+person(4,'本周赠送 100 份',tag(4))))
-   if(k==='hall'){
+ }
+ function hallSheet(p){
      const names=['桂花','扇子','花灯','情书','恋爱小熊','踏青鹿鸣','心动讯号','榴莲','多喝水','塔罗秘语','狂欢夏日','盛世烟火','童话梦境','青鸾琴语','画中清澜']
      const owner=p.arg==='self'?E(S.name):p.arg!==''&&people[p.arg]?people[p.arg][0]:''
-     return view('礼物展馆',hero(owner?owner+' · 甄选展馆':'SELECT · 甄选展馆','2 / 15','本周已点亮　·　每周一 00:00 重置','violet')+
-       block(label('甄选礼藏 · 15 款')+`<div class="j-gifts">${names.map((n,i)=>{
+     return A('back','','','j-backdrop','关闭展馆')+`<section class="j-sheet hall-sheet" role="dialog" aria-label="礼物展馆">
+       <div class="hall-heading"><b>${owner?owner+' · ':''}甄选展馆</b>${G('hallRule','查看规则')}${A('back',I('close'),'','','关闭')}</div>
+       <div class="j-scroll">${block(label('本周已点亮 2 / 15')+`<div class="j-gifts">${names.map((n,i)=>{
         const item=`${giftArt(n)}${n}<small>${i<2?100:0}/${i<4?100:1}</small>`
         return i<2?G('naming',item+'<small>查看冠名</small>',n):'<div>'+item+'</div>'
-       }).join('')}</div>`+para('连续 2 周满馆，可自动晋级巅峰展馆。')),{right:G('hallRule','规则')})
-   }
+       }).join('')}</div>`+para('每周一 00:00 重置，连续 2 周满馆可晋级巅峰展馆。'))}</div></section>`
  }
  function hero(label,value,sub,cls=''){
    return `<div class="j-hero ${cls}">${label}<strong>${value}</strong><small>${sub}</small>${I('star')}</div>`
@@ -376,16 +376,16 @@ export function createScreens(api) {
  function shopFrame(p){
    const bag=p.key==='bag',target=bag?'store':'bag'
    const which=catalog[p.key][p.tab]
-   const order=bag?catalog.bag:[6,...catalog.store]
-   const names=[...categories,'推荐']
-   const strip=order.map((x,i)=>A('shop-tab',`<i class="shop-${['car','entry','no','frame','gift','sign','gift'][x]}"></i><span>${names[x]}</span>`,x===6?'top':catalog[p.key].indexOf(x),'shop-cat '+((p.recommended?x===6:x===which)?'on':''))).join('')
-   const head=`<div class="j-head">${A('back',I('back'))}<b>${bag?'背包':''}</b><div>${bag?'':G('wallet','<i class="fund-icon coin"></i>'+num(S.gold))}${A('catalog',bag?'商城':'背包',target)}</div></div>`
-   return {cls:'shop-ui',head,top:`<div class="shop-strip">${strip}</div>`}
+   // 展示顺序与商品编号分开，跨商城/背包切换时仍以商品类别定位。
+   const order=bag?[3,0,1,2,4,5]:catalog.store
+   const strip=order.map(x=>A('shop-tab',`<i class="shop-${['car','entry','no','frame','gift','sign'][x]}"></i><span>${bag&&x===1?'进场飘条':categories[x]}</span>`,x,'shop-cat '+(x===which?'on':''))).join('')
+   const head=`<div class="j-head">${A('back',I('back'))}<b>${bag?'背包':'商城'}</b><div>${A('catalog',bag?'商城':'背包',target)}</div></div>`
+   return {cls:bag?'shop-ui':'shop-ui store-catalog',head,top:`<div class="shop-strip">${strip}</div>`}
  }
  function collection(p,selected=''){
    const bag=p.key==='bag',target=bag?'store':'bag'
    const which=catalog[p.key][p.tab]
-   const list=p.recommended?['00','03','10','30','50']:goods[which].map((_,i)=>''+which+i)
+   const list=goods[which].map((_,i)=>''+which+i)
    const items=list.map(code=>{
      const [name,illustration,cost,days]=goods[code[0]][code.slice(1)]
      const has=S.inv.includes(code)
@@ -394,9 +394,8 @@ export function createScreens(api) {
      const state=worn?'已佩戴':has?'已拥有':cost?'<i class="fund-icon coin"></i>'+coins(cost):'活动获取'
      return G(bag?'wear':'product',`<div class="shop-tile ${selected===code?'picked':''}"><small>${days?days+'天':'已领取'}</small>${code[0]==='2'?'<i class="shop-no"></i>':illustration}</div><b>${name}</b><small>${state}</small>`,code)
    }).join('')
-   const tools=bag?'':`<div class="shop-links">${G('purchaseLog',I('list')+' 购买记录')}</div>`
    const content=items?`<div class="shop-grid">${items}</div>`:empty('还没有'+categories[which]+'装扮')+big('catalog','前往商城',target)
-   return view('',tools+content,shopFrame(p))
+   return view('',content,shopFrame(p))
  }
  function product(p){
     const bag=p.key==='wear'
@@ -432,7 +431,10 @@ export function createScreens(api) {
    if(k==='wallet')return view('我的钱包',balance()+
     block(label('充值金币')+`<div class="j-prices">${amounts.map((n,i)=>A('amount',`<strong><i class="fund-icon coin"></i> ${n}万</strong><small>￥${n}</small>`,i,i===S.amount?'picked':'')).join('')}</div>`)+
     block(label('充值方式')+`<div class="j-payway">${[1,0,2].map(i=>A('channel','<i>'+['支','微','♪'][i]+'</i>'+channels[i],i,i===S.channel?'picked':'')).join('')}</div>`),
-    {top:payTabs(k),right:G('rechargeLog','充值记录'),cls:'j-white',bottom:`<div class="j-payfoot">${G('terms','模拟充值 · 仅用于演示，不会实际扣款')}<div class="j-foot"><b>¥${amounts[S.amount]}.00<small>到账 ${amounts[S.amount]} 万金币</small></b>${big('nav','确认购买','pay')}</div></div>`})
+    {top:payTabs(k),right:G('rechargeLog','充值记录'),cls:'j-white',bottom:`<div class="j-payfoot">
+      <div class="charge-terms"><label><input type="checkbox" ${p.chargeAgreed===false?'':'checked'} id="charge-agree">充值代表已阅读并同意</label>
+        ${A('nav','《云鲸充值协议》','terms:云鲸充值协议')}${A('nav','《充值安全协议》','terms:充值安全协议')}</div>
+      <div class="j-foot"><b>¥${amounts[S.amount]}.00<small>到账 ${amounts[S.amount]} 万金币</small></b>${big('nav','确认购买','pay')}</div></div>`})
    if(k==='points'){
      const value=p.value??'1000'
      return view('我的钱包',hero('积分余额',num(S.point),'积分','violet') +
@@ -474,19 +476,12 @@ export function createScreens(api) {
        ${rows.map((v,n)=>`<div class="grade-row"><span>${host?n===5?'超主':'一二三四五'[n]+'星主播':`LV${v} – LV${n===9?100:v+9}`}</span><i class="${host?'v':'u'}-medal${n}"></i><span>${v}</span></div>`).join('')}`,
        {cls:'grades '+(host?'sky':'sun'),head:top})
    }
-   if(k==='noble'||k==='privilege'){
+   if(k==='noble'){
      if(k==='noble'&&p.rules)return view('贵族规则',block(label('贵族等级与权益')+para('不同贵族等级对应不同的特权。在贵族页切换等级，可查看该等级的权益。')+para('当前为规则页预览，不代表正式权益配置。')),{head:`<div class="j-head">${A('back',I('back'))}<b>贵族规则</b><span></span></div>`})
      const tiers=['男爵','子爵','伯爵','侯爵','公爵','国王']
      const list=['贵族标记','头像框','公聊勋章','贵族铭牌','发言气泡','进场特效','贵族弹幕','防禁言','防被踢','榜单隐身','独特座驾','神秘人']
-     if(k==='privilege'){
-       const fromTier=api.prev?.key==='noble'
-       const tier=fromTier?tiers[api.prev.tab]:'贵族'
-       return view('贵族权益',hero(tier+' · 权益预览',p.arg||list[0],'当前未解锁')+block(label('使用说明')+
-         para('达到对应贵族等级后可享该权益。具体开放等级以贵族规则为准。')+
-         (fromTier?row('back','返回'+tier+'权益'):link('noble'))))
-     }
-     return view('贵族',tabs(tiers,p.tab)+`<div class="noble-pic rank-${p.tab}"><b>${tiers[p.tab]}</b><small>未解锁 · 权益预览</small></div>`+block(label('贵族特权')+
-      '<div class="j-tiles noble-list">'+list.map((n,i)=>G('privilege','<i>'+I(['medal','me','star','doc','msg','video','sound','mic','lock','chart','store','explore'][i])+'</i>'+n,n)).join('')+'</div>'),{right:A('noble-rules','规则 ›')})
+     return view('贵族',tabs(tiers,p.tab)+`<div class="noble-pic rank-${p.tab}"><b>${tiers[p.tab]}</b><small>贵族权益</small></div>`+block(label('贵族特权')+
+      '<div class="j-tiles noble-list">'+list.map((n,i)=>'<div><i>'+I(['medal','me','star','doc','msg','video','sound','mic','lock','chart','store','explore'][i])+'</i>'+n+'</div>').join('')+'</div>'),{right:A('noble-rules','规则 ›')})
    }
  }
  const accounts=createAccount({S,api,A,G,I,E,view,pic,person,empty,block,label,para,link,tabs,big,choosePic,hero})
@@ -497,7 +492,7 @@ export function createScreens(api) {
    if(k==='about')return view('关于云鲸',logo+block(link('terms')+link('privacy','隐私协议')+
      ['主播协议','互动规范','用户充值协议'].map(name=>A('nav','<span>'+name+'</span>'+I('more'),'terms:'+name,'j-row')).join('')),{cls:'settings-ui'})
    if(['privacy','terms'].includes(k)){
-     if(k==='terms'&&p.arg)return view(E(p.arg),block(label('云鲸'+E(p.arg))+para('协议阅读页示意，非正式协议。')))
+     if(k==='terms'&&p.arg)return view(E(p.arg),block(label(E(p.arg))+para('协议阅读页示意，非正式协议。')))
      return view(t,block(label('云鲸'+t)+para('以下为协议阅读页示意，非正式协议。')+label(k==='terms'?'一、平台服务':'一、信息使用')+
        para(k==='terms'?'云鲸提供观看直播、发布动态与互动交流等服务。请遵守社区约定，尊重他人。':'请在使用前了解相关信息的用途。只有当你使用特定功能时，才会涉及相应权限。')+
        label(k==='terms'?'二、账号安全':'二、用户权利')+para('请妥善保管个人信息。如需帮助，可前往「我的」联系平台客服。')+big('back','我知道了')))
@@ -641,6 +636,7 @@ export function createScreens(api) {
    // 礼物弹窗只滚动网格，沿用页面的滚动位置保存与恢复。
    const body=content=>k==='gift'||k==='hostGifts'?content:`<div class="j-scroll">${content}</div>`
    const wrap=(content,name=entries[k].name)=>`<button class="j-backdrop" data-action="back" aria-label="关闭面板"></button><div class="j-sheet" role="dialog" aria-label="${name||entries[k].name}">${name?header(name,A('back',I('close'),'','','关闭')):''}${body(content)}</div>`
+   if(k==='hall')return hallSheet(p)
    if(k==='beauty'||studioBases[k])return studio.sheet(p,wrap)
    const confirm=(description,cta,op)=>`<div class="ui-shade"><section class="safe-confirm" role="dialog"><h3>${description}</h3>${para(op==='clear'?'仅清除本地演示缓存。':'退出后需重新登录演示账号。')}<div>${A('back','取消')}${A(op,cta)}</div></section></div>`
    const h=S.host
@@ -968,7 +964,10 @@ export function createScreens(api) {
     case 'edit-history':p.editing=!p.editing;break
     case 'keyword':p.q=S.recent[n];break
     case 'erase':if(arg==='all')S.recent=[];else S.recent.splice(n,1);if(!S.recent.length)p.editing=false;break
+    case 'my-rank':return go('anchor','',{leader:true,fromMe:true})
+    case 'my-posts':return go('mine')
     case 'nav':
+      if(arg==='pay'&&p.key==='wallet'&&p.chargeAgreed===false)return toast('请先阅读并同意充值相关协议')
       if(arg.startsWith('terms:'))return go('terms',arg.slice(6))
       if(arg==='login'&&p.key==='consent'){S.agree=false;return home('login')}
       if(arg==='verify'){
@@ -1015,7 +1014,7 @@ export function createScreens(api) {
       const text=v('#draft')
       if(!text&&!p.images?.length)return toast('请添加正文或照片')
       S.posts.unshift({owner:null,text,album:p.images||[],id:S.posts.length+1,time:'刚刚',replies:[],likes:0})
-      if(['feed','myfeed'].includes(api.prev?.key)){api.prev.y=0;api.prev.tab=0;back({completed:true})}else home('feed')
+      if(api.prev?.key==='feed'){api.prev.y=0;api.prev.tab=0;back({completed:true})}else home('feed')
       return toast('已发布到本地动态')
     }
     case 'comment':if(!v('#typed'))return toast('请输入评论');item.replies.push({author:null,text:v('#typed'),replyTo:p.replyIndex!=null?titleOf(item.replies[p.replyIndex].author):null});delete p.replyIndex;p.typed='';p.scrollEnd=true;break
@@ -1077,8 +1076,8 @@ export function createScreens(api) {
     }
     case 'shop-tab':
       if(n===2&&p.key!=='bag')return replace('numberShop')
-      if(p.key==='numberShop')return replace('store','',{tab:arg==='top'?0:n,recommended:arg==='top'})
-      p.recommended=arg==='top';p.tab=p.recommended?0:n;p.y=0;return refresh(false)
+      if(p.key==='numberShop')return replace('store','',{tab:n})
+      p.tab=n;p.y=0;return refresh(false)
     case 'catalog':{
       const category=p.key==='numberShop'?2:catalog[p.key][p.tab]
       if(arg==='store'&&category===2)return go('numberShop')
@@ -1089,7 +1088,7 @@ export function createScreens(api) {
       const [name,,cost]=goods[arg[0]][arg[1]]
       if(!cost||S.inv.includes(arg))return
       if(S.gold<cost)return go('wallet')
-      S.gold-=cost;S.inv.push(arg);S.purchases.unshift(arg);replace('wear',arg);return toast(name+' 已放入背包')
+      S.gold-=cost;S.inv.push(arg);replace('wear',arg);return toast(name+' 已放入背包')
     }
     case 'wear':if(!S.inv.includes(arg))return;S.wear[arg[0]]=S.wear[arg[0]]===arg?'':arg;toast(S.wear[arg[0]]?'佩戴成功':'已取消佩戴');break
     case 'size':S.font=n;break
@@ -1279,6 +1278,7 @@ export function createScreens(api) {
  }
  setInterval(tick,500)
  document.addEventListener('change',e=>{
+   if(api.page.key==='wallet'&&e.target.id==='charge-agree')api.page.chargeAgreed=e.target.checked
    if(api.page.key==='guildDesk'&&e.target.id==='gc-range'){
      api.page.period=+e.target.value;return refresh(false)
    }

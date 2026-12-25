@@ -1,7 +1,7 @@
 // 公会长中心。流水来自礼物明细，积分和两类收益是独立示例，不从面值推算分成。
 export function guildCenter(ctx,p,{days,weekSize,dateNow,sample,metrics,record,dialog,detail}){
  const {S,A,G,I,E,view,block:B,label:L,para:P,empty,person,face,people,num,uid}=ctx
- const guild=S.guild,{members,pending,sent,receipts}=guild
+ const guild=S.guild,{members,pending,receipts}=guild
  const F=(key,label,cls='')=>A('flow',label,key,cls)
  const tab=(n,name)=>A('tab',name,n)
  const tools=[['people','主播管理',2],['doc','入会审核',4],['settings','比例调整',5]]
@@ -22,7 +22,6 @@ export function guildCenter(ctx,p,{days,weekSize,dateNow,sample,metrics,record,d
  }
  if(t===4)return page('入会审核',(pending.length?B(pending.map(i=>person(i,'申请加入 · ID: '+uid(i),F('reject:'+i,'拒绝')+F('accept:'+i,'同意','j-follow'))).join('')):empty('暂无待审核申请'))+
    (guild.reviewed?.length?L('处理记录')+B(guild.reviewed.map(([i,result])=>person(i,result)).join('')):''),{right:home,bottom:P('提示：48 小时后将无法进行确认')})
- if(t===3)return page('邀请加入',ctx.link('memberFind')+([...sent].map(i=>person(i,'已邀请')).join('')||P('暂无已发送的邀请')),{right:home})
  const ranges=['今日','本周','上周','本月']
  const bounds=[[0,1],[0,weekSize],[weekSize,weekSize+7],[0,dateNow.getUTCDate()]]
  const range=p.period??0
@@ -53,5 +52,5 @@ export function guildCenter(ctx,p,{days,weekSize,dateNow,sample,metrics,record,d
    B('<h3>'+picker+tab(1,'数据详情 ›')+'</h3>'+grid(history.slice(...bounds[range])),'gc-summary')+
    B('<h3>基础功能</h3><div class="u-menu">'+tools.map(([ic,title,i])=>tab(i,I(ic)+title)).join('')+'</div>','gc-summary')+
    '<div class="gc-today"><b>今日数据 ('+receipts.length+' / '+(members.length+1)+')</b>　开播人数 / 公会总人数</div>'+
-   (cards||P('今日暂无开播记录'))+'<div class="gc-buttons">'+tab(3,'邀请加入')+F('board','公会公告')+'</div>')
+   (cards||P('今日暂无开播记录')))
 }

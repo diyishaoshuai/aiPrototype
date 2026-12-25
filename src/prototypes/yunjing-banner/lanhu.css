@@ -434,8 +434,8 @@
 .bio-body .j-tabs button{flex:none;font-size:4.3cqw;background:none;padding:2.2cqw 1cqw;color:#242535;box-shadow:none;position:relative}
 .bio-body .j-tabs button.on:after{content:'';position:absolute;bottom:0;left:1cqw;width:9.8cqw;height:.88cqw;background:#ff2d68;border-radius:2cqw}
 .bio-tiles{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;margin:3cqw -2cqw 0}
-.bio-tiles :is(button,.bio-guild){background:#fff8eb url('./assets/lanhu/level.webp') right 2cqw center/10cqw auto no-repeat;text-align:left;border-radius:2.4cqw;min-height:15cqw;padding:2cqw 3cqw;color:#c47117;font-size:3cqw}
-.bio-tiles button:nth-child(2){background-image:url('./assets/lanhu/studio.webp');background-color:#fff0f5;color:#d11166}
+.bio-tiles :is(button,.bio-guild,.bio-level){background:#fff8eb url('./assets/lanhu/level.webp') right 2cqw center/10cqw auto no-repeat;text-align:left;border-radius:2.4cqw;min-height:15cqw;padding:2cqw 3cqw;color:#c47117;font-size:3cqw}
+.bio-tiles :is(button,.bio-level):nth-child(2){background-image:url('./assets/lanhu/studio.webp');background-color:#fff0f5;color:#d11166}
 .bio-tiles button[data-to=noble]{background-image:url('./assets/lanhu/noble.webp');background-color:#f3eeff;color:#7155ae}
 .bio-tiles button[data-to=hall]{background-image:url('./assets/lanhu/reward.webp');background-color:#fff3d5;color:#a55914}
 .bio-tiles b{display:block;font-size:4cqw;margin-top:.4cqw}
@@ -452,12 +452,12 @@
 .bio-person small span+span{background:linear-gradient(110deg,#ffb13a,#ff7620)}
 #screen .bio-person small svg{width:3.2cqw;height:3.2cqw;stroke-width:2}
 .bio-body .bio-tiles{margin:3cqw 0 0;grid-template-columns:repeat(2,minmax(0,1fr))}
-.bio-body .bio-tiles :is(button,.bio-guild){position:relative;background-image:none;padding:1.6cqw 12cqw 1.6cqw 2.6cqw;min-height:14.3cqw;font-size:3.1cqw;line-height:1.35}
-.bio-body .bio-tiles :is(button,.bio-guild):after{content:"";position:absolute;right:1.5cqw;top:50%;transform:translateY(-50%);width:10cqw;height:10cqw;background:var(--emblem) center/contain no-repeat;mix-blend-mode:multiply}
-.bio-body .bio-tiles button:first-child{--emblem:url('./assets/lanhu/level.webp')}
-.bio-body .bio-tiles button:first-child:after{filter:hue-rotate(122deg) saturate(1.4)}
-.bio-body .bio-tiles button:nth-child(2){--emblem:url('./assets/lanhu/noble.webp')}
-.bio-body .bio-tiles button:nth-child(2):after{filter:hue-rotate(-55deg)}
+.bio-body .bio-tiles :is(button,.bio-guild,.bio-level){position:relative;background-image:none;padding:1.6cqw 12cqw 1.6cqw 2.6cqw;min-height:14.3cqw;font-size:3.1cqw;line-height:1.35}
+.bio-body .bio-tiles :is(button,.bio-guild,.bio-level):after{content:"";position:absolute;right:1.5cqw;top:50%;transform:translateY(-50%);width:10cqw;height:10cqw;background:var(--emblem) center/contain no-repeat;mix-blend-mode:multiply}
+.bio-body .bio-tiles .bio-level:first-child{--emblem:url('./assets/lanhu/level.webp')}
+.bio-body .bio-tiles .bio-level:first-child:after{filter:hue-rotate(122deg) saturate(1.4)}
+.bio-body .bio-tiles :is(button,.bio-level):nth-child(2){--emblem:url('./assets/lanhu/noble.webp')}
+.bio-body .bio-tiles :is(button,.bio-level):nth-child(2):after{filter:hue-rotate(-55deg)}
 .bio-body .bio-tiles .bio-guild{min-width:0;display:flex;flex-direction:column;justify-content:center;background-color:#f3eeff;--emblem:url('./assets/lanhu/guild.webp');color:#8052cb}
 .bio-tiles .bio-guild span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bio-body .bio-tiles b{font-size:3.85cqw}
@@ -759,12 +759,12 @@ main:not(.banner-lab) .room:has(.wave-goal) .bounds{top:calc(44.5cqw + var(--pad
 .shop-back{height:100%}
 #screen .j-page.shop-ui{background:linear-gradient(158deg,#ffe8f1,#eee6ff 34cqw,#fff 65cqw)}
 .shop-ui .j-head{background:none}
-.shop-ui .j-head>div,.shop-ui .j-head>div button,.shop-links button{display:flex;align-items:center;gap:1cqw}
+.shop-ui .j-head>div,.shop-ui .j-head>div button{display:flex;align-items:center;gap:1cqw}
 .shop-ui .j-head>div button{background:white;border-radius:5cqw;font-size:3.22cqw;padding:2cqw 3cqw}
 .shop-ui .fund-icon{width:3.5cqw}
 .shop-strip{display:flex;overflow:auto;scrollbar-width:none;padding:2cqw;flex:none}
 .shop-cat{flex:0 0 19.2cqw;display:grid;justify-items:center;gap:1.2cqw}
-.shop-cat span{padding:.9cqw 3.2cqw;font-size:3.55cqw;border-radius:8cqw}
+.shop-cat span{padding:.9cqw 1.6cqw;white-space:nowrap;font-size:3.55cqw;border-radius:8cqw}
 .shop-cat.on span{color:#c32154;background:#fff8fa;font-weight:700}
 .shop-cat i,.shop-tile>i,.shop-art>i{display:block;height:12.6cqw;width:100%;background:center/contain no-repeat;mix-blend-mode:multiply;font-style:normal}
 i.shop-car{background-image:url('./assets/lanhu/shop-car.webp')}
@@ -775,7 +775,9 @@ i.shop-gift{background-image:url('./assets/lanhu/shop-gift.webp')}
 i.shop-dragon{background-image:url('./assets/lanhu/shop-dragon.webp')}
 i.shop-sign{background-image:url('./assets/lanhu/shop-sign.webp')}
 .shop-ui .j-scroll{background:#fff;padding:2.8cqw 3cqw 6cqw;border-radius:5cqw 5cqw 0 0}
-.shop-links{display:flex;justify-content:space-between;font-size:3cqw;color:#64566a;margin-bottom:2.4cqw}
+.store-catalog .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4cqw 2.8cqw}
+.store-catalog .shop-tile{aspect-ratio:1.1}
+.store-catalog .shop-tile .yj-item{width:29cqw}
 .shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw 2cqw}
 .shop-tile{aspect-ratio:.9;background:linear-gradient(#f0f5ff,#faf5fd);padding:1cqw;position:relative;border-radius:2.8cqw;display:grid;align-items:center}
 .shop-tile.picked{background:#ffe6f0;box-shadow:inset 0 0 0 1px #ff81a9}
@@ -1011,7 +1013,8 @@ i.shop-sign{background-image:url('./assets/lanhu/shop-sign.webp')}
 .noble-pic b{display:block;font-size:13cqw}
 .noble-pic small{font-size:3.4cqw}
 .noble-list{grid-template-columns:repeat(4,minmax(0,1fr));font-size:3.1cqw}
-#screen .noble-list button i{background:linear-gradient(#fff5dc,#ffd9bb);color:#99491b}
+.noble-list>div{display:grid;justify-items:center;align-content:start;gap:2cqw}
+#screen .noble-list>div i{background:linear-gradient(#fff5dc,#ffd9bb);color:#99491b}
 #screen .j-page.splash-1{background:linear-gradient(120deg,#ffe6dc,#ffebfa)}
 .splash-2 .lh-welcome{clip-path:inset(0 0 30%)}
 #screen .j-page.splash-0,#screen .j-page.splash-2{background:white}
