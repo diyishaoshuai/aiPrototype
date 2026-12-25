@@ -1,5 +1,7 @@
-import { copyFile, mkdir, readFile, writeFile, readdir } from 'node:fs/promises'
-import { join } from 'node:path'
+import { build } from 'vite'
+import { copyFile, mkdir, readFile, writeFile, readdir, rename } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { prototypeImages } from './prototype-images.mjs'
 import { guideDocument } from '../src/utils/guideDocument.js'
 import chapters from '../src/prototypes/yunjing-banner/chapters.js'
 
@@ -20,19 +22,32 @@ const nav = doc.headings.filter(h=>h.level===2)
 const html = (await read(join(viewer,'index.html')))
   .replace('<!--directory-->',()=>nav)
   .replace('<!--document-->',()=>'<h1>'+doc.title+'</h1><p>'+doc.intro+'</p>'+doc.html)
-const demo = (await read(join(source,'index.html')))
-  .replace('../../styles/live-workspace.css','./live-workspace.css')
-  .replace('./yunjing-guide.md','./requirements.md')
-await mkdir(join(output,'assets'))
+// Bundle only the demo's dependency graph. Do not load the hub's config,
+// public directory, environment or router into the visitor site.
+await build({
+  configFile: false, root: resolve(source), base: './', publicDir: false, envFile: false,
+  plugins: [prototypeImages({visitor:true}), {
+    name: 'visitor-guide',
+    transformIndexHtml: html => html.replace('./yunjing-guide.md','./requirements.md')
+  }],
+  build: {
+    outDir: resolve(output), emptyOutDir: false, assetsInlineLimit: 0,
+    reportCompressedSize: false, rollupOptions: { output: { assetFileNames: 'assets/[name]-[hash][extname]' } }
+  },
+  logLevel: 'warn'
+})
+await rename(join(output,'index.html'),join(output,'demo.html'))
 await write('index.html',html)
-await write('demo.html',demo)
 await write('requirements.md',md)
-for (const file of ['banner.js','banner.css','assets/host.png','assets/presenters.png'])
-  await copy(join(source,file),file)
 for (const file of ['view.js','view.css']) await copy(join(viewer,file),file)
 await copy('src/styles/live-workspace.css','live-workspace.css')
-for (const file of await readdir(output)) {
+for (const file of await readdir(output,{recursive:true})) {
   if(file==='assets') continue
+  if(file.startsWith('assets')) {
+    if (!/^assets[\\/][\w-]+-[\w-]{8,16}\.(webp|png|jpe?g|js|css)$/.test(file))
+      throw Error('Unexpected visitor asset: '+file)
+    if(/\.(webp|png|jpe?g)$/.test(file)) continue
+  }
   if(/prototype\.filingservice\.cn|\/dashboard|\/preview\/|mockPrototypes|live-pk-link|admin-overview|sourceMappingURL|\/\.\.\//i.test(await read(join(output,file))))
     throw Error('Unexpected external dependency in '+file)
 }

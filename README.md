@@ -30,7 +30,7 @@ npm run preview -- --host 127.0.0.1
 
 | 原型 | 项目 ID | 演示内容 |
 | --- | --- | --- |
-| 云鲸直播间 | `yunjing-banner` | 单屏展示观众视角的直播间，包含榜单轮播、公屏与礼物连击。选择左右吸附、弹幕避让、收起与展开、点击与防误触、边界与中断分步演示，或连续播放全部 16 步。可直接接手拖动，也可切换自由操作。[需求文档 v0.1](src/prototypes/yunjing-banner/yunjing-guide.md) |
+| 云鲸直播间 | `yunjing-banner` | 默认打开普通首页，公会长可开播及管理公会。11 条多人互动、51 条单人流程；两位主播独立匹配与确认，观众同步观赛、上麦与送礼。支持自动演示及手动操作，Banner 可独立演示。[需求文档 v0.1](src/prototypes/yunjing-banner/yunjing-guide.md) |
 | 云麓后台活动统计 | `activity-statistics` | 默认查询今日。用户活动统计支持逐日查询、最近 7 天汇总和赠送用户查询；主播活动统计支持核对实发金额、模拟申请结算。模拟用户 ID 1001003，主播 ID 2001001 |
 | 后台运营数据概览 | `admin-overview` | 模拟开播主播、在线用户及充值数据，可切换今日、近 7 天、近 30 天及充值渠道 |
 | 直播间重构 | `live-pk-link` | 两位主播和一位观众联动，演示主播连线、观众连麦、PK、随机匹配和赛后处理；可切换标准版、云麓版、燃 Live 版 |
@@ -119,6 +119,14 @@ node --test src/prototypes/live-pk-link/workbench-scenes.test.js
 仅云鲸直播间使用 prototypeview.filingservice.cn 下的 /p/固定码/。正式站从卡片或预览页复制链接。个人站内打开为 /workspace/yunjing-banner；旧单件入口只转交文档和章节定位参数。其他原型路由不变。
 
 独立访客页只打包云鲸演示、图片、需求文档及通用样式。执行 `node scripts/build-yunjing-view.mjs <空目录>` 可本地生成。发布先校验访客站 HTTPS 和 404，再将固定分享码注入个人站构建。分享码及备份保存在服务器 /var/lib/prototypeview.filingservice.cn 的 private 和 backup 子目录；迁移时一起保留，勿重新生成，勿提交到源码仓库。本机开发如需正式链接，用忽略提交的 .env.local 配置 VITE_YUNJING_CODE。
+
+## 构建时的资源优化
+
+Node.js 24 下先执行 `npm install`。主站构建和云鲸单件构建共用 [图片处理插件](scripts/prototype-images.mjs)，不覆盖源图，不改变离线 HTML 的内嵌方式。新原型的 PNG/JPEG 请放在对应源码目录，用 HTML、CSS 或 JS 静态引用。构建时对不小于 16 KiB 的静态图片尝试 WebP，变小才采用。已有 WebP、动图不重复转码。目录封面在原型登记表用 `coverImage: '/covers/文件名'` 指向原图，发布时只输出已登记的封面。
+
+云鲸首页卡片和头像使用缩略图，直播间与照片查看使用原尺寸图片。直接打开需求文档链接时，首次切到演示才加载原型。访客页的 HTML 和固定文件每次校验，带内容指纹的资源缓存一年；访客站 Nginx 对文本启用 Gzip，主站的响应头仍由原有站点配置管理。
+
+发布前运行 [资源测试](scripts/prototype-images.test.mjs)。本地复核时，将环境变量 `YJ_VIEW_DIR` 指向已生成的访客目录，再执行 `node --test scripts/prototype-images.test.mjs`。测试检查图片尺寸、资源引用和分享路径的允许范围。访客站首次迁移只接受仓库原版 HTTPS 配置，自动备份并校验；若服务器配置另有改动则停止，不覆盖。
 
 ## 部署
 

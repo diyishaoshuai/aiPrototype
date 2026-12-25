@@ -23,13 +23,13 @@ const chapters = ['gestures', 'limits', 'checks']
 const notes = {
   room: [
     'FR-06', '顶部资料与榜单',
-    ['主播与观众', '左侧为主播头像、昵称、等级标识和关注按钮；右侧为观众头像、在线人数和退出按钮。', '第二排', '左侧为热力榜，中央轮播主播日榜和用户日榜，右侧显示公会。点中间可手动切换。'],
+    ['主播与观众', '左侧为主播头像、昵称及 ID、等级标识和关注按钮；右侧为观众头像、在线人数和退出按钮。', '第二排', '左侧为热力榜，中央轮播主播日榜和用户日榜，右侧显示公会。点中间可手动切换。'],
     ['空间不足', '昵称和公会名过长时单行省略，退出入口和关注按钮保持可见。', '展示范围', '未加入公会时不显示公会入口。'],
     ['AC-11 · 顶部布局', '确认头像、人数和退出不重叠。', 'AC-12 · 重新进入', '退出后重新进入直播间，活动入口恢复默认位置。']
   ],
   public: [
     'FR-07', '公屏与操作栏',
-    ['发言和送礼', '公屏左上方展示送礼连击。发言依次为等级图标、数字、昵称、正文；进房和送礼消息分行。', '活动位与操作栏', '右侧展示可拖拽的活动入口。底栏依次为输入、连麦、消息、更多和礼物。'],
+    ['发言和送礼', '公屏左上方展示送礼连击。发言依次为等级图标、数字、昵称、正文；进房和送礼消息分行。', '活动位与操作栏', '右侧展示可拖拽的活动入口。底栏依次为输入、连麦、互动玩法、礼物和更多。'],
     ['弹幕避让', '公屏保留整块安全区，拖到这里松手会回到右侧。', '演示边界', '只演示布局和手势，不会发言、关注、充值或赠礼。'],
     ['AC-13 · 消息', '长消息自然换行，不挤入活动区或底部操作栏。', 'AC-14 · 联合验收', '把活动入口拖到左下公屏后松手，确认靠右展开。向外拖可收起。']
   ],
@@ -96,7 +96,7 @@ function describe(next = scene, index = tab) {
   if (changed) {
     $('.spec .contents').scrollTop = 0
     // 只在目录内部跟随当前项，不带动演示画布和外层页面。
-    const list = $('.catalog .contents')
+    const list = $('.catalog > .contents:not(#routes)')
     const item = list.querySelector('[aria-current]').getBoundingClientRect()
     const frame = list.getBoundingClientRect()
     if (item.top < frame.top) list.scrollTop += item.top - frame.top
@@ -155,10 +155,7 @@ function reset() {
   $('.vacant').hidden=true
   $('.room').inert=false
   stopDemo()
-  route = ''
-  step = 0
   follow()
-  renderGuide()
   cancel()
   dock = { side:'right', y:null }
   toast.hidden = true
@@ -167,7 +164,7 @@ function reset() {
   explain('start')
   settle()
 }
-function tap() {
+function tap(simulated=false) {
   if (dock.folded) {
     dock.folded = false
     settle(true)
@@ -180,6 +177,7 @@ function tap() {
   clearTimeout(toastTimer)
   toast.hidden = false
   toastTimer = setTimeout(() => { toast.hidden = true },1400)
+  if (!simulated) $('.room').dispatchEvent(new Event('yj-event'))
 }
 
 function begin(event) {
@@ -196,10 +194,8 @@ function begin(event) {
 banner.addEventListener('pointerdown',event => {
   if (!event.isPrimary || event.button !== 0) return
   // 保持画布不动，直接在指针此刻的位置接手，不改变手机的尺寸。
-  if (busy || playing) {
-    if (gesture?.id === -1) release()
+  if (busy) {
     stopDemo()
-    renderGuide()
   }
   if (!gesture) begin(event)
 })
@@ -257,7 +253,7 @@ function finish(event) {
   if (!g.moving) {
     const r = (dock.folded ? handle : banner).getBoundingClientRect()
     if (event.clientX >= r.left && event.clientX <= r.right &&
-        event.clientY >= r.top && event.clientY <= r.bottom) tap()
+        event.clientY >= r.top && event.clientY <= r.bottom) tap(g.id===-1)
     else settle(true)
   } else if (dock.folded) {
     if (g.open) tap()
@@ -279,208 +275,86 @@ banner.addEventListener('contextmenu',event => event.preventDefault())
 for (const type of ['pointercancel','lostpointercapture']) {
   banner.addEventListener(type,event => { if (event.pointerId === gesture?.id) cancel() })
 }
-// 起始停靠状态用于直接跳步；手势路径为可拖范围的比例，偏移量为逻辑像素。
-const bottom = { side:'right', height:1 }
-const right = { side:'right', height:.36 }
-const left = { side:'left', height:.36 }
-const scenes = {
-  snap: ['左右吸附', [
-    [bottom, 'move', '沿右侧向上拖', '松手后保留新高度，仍靠右显示。', [[.89,.36]]],
-    [right, 'dock', '拖过中线', '中心进入左半区，松手贴左。', [[.26,.36]]],
-    [left, 'dock', '回到右侧', '在右半区松手，水平吸附到右侧。', [[.73,.56]]]
-  ]],
-  chat: ['弹幕避让', [
-    [bottom, 'dock', '放到弹幕上', '即使已过中线，也会在松手高度靠右展开。', [[.16,.91]]],
-    [bottom, 'dock', '在弹幕区向左拖出边缘', '避让优先，不会收成左侧标签。', [[0,.94,-26]]],
-    [bottom, 'dock', '经过弹幕再向上拖', '离开弹幕区再松手，可以正常贴左。', [[.19,.93],[.15,.36]]]
-  ]],
-  fold: ['收起与展开', [
-    [bottom, 'fold', '向右拖出边缘', '越过停靠线 20 个逻辑像素，只留竖排「活动」。', [[1,1,26]]],
-    [{...bottom,folded:true}, 'fold', '轻触右侧标签', '只展开，不进入活动。', []],
-    [bottom, 'fold', '移到弹幕上方，再向左收起', '同一次拖动也可以直接收起到另一侧。', [[1,.36],[0,.36,-26]]],
-    [{...left,folded:true}, 'fold', '向内拖出左侧标签', '回到原侧、原高度，保持展开。', [[0,.36,32]]]
-  ]],
-  tap: ['点击与防误触', [
-    [right, 'tap', '轻触 Banner', '轻触完整入口，模拟打开活动一次。', []],
-    [right, 'tap', '拖动后回到起点', '即使回到原位，也不触发点击。', [[.42,.42],[1,.36]]],
-    [right, 'tap', '达到拖动临界距离', '移动 8 个逻辑像素，松手只吸附。', [[1,.36,-8]]]
-  ]],
-  limits: ['边界与中断', [
-    [right, 'move', '上移到顶部', '不遮挡主播信息。', [[1,0,0,-24]]],
-    [{...right,height:0}, 'move', '下移到底部', '不遮挡操作栏，不触发收起。', [[1,1,0,24]]],
-    [bottom, 'move', '拖动中被打断', '取消本次拖动，恢复原位置。', [[.24,.35]], true]
-  ]]
-}
-const root = $('main')
-const finger = $('#finger')
-const names = Object.keys(scenes)
-const btn = action => $('[data-step="'+action+'"]')
-let route = '', step = 0, run = 0, playing = false, busy = false
-function follow() {
-  pinned = false
-  $('#follow').hidden = true
-  describe(activeNote,0)
-}
-function renderGuide() {
-  const free = root.dataset.mode === 'free'
-  $('#demo-guide').hidden = free
-  document.querySelectorAll('[data-mode-pick]').forEach(el => el.setAttribute('aria-pressed',el.dataset.modePick === root.dataset.mode))
-  for (const el of $('#scenarios').children) el.setAttribute('aria-pressed',el.dataset.scenario === route)
-  const list = scenes[route]?.[1] ?? []
-  $('#step-count').textContent = route ? (step+1)+' / '+list.length : '选演示'
-  $('#step-title').textContent = list[step]?.[2] ?? '拖动直播间活动入口'
-  $('#step-note').textContent = list[step]?.[3] ?? '选择上方场景分步查看，或点击「连续播放」。'
-  btn('prev').disabled = !route || !step
-  btn('next').disabled = !route || step === list.length-1
-  btn('replay').disabled = !route
-  btn('auto').textContent = playing ? '暂停' : '连续播放'
-}
-function stopDemo() {
-  ++run
-  playing = busy = false
-  finger.hidden = true
-  finger.classList.remove('pressed')
+// 跳步和动画都经过与手动拖拽相同的命中、收起与松手处理。
+const root=$('main')
+let run=0,busy=false
+function stopDemo(){
+  if(!busy)return
+  run++;busy=false
+  const pointer=$('.walkthrough-pointer')
+  pointer.hidden=true
+  pointer.classList.remove('pressed')
   chat.classList.remove('protected')
-  if (gesture?.id === -1) cancel()
+  if(gesture?.id===-1)cancel()
 }
-function switchMode(mode) {
-  if (gesture?.id === -1 && gesture.moving) {
-    const g = gesture
-    release()
-    if (!dock.folded) dock = {side:g.target,y:g.top,folded:g.folded}
-    settle()
-    status.textContent = sideLabel(dock.side) + (dock.folded ? ' · 已收起' : ' · 已吸附')
-  }
-  stopDemo()
-  root.dataset.mode = mode
-  renderGuide()
-  if (mode === 'guide' && route) show(route,step,false)
-}
-
-// 用相同的按下、移动、释放判定执行演示，坐标只相对当前手机画面计算。
-function cursor(x,y) {
-  const r = root.getBoundingClientRect()
-  finger.style.transform = 'translate('+(x-r.left)+'px,'+(y-r.top)+'px)'
-}
-const wait = ms => new Promise(resolve => setTimeout(resolve,ms))
-async function glide(id,from,to,onMove,duration) {
-  if (reduced.matches) duration = 1
-  const start = performance.now()
-  let t = 0
-  while (t < 1) {
-    const now = await new Promise(requestAnimationFrame)
-    if (id !== run) return
-    t = Math.max(0,Math.min(1,(now-start)/duration))
-    const ease = t*t*(3-2*t)
-    const x = from.clientX + ease*(to.clientX-from.clientX)
-    const y = from.clientY + ease*(to.clientY-from.clientY)
-    cursor(x,y)
-    if (onMove) move({pointerId:-1,clientX:x,clientY:y})
-  }
-}
-function nextBeat() {
-  if (!route) return [names[0],0]
-  if (step+1 < scenes[route][1].length) return [route,step+1]
-  const next = names[names.indexOf(route)+1]
-  return next ? [next,0] : null
-}
-async function show(key,n,animate=true,auto=false) {
-  if ($('.live-phone').classList.contains('empty')) enterRoom()
+function drag(step,done){
   stopDemo()
   cancel()
-  const id = run
-  route = key
-  step = n
-  playing = auto
-  busy = true
-  const [start,section,,,path,interrupted] = scenes[key][1][n]
-  renderGuide()
-  const max = limits()
-  dock = {side:start.side,y:start.height*max.y,folded:start.folded}
-  toast.hidden = true
+  animation?.cancel()
   settle()
-  status.textContent = sideLabel(dock.side)+(dock.folded ? ' · 已收起' : ' · 准备演示')
-  explain(section)
-  chat.classList.toggle('protected',key === 'chat' && animate)
-  const r = (dock.folded ? handle : banner).getBoundingClientRect()
-  const x0 = r.left+r.width/2, y0 = r.top+r.height/2
-  let point = {pointerId:-1,clientX:x0,clientY:y0}
-  if (animate) {
-    finger.hidden = false
-    await glide(id,{clientX:x0+(dock.side==='right'?-58:58),clientY:y0-38},point,false,370)
-    if (run !== id) return
-    finger.classList.add('pressed')
-    await wait(220)
-    if (run !== id) return
+  const cursor=$('.walkthrough-pointer')
+  const rect=(dock.folded?handle:banner).getBoundingClientRect()
+  const start={pointerId:-1,clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}
+  const max=limits()
+  const path=step.drag.map(([x,y,dx=0,dy=0])=>({
+    pointerId:-1, clientX:start.clientX+(x-Number(dock.side==='right'))*max.x+dx,
+    clientY:start.clientY+y*max.y-(dock.y??max.y)+dy
+  }))
+  const finishStep=()=>{
+    if(step.interrupted)cancel()
+    else finish(path.at(-1)||start)
+    guide.hidden=true
   }
-  begin(point)
-  for (const [x,y,dx=0,dy=0] of path) {
-    const to = {pointerId:-1,clientX:x0+(x-Number(start.side==='right'))*max.x+dx,
-      clientY:y0+(y-start.height)*max.y+dy}
-    if (animate) {
-      const distance = Math.hypot(point.clientX-to.clientX,point.clientY-to.clientY)
-      await glide(id,point,to,true,Math.min(1100,500+distance*1.4))
-      if (id !== run) return
-    } else move(to)
-    point = to
+  if(!done){
+    begin(start)
+    path.forEach(move)
+    finishStep()
+    animation?.cancel()
+    return
   }
-  if (animate) {
-    await wait(path.length ? 380 : 120)
-    if (id !== run) return
+  const token=++run
+  busy=true
+  const paint=(x,y)=>cursor.style.transform='translate3d('+x+'px,'+y+'px,0)'
+  cursor.hidden=false
+  cursor.style.transitionDuration='0ms'
+  const points=[{clientX:start.clientX+(dock.side==='right'?-48:48),clientY:start.clientY-50},start,...path]
+  let pressed=false
+  const startAt=performance.now()
+  function frame(now){
+    if(token!==run)return
+    const elapsed=reduced.matches?1200:now-startAt
+    const pos=elapsed<320?Math.max(0,elapsed/320):1+path.length*clamp((elapsed-500)/640,1)
+    const i=Math.min(points.length-2,Math.floor(pos)),u=pos-i,t=u*u*(3-2*u)
+    const a=points[i],b=points[i+1]
+    const clientX=a.clientX+(b.clientX-a.clientX)*t,clientY=a.clientY+(b.clientY-a.clientY)*t
+    paint(clientX,clientY)
+    if(!pressed&&elapsed>=320){
+      begin(start)
+      pressed=true
+      cursor.classList.add('pressed')
+      chat.classList.toggle('protected',!!step.chat)
+    }
+    if(pressed&&path.length&&elapsed>500)move({pointerId:-1,clientX,clientY})
+    if(elapsed<(path.length?1180:700))return requestAnimationFrame(frame)
+    finishStep()
+    chat.classList.remove('protected')
+    cursor.classList.remove('pressed')
+    cursor.hidden=true
+    setTimeout(()=>{if(token===run){busy=false;done()}},260)
   }
-  if (interrupted) cancel()
-  else finish(point)
-  explain(section)
-  guide.hidden = true
-  if (!animate) animation?.cancel()
-  finger.hidden = true
-  finger.classList.remove('pressed')
-  chat.classList.remove('protected')
-  busy = false
-  if (auto) {
-    await wait(1400)
-    if (id !== run) return
-    const next = nextBeat()
-    if (next) show(...next,true,true)
-    else { playing=false; renderGuide() }
-  }
+  requestAnimationFrame(frame)
 }
-function pause() {
-  if (busy) show(route,step,false)
-  else { stopDemo(); cancel(); renderGuide() }
+function follow(){
+  pinned=false
+  $('#follow').hidden=true
+  describe(activeNote,0)
 }
-for (const key of names) {
-  const button = document.createElement('button')
-  button.dataset.scenario = key
-  button.textContent = scenes[key][0]
-  button.onclick = () => { follow(); show(key,0) }
-  $('#scenarios').append(button)
-}
-btn('auto').onclick = () => {
-  if (playing) return pause()
-  follow()
-  const next = busy ? [route,step] : nextBeat() ?? [names[0],0]
-  show(...next,true,true)
-}
-btn('prev').onclick = () => show(route,step-1,false)
-btn('next').onclick = () => show(route,step+1)
-btn('replay').onclick = () => show(route,0)
-document.querySelectorAll('[data-mode-pick]').forEach(button => {
-  button.onclick = () => { if (button.dataset.modePick !== root.dataset.mode) switchMode(button.dataset.modePick) }
-})
-$('#follow').onclick = follow
-window.addEventListener('blur',pause)
-window.addEventListener('keydown',event => { if (event.key === 'Escape') pause() })
-document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
-window.addEventListener('message',event => {
-  if (event.source === parent && event.origin === location.origin &&
-      event.data?.type === 'prototype-hub:preview-visibility') {
-    previewVisible = event.data.visible
-    if (!previewVisible) pause()
-  }
+window.addEventListener('message',event=>{
+  if(event.source===parent&&event.origin===location.origin&&event.data?.type==='prototype-hub:preview-visibility')
+    previewVisible=event.data.visible
 })
 const resize = new ResizeObserver(() => {
-  if (busy && area.getClientRects().length) show(route,step,false)
+  if (busy)return
   else { cancel(); settle() }
 })
 resize.observe(chat)
@@ -498,7 +372,7 @@ tabs.forEach((button,i) => button.addEventListener('click', () => describe(scene
 if (window.parent !== window) {
   $('#read').addEventListener('click', event => {
     event.preventDefault()
-    pause()
+    stopDemo()
     window.parent.postMessage({ type:'prototype-hub:open-requirements', chapter:currentChapter() }, location.origin)
   })
 }
@@ -547,3 +421,14 @@ function enterRoom() {
 }
 $('#enter').onclick=enterRoom
 enterRoom()
+
+import { mountApp } from './app.js'
+mountApp({
+  save:()=>({...dock}),
+  restore(prev){reset();dock={...prev};settle()},
+  start: enterRoom,
+  stop() { stopDemo(); cancel(); clearInterval(rankTimer) },
+  resume() { startRanks(); settle() },
+  reflow() { if(banner.hidden)cancel();else if(!gesture)settle() },
+  drag,stopDemo
+})

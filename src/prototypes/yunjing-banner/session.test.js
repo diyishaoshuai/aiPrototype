@@ -1,0 +1,55 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { newRoom, advance, perform, timeLeft } from './session.js'
+
+const session=()=>newRoom('random',[['亲吻',500]])
+const run=(s,ops)=>ops.split(' ').forEach(op=>perform(s,...op.split(':')))
+
+for(const [first,second] of [['A','B'],['B','A']]){
+  test(first+' 先匹配；对方拒绝再入队时双端重新确认',()=>{
+    const s=session()
+    perform(s,first,'match')
+    advance(s,8)
+    perform(s,second,'match')
+    perform(s,first,'yes')
+    assert.equal(s.phase,'pair')
+    perform(s,second,'no')
+    assert.equal(s.queued[second],0)
+    assert.equal(timeLeft(s),22)
+    perform(s,second,'match')
+    perform(s,second,'yes')
+    assert.equal(s.phase,'pair')
+    perform(s,first,'yes')
+    assert.equal(s.phase,'game')
+    assert.equal(timeLeft(s),300)
+  })
+}
+test('原匹配时间用完后不另给 30 秒，确认超时不开局',()=>{
+  const s=session()
+  run(s,'A:match')
+  advance(s,29)
+  run(s,'B:match A:yes')
+  advance(s,31)
+  run(s,'B:no')
+  assert.equal(timeLeft(s),0)
+  run(s,'B:match A:match B:yes')
+  advance(s,41)
+  assert.equal(s.phase,'solo')
+  assert.equal(s.round,0)
+})
+test('普通连线与 PK 分开，送礼按房间计入，拒绝再战不延长赛后时间',()=>{
+  const s=session()
+  run(s,'A:link B:accept B:challenge A:reject')
+  assert.equal(s.phase,'link')
+  run(s,'A:challenge B:accept V:open:gift V:send V:send V:switch V:open:gift V:qty:10 V:send')
+  assert.deepEqual(s.score,{A:500,B:5000})
+  assert.equal(s.gold,894500)
+  advance(s,300)
+  run(s,'B:again')
+  advance(s,315)
+  run(s,'A:reject')
+  assert.equal(timeLeft(s),45)
+  run(s,'A:again B:accept')
+  assert.deepEqual(s.score,{A:0,B:0})
+  assert.deepEqual(s.last,{A:500,B:5000})
+})

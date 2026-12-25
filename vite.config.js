@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import { localFeature } from './scripts/local-feature.js'
+import { prototypeImages } from './scripts/prototype-images.mjs'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { resolve } from 'path'
@@ -10,7 +11,7 @@ export default defineConfig(({ mode }) => {
   const apiPort = env.API_PORT || '8080'
 
   return {
-    plugins: [vue(), localFeature()],
+    plugins: [vue(), localFeature(), prototypeImages()],
 
     resolve: {
       alias: {
@@ -27,6 +28,8 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       assetsDir: 'assets',
+      copyPublicDir: false, // prototypeImages copies public except original covers
+      assetsInlineLimit: file => /\.(png|webp|jpe?g)$/i.test(file) ? false : undefined,
       sourcemap: mode === 'development',
       minify: mode === 'production' ? 'terser' : false,
 

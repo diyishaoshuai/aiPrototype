@@ -182,10 +182,6 @@ aside footer svg { width:15px; height:15px }
 .chat-sample p i,.chat-sample p:last-child i { background:linear-gradient(120deg,#ffe287,#df9428); font:700 2.65cqw/1.6 var(--ws-font); color:#fff; border-radius:1.1cqw; margin-right:1.1cqw; padding:0 .7cqw }
 .chat-sample p:last-child b { color:#87e8ef }
 .live-actions { position:absolute; inset:auto 3cqw 6cqw; display:flex; gap:2.5cqw; align-items:center; height:10.5cqw }
-.live-actions > span { flex:1; font-size:3.35cqw; color:#fffe; background:#110e1766; padding:2.65cqw 3.6cqw; border-radius:9cqw }
-.live-actions svg { width:5.2cqw; height:5.2cqw; stroke-width:1.7; filter:drop-shadow(0 .2cqw .6cqw #0005) }
-.live-actions i { display:grid; place-items:center; width:10cqw; height:10cqw; border-radius:50%; background:#110e1766; backdrop-filter:blur(6px) }
-.live-actions i:last-child { background:linear-gradient(150deg,#ff986d,#ff3180) }
 #banner .event-title { font-size:4cqw; color:#fff3bf; font-weight:900; text-shadow:0 .3cqw .5cqw #8a3f15 }
 #banner small { color:#ffe6fc; font:600 2.6cqw/1.6 var(--ws-font) }
 @media (max-width:765px) {

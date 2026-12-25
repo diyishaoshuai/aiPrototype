@@ -48,7 +48,11 @@ function view(documentMode,chapter) {
     if (current) query.set('chapter',current)
     for (const button of document.querySelectorAll('aside button'))
       button.setAttribute('aria-current',button.dataset.id===current)
-  } else size()
+  } else {
+    // Visiting a document link should not download the demo until requested.
+    if (!frame.hasAttribute('src')) frame.src=frame.dataset.src
+    size()
+  }
   history.replaceState(null,'',location.pathname+(reading?'?'+query:''))
   notify()
 }

@@ -28,8 +28,15 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Build one independent visitor page
+      - name: Install build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build and optimize isolated visitor page
         run: node scripts/build-yunjing-view.mjs "$RUNNER_TEMP/view"
+
+      - name: Test image pipeline and visitor asset paths before publishing
+        run: YJ_VIEW_DIR="$RUNNER_TEMP/view" node --test scripts/prototype-images.test.mjs
+
       - name: Publish and check only the Yunjing visitor site
         env:
           DEPLOY_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -39,10 +46,7 @@ jobs:
           ROOT_DIR: ${{ secrets.REMOTE_TARGET }}
         run: bash scripts/yunjing/publish.sh
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Build project
+      - name: Build and optimize prototype center
         env:
           VITE_RELEASE_COMMIT: ${{ github.sha }}
         run: npm run build

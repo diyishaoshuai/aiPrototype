@@ -38,13 +38,24 @@ code=$(head -n1 "$meta/private/yunjing-banner")
 install -m 644 missing.html "$root/missing.html"
 # Never rewrite unrelated server blocks or reload an invalid configuration.
 enable() {
+  local backup=''
   if [[ -e "$2" ]]; then
-    cmp -s "$1" "$2" || { echo 'YJ: unexpected vhost change' >&2; exit 1; }
-    return
+    if cmp -s "$1" "$2"; then return; fi
+    # Only migrate the exact pre-optimization config shipped by this repo.
+    if [[ "$3" != https || "$(sha256sum "$2" | cut -d' ' -f1)" != 47423501555f8a8a8ea0793ab8d76ac3d5ba8fcb78a82f0debbf12d0ca8c151b ]]; then
+      echo 'YJ: unexpected vhost change' >&2
+      exit 1
+    fi
+    backup=$(mktemp "$meta/backup/https-before-assets.XXXXXXXX")
+    cp -p "$2" "$backup"
   fi
   install -m 644 "$1" "$2"
   if ! nginx -t || ! nginx -s reload; then
     mv "$2" "$meta/backup/failed-$3-$(date +%s)"
+    if [[ -n "$backup" ]]; then
+      cp -p "$backup" "$2"
+      nginx -t && nginx -s reload
+    fi
     exit 1
   fi
 }
@@ -77,8 +88,13 @@ check() {
   [[ "$status" == "$2" ]]
 }
 verify() {
+  local asset
+  for asset in view/assets/*.js view/assets/*.css view/assets/*-thumb-*.webp view/assets/challenge-*.webp; do
+    test -s "$asset" && check "/p/$code/${asset#view/}" 200 || return 1
+  done
   check "/p/$code/" 200 && check "/p/$code/demo.html" 200 && check "/p/$code/requirements.md" 200 &&
-    check / 404 && check /p/ 404 && check /dashboard 404 && check /p/yunjing-banner/ 404
+    check / 404 && check /p/ 404 && check /dashboard 404 && check /p/yunjing-banner/ 404 &&
+    check "/p/$code/assets/unknown.js" 404
 }
 for retry in 1 2 3 4; do
   if verify; then
