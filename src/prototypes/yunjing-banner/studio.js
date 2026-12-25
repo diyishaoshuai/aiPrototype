@@ -77,7 +77,7 @@ export function createStudio({api,S,A,G,I,E,uid,ids,people,gifts,face,pic,person
     case 'beauty':return wrap(beauty(p))
     case 'coHost':return wrap(linkPanel(p))
     case 'hostGifts':return wrap(wrapBox((api.base.session?.received||[]).slice(-3).map(msg=>para(E(msg))).join('')+tabs(['趣味','推荐','互动'],p.tab)+
-      '<div class="j-gifts">'+gifts[p.tab].map(([name,price,symbol])=>`<div><i>${symbol}</i>${name}<small>${price.toLocaleString('zh-CN')} 金币</small></div>`).join('')+'</div>'+
+      '<div class="j-gifts j-scroll" data-gift-list="'+p.tab+'">'+gifts[p.tab].map(([name,price,symbol])=>`<div><i>${symbol}</i>${name}<small>${price.toLocaleString('zh-CN')} 金币</small></div>`).join('')+'</div>'+
       G('giftMenu','管理礼物菜单'+I('more'))))
     case 'audioFx':return wrap(wrapBox(para('选择人声效果，仅演示选中状态。')+tabs(['原声','音乐厅','录音棚','回声'],S.voice,'studio-voice')+big('back','完成')))
    }

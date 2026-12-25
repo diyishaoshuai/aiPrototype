@@ -31,7 +31,7 @@ export function mountCast({pointer,el,devices,notes,story,entry,assets,esc}){
  const journey=el.querySelector('#journey')
  const origin=entry?.origin
  const tabs=['趣味','推荐','互动','背包']
- const gifts=assets.gifts.map((list,i)=>i===1?[4,0,1,2,3,5,6,7,8].map(k=>list[k]):list)
+ const gifts=assets.gifts.map((list,i)=>i===1?[list[4],...list.slice(0,4),...list.slice(5)]:list)
  const gift=()=>gifts[s.giftTab][s.chosen]
  const ids=[0,1,VIEWER]
  const people=structuredClone(examples)
@@ -295,7 +295,7 @@ export function mountCast({pointer,el,devices,notes,story,entry,assets,esc}){
      const list=gifts[s.giftTab].map(([n,c,e],k)=>b('select:'+k,e+'<strong>'+n+'</strong><small>'+(bag?'剩余 '+s.stock[k]:num(c))+'</small>',k===s.chosen?'picked':'')).join('')
      const qty=[1,10,99].map(n=>b('qty:'+n,'×'+n,n===s.quantity?'picked':'')).join('')
      const issue=s.teen?'青少年模式暂不可赠礼':bag&&s.stock[s.chosen]<s.quantity?'背包礼物数量不足':'余额 '+num(s.gold)+' 金币'
-     return dialog('送给 '+esc(people[r].name),'<div class="lc-categories">'+nav+'</div><div class="lc-gifts">'+list+'</div><div class="lc-qty">'+qty+'</div><p>'+issue+'</p>',b('refill','充值')+pink('present',bag?'赠送 × '+s.quantity:'赠送 · '+num(gift()[1]*s.quantity)))
+     return dialog('送给 '+esc(people[r].name),'<div class="lc-categories">'+nav+'</div><div class="lc-gifts j-scroll" data-gift-list="'+s.giftTab+'">'+list+'</div><div class="lc-qty">'+qty+'</div><p>'+issue+'</p>',b('refill','充值')+pink('present',bag?'赠送 × '+s.quantity:'赠送 · '+num(gift()[1]*s.quantity)))
    }
    if(panel==='refill')return '<div class="lc-mask" data-live="V:dismiss" aria-label="收起充值"></div>'+
      roomCharge(s.charge,s.gold,(op,k='')=>'data-live="V:charge:'+op+(k===''?'':':'+k)+'"')
@@ -339,6 +339,8 @@ export function mountCast({pointer,el,devices,notes,story,entry,assets,esc}){
        section.lastHTML=html
        continue
      }
+     const oldGrid=section.querySelector('[data-gift-list]')
+     const giftTop=oldGrid?.scrollTop
      const top=section.querySelector('.sheet')?.scrollTop
      const last=section.dataset.panel
      section.lastHTML=html
@@ -346,6 +348,12 @@ export function mountCast({pointer,el,devices,notes,story,entry,assets,esc}){
      section.dataset.panel=game.view(i).panel
      const panel=section.querySelector('.sheet')
      if(panel&&top&&last===game.view(i).panel)panel.scrollTop=top
+     const grid=section.querySelector('[data-gift-list]')
+     if(grid&&grid.dataset.giftList===oldGrid?.dataset.giftList)grid.scrollTop=giftTop
+     else if(grid){
+       const picked=grid.querySelector('.picked')
+       if(picked)grid.scrollTop=Math.max(0,picked.offsetTop-grid.offsetTop+picked.offsetHeight-grid.clientHeight)
+     }
      const input=section.querySelector('input[name="search"]')
      if(input&&focused)input.focus({preventScroll:true})
      for(const b of section.querySelectorAll('[data-op],[data-dismiss]')){

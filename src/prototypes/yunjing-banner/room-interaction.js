@@ -89,8 +89,9 @@ export function boxPanel({host,gold,index,count,layer,error,cast=false}){
   <div class="ri-unit">${sel[0]}  价格：${sel[1]}  主播收益:0.00</div>`:''
  const grid=boxes.map(([name,cost],i)=>`<button ${a(pick,i)} aria-pressed="${i===index}">${chest(i,i===index)}${name}<strong>${cost/10000}w</strong>${i===index?'<span>×'+count+'</span>':''}</button>`).join('')
  const list=layer==='amount'?`<button class="ri-cover" ${back} aria-label="收起数量"></button><div class="ri-counts">${[1,5].map(v=>'<button '+a('box-count',v)+'>'+v+'</button>').join('')}</div>`:''
- return mask+`<section class="ri-gift" role="dialog" aria-label="互动礼物">${detail}
-   <div class="ri-recipient">送给：${host}</div><nav>${tabbar}</nav><div class="ri-items">${grid}</div>
+ return mask+`<section class="ri-gift" role="dialog" aria-label="互动礼物">
+   <div class="ri-recipient">送给：${host}</div><nav>${tabbar}</nav><div class="ri-items j-scroll" data-gift-list="2">${grid}</div>
+   ${detail}
    <div class="ri-warn" role="status">${error||''}</div>
    <footer><button ${a(cast?'refill':'room-refill')}><i class="fund-icon coin"></i> ${gold.toLocaleString('zh-CN')} 充值 〉</button>
     <button ${a('box-amount')} aria-label="赠送数量" aria-expanded="${layer==='amount'}">${count}</button>

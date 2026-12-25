@@ -73,7 +73,7 @@ export function createScreens(api) {
  const para=s=>`<p class="j-desc">${s}</p>`
  const big=(op,txt,key='')=>A(op,txt,key,'j-btn')
  const input=(id,ph,v='',type='text',max=40)=>`<input id="${id}" type="${type}" maxlength="${max}"${['points','withdraw-value'].includes(id)?' inputmode="numeric"':''} aria-label="${ph}" placeholder="${ph}" value="${E(v)}" autocomplete="off">`
- const tabs=(names,sel,op='tab')=>`<div class="j-tabs">${names.map((x,i)=>A(op,x,i,+sel===i?'on':'')).join('')}</div>`
+ const tabs=(names,sel,op='tab',start=0)=>`<div class="j-tabs">${names.map((x,i)=>A(op,x,i+start,+sel===i+start?'on':'')).join('')}</div>`
  const toggle=(key,txt)=>A('toggle',`<span>${txt}</span><i class="j-switch ${S[key]?'on':''}"></i>`,key,'j-row')
  const empty=(msg,dest='',cta='')=>`<div class="j-empty">${I('explore')}${msg}${dest?G(dest,cta):''}</div>`
  const header=(t,right='')=>`<div class="j-head">${A('back',I('back'))}<b>${t}</b>${right||'<span></span>'}</div>`
@@ -114,6 +114,10 @@ export function createScreens(api) {
  }
  function rank(p){
    const names=p.key==='heat'?['日榜','周榜','月榜']:['主播榜','用户榜','公会榜']
+   // 保持 0/1/2 对应日、周、月；用户榜从周榜开始，不影响其他榜单的周期。
+   const userBoard=p.key==='ranking'&&p.tab===1
+   const range=p.range||(userBoard?1:0)
+   const periods=userBoard?tabs(['周榜','月榜'],range,'range',1):tabs(['日榜','周榜','月榜'],range,'range')
    if(p.tab===2&&p.key==='ranking'){
      const groups=[...new Set(ids.map(i=>people[i][1]).filter(Boolean))]
      const list=groups.map((_,n)=>groups[(n+(p.range||0))%groups.length])
@@ -125,13 +129,13 @@ export function createScreens(api) {
        const target=G('guild',info,'group:'+title)
        return top?target:'<div class="j-person">'+target+'<b>'+amount+'</b></div>'
      }
-     return tabs(names,p.tab)+tabs(['日榜','周榜','月榜'],p.range||0,'range')+
+     return tabs(names,p.tab)+periods+
        '<div class="j-podium">'+[1,0,2].map(n=>entry(n,true)).join('')+'</div>'+
        block(list.slice(3).map((_,j)=>entry(j+3,false)).join(''))
    }
-   const offset=(p.tab*3+(p.range||0))%10
+   const offset=(p.tab*3+range)%10
    const order=ids.map(i=>(i+offset)%10)
-   return tabs(names,p.tab)+(p.key==='ranking'?tabs(['日榜','周榜','月榜'],p.range||0,'range'):'')+
+   return tabs(names,p.tab)+(p.key==='ranking'?periods:'')+
    `<div class="j-podium">${[1,0,2].map(n=>G('profile',face(order[n],n===0?19:15)+`<b>${podium[n]}</b>${people[order[n]][0]}`,order[n])).join('')}</div>`+
    block(order.slice(3).map((i,n)=>person(i,'第 '+(n+4)+' 名',`<b>${p.key==='heat'?'••••••':(97-n*8+offset)+'万'}</b>`)).join(''))+
    (p.key==='heat'?block('我的贡献流水　3,200'):'')
@@ -633,7 +637,8 @@ export function createScreens(api) {
  }
  function drawSheet(p){
    const k=p.key
-   const body=content=>`<div class="j-scroll">${content}</div>`
+   // 礼物弹窗只滚动网格，沿用页面的滚动位置保存与恢复。
+   const body=content=>k==='gift'||k==='hostGifts'?content:`<div class="j-scroll">${content}</div>`
    const wrap=(content,name=entries[k].name)=>`<button class="j-backdrop" data-action="back" aria-label="关闭面板"></button><div class="j-sheet" role="dialog" aria-label="${name||entries[k].name}">${name?header(name,A('back',I('close'),'','','关闭')):''}${body(content)}</div>`
    if(k==='beauty'||studioBases[k])return studio.sheet(p,wrap)
    const confirm=(description,cta,op)=>`<div class="ui-shade"><section class="safe-confirm" role="dialog"><h3>${description}</h3>${para(op==='clear'?'仅清除本地演示缓存。':'退出后需重新登录演示账号。')}<div>${A('back','取消')}${A(op,cta)}</div></section></div>`
@@ -659,7 +664,7 @@ export function createScreens(api) {
      const selected=list[p.gift]
      return wrap(`<div class="j-gift-panel"><b>送给：${people[h][0]}</b>
       ${tabs(['趣味','推荐','互动','背包'],p.tab)}
-      <div class="j-gifts">${list.map(([n,v,s],i)=>A('pickGift',`<i>${s}</i>${n}<small>${p.tab===3?'剩余 '+S.stock[i]:coins(v)}</small>`,i,i===p.gift?'picked':'')).join('')}</div>
+      <div class="j-gifts j-scroll" data-gift-list="${p.tab}">${list.map(([n,v,s],i)=>A('pickGift',`<i>${s}</i>${n}<small>${p.tab===3?'剩余 '+S.stock[i]:coins(v)}</small>`,i,i===p.gift?'picked':'')).join('')}</div>
       <div class="j-gift-footer">${A('room-refill','<i class="fund-icon coin"></i> '+num(S.gold)+'　<b>充值</b>')}
       <select id="quantity" aria-label="赠送数量">${[1,10,66,99,520].map(v=>`<option ${p.qty===v?'selected':''}>${v}</option>`).join('')}</select>
       ${big('give','赠送')}</div><small>${selected[0]} × ${p.qty}　${p.tab===3?'使用背包礼物':'合计 '+num(selected[1]*p.qty)+' 金币'}</small></div>`,'')
@@ -667,8 +672,8 @@ export function createScreens(api) {
     case 'panel':return wrap(studio.panel())
     case 'miniApps':return playSheet(p)
     case 'tools':{
-     const opts=[['roomMail','msg','私信'],['effects','star','特效'],['sound','sound','声音:'+ (S.sound?'开':'关')],['vibrate','bell','震动:'+(S.vibrate?'开':'关')],['clean','photo','清屏'],['font','edit','字体大小'],['share','share','分享']]
-     if(api.base.key==='room')opts.unshift(['mic','mic','连线'])
+     const opts=[['roomMail','msg','私信'],['effects','star','特效'],['sound','sound','声音:'+ (S.sound?'开':'关')],['vibrate','shake','震动:'+(S.vibrate?'开':'关')],['clean','photo','清屏'],['font','font','字体大小'],['share','share','分享']]
+     if(api.base.key==='room'&&!api.base.onmic&&api.base.session?.cast?.data.request!==0)opts.unshift(['mic','call','连线'])
      return playSheet(p,false,'<div class="ri-tools">'+opts.map(([id,ic,n])=>A(id==='clean'?'clean':entries[id]?'nav':'toggle','<i>'+I(ic)+'</i>'+n,id)).join('')+'</div>')
     }
     case 'effects':return wrap(block(toggle('effects','礼物特效')+toggle('entry','进场特效')+toggle('floating','飘条特效')))
@@ -714,7 +719,7 @@ export function createScreens(api) {
    }
  }
  const live=$('.room'),baseChat=$('.chat-sample').innerHTML,actions=$('.live-actions')
- const dockPages={queue:'mic',chat:'speak',received:'hostGifts','open-link':'requests','host-more':'panel',apply:'mic','guest-tools':'mic','viewer-more':'tools',gift:'gift',game:'miniApps'}
+ const dockPages={queue:'mic',chat:'speak',received:'hostGifts','open-link':'requests','host-more':'panel',apply:'mic','guest-tools':'mic','viewer-more':'tools',gift:'gift'}
  const hostView=document.createElement('div')
  hostView.className='j-live-extras'
  live.append(hostView)
@@ -808,14 +813,15 @@ export function createScreens(api) {
    live.classList.toggle('j-pair',pair)
    live.classList.toggle('j-owner',mine)
    live.classList.toggle('j-radio',mine&&S.liveType===1)
-   $('#host-name').innerHTML=E(mine?S.name:name)+'<small class="wave-id">ID '+(mine?'1098216':uid(h))+'</small>'
+   $('#host-name').textContent=mine?S.name:name
+   $('.host-meta .wave-id').textContent='ID '+(mine?'1098216':uid(h))
    $('#host-level').textContent=level
    $('#watching').textContent=count(mine?9:h)
    $('.guild').hidden=!guild
    $('#guild').textContent=guild
    $('.bio .face').outerHTML=face(a,8.2)
    $('.bio em').hidden=mine
-   $('.bio em').textContent=S.follow.has(h)?'已关注':'＋ 关注'
+   $('.bio em').textContent=S.follow.has(h)?'已关注':'关注'
    $('.chat-sample').innerHTML=baseChat
    document.querySelectorAll('.chat-sample p').forEach((el,i)=>{const id=[2,3,0,9][i];el.dataset.sender=id
      const name=el.querySelector('em')
@@ -839,7 +845,7 @@ export function createScreens(api) {
      notice.textContent='官方提醒：请文明互动，理性消费。禁止未成年人直播或消费，请大家共同维护直播秩序。如发现不良内容，请及时举报。谨防私下交易、代刷返利等诈骗行为，请勿轻信陌生人或向他人转账。'
      conversation.insertBefore(notice,lines[2])
    }
-   $('.chat').style.fontSize=((api.isLab?3.05:2.85)+S.font*.65)+'cqw'
+   $('.chat').style.fontSize=(3.15+S.font*.6)+'cqw'
    if(session.lastGift&&S.effects&&api.now()<session.lastGift.until){
       const combo=$('.combo')
       combo.innerHTML=me(8)+`<span>我<small>送 ${session.lastGift.name}</small></span><b>${session.lastGift.icon}</b><strong>× ${session.lastGift.qty}</strong>`
@@ -851,6 +857,7 @@ export function createScreens(api) {
      waiting:cast?.data.request===0,pending:cast?.data.request===0,
      draw:(op,content,label,cls)=>A(op==='open-pk'?'host-pk':'nav',content,dockPages[op]||'',cls,label)
    })
+   actions.querySelectorAll('button').forEach(button=>button.title=button.getAttribute('aria-label'))
    const bg=h&&!pair?pic(h):''
    const seats=onmic?[S.avatar]:mine&&!pair?S.seats:[]
    const pool=landing.sets[1],slot=pool.indexOf(h)
@@ -863,7 +870,8 @@ export function createScreens(api) {
      <div>${pic(h)}<b>${viewer?name:E(S.name)}</b>${tileControl(cast,0,active)}</div><div>${pic(opponent)}<b>${people[opponent][0]}</b>${tileControl(cast,1,active)}</div>
      ${active?'<span class="duel-bar">'+num(scores[0])+'<b>✦</b>'+num(scores[1])+'</span>'+time:'<span>连线中</span>'}
     </div>`
-   hostView.innerHTML=bg+split+(!mine&&!api.isLab?A('goal-gift',`<b>💋</b> 亲吻　${progress}/12<i style="width:${progress/12*100}%"></i>`,'','wave-goal'):'')+(seats.length?`<div class="j-seats">${seats.map(x=>{
+   const goal=A('goal-gift',`<b>💋</b><span>${progress}/12<i style="width:${progress/12*100}%"></i></span>`,'','wave-goal','亲吻 '+progress+'/12')
+   hostView.innerHTML=bg+split+(!mine&&!api.isLab?goal:'')+(seats.length?`<div class="j-seats">${seats.map(x=>{
        const guest=cast?.data.guest
        const muted=onmic?S.mute||guest?.hostMuted:x===9&&guest?guest.muted||guest.hostMuted:S.seatMuted?.[x]
        const name=onmic?S.name:people[x][0]
@@ -935,7 +943,7 @@ export function createScreens(api) {
      const {yuan,channel}=purchase
      S.gold+=yuan*10000
      S.charges.unshift([channel+' · ￥'+yuan,cnTime(),'+'+yuan+'万金币','YJC'+(1001+S.charges.length)])
-     api.base.session.resumeGift={tab:p.tab,gift:p.gift,qty:p.qty}
+     api.base.session.resumeGift={tab:p.tab,gift:p.gift,qty:p.qty,y:p.y}
      p.charge=null
      back({completed:true})
      return toast('模拟充值成功，已到账 '+yuan+' 万金币')
@@ -1291,5 +1299,5 @@ export function createScreens(api) {
    }
    tick()
  }
- return {tick,cast:()=>({S,pic,face,people,gifts}),capture:flows.capture,restore:flows.restore,remember,states:controls,sheets,rooms,under,drawRoom,draw,drawSheet,handle,after}
+ return {tick,cast:()=>({S,pic,face,people,gifts,stateBar}),capture:flows.capture,restore:flows.restore,remember,states:controls,sheets,rooms,under,drawRoom,draw,drawSheet,handle,after}
 }

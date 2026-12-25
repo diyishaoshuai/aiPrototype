@@ -1,18 +1,18 @@
-// 入口的顺序与可用状态由直播间重构决定。普通浏览与联动演示只负责绑定各自的操作。
+import { icon } from './icons.js'
+
+// 单屏与联动共用布局；连线入口仍按云麓的房间状态显示。
 export function roomDock({ viewer, canLink, waiting, onMic, pending, draw }) {
-  const mark = (text, cls='') => '<span class="dock-mark '+cls+'" aria-hidden="true">'+text+'</span>'
   const item = (op, label, content, cls) => draw(op, content, label, 'dock-key '+cls)
-  const main = (op, label, prefix='', suffix='') => item(op, label, prefix+label+suffix, 'dock-main')
   const chat = item('chat','发言','聊一聊…','dock-chat')
   const gift = item(viewer?'gift':'received',viewer?'礼物':'本场收礼','','dock-gift')
-  const more = main('viewer-more','更多',mark('···','dock-dots'))
+  const more = item(viewer?'viewer-more':'host-more','更多',icon('grid'),'dock-extra')
+  const badge = pending && !viewer ? '<span class="dock-count" aria-label="1 条新申请">1</span>' : ''
+  const link = canLink ? item(viewer?'apply':'open-link','连线',icon('call')+badge,'dock-link') : ''
   if (viewer) {
-    const link = onMic ? main('guest-tools','连线中') : !canLink ? '' :
-      waiting ? main('queue','等待连线') : main('apply','连线') + more
-    return link + chat + item('game','互动玩法','','dock-game') + gift
+    const controls = onMic ? item('guest-tools','连线中','连线中','dock-status') : !canLink ? '' :
+      waiting ? item('queue','等待连线','等待连线','dock-status') : link
+    return chat + controls + more + gift
   }
-  const pk = main('open-pk','PK',mark('PK','dock-pk'))
-  const badge = pending ? '<span class="dock-count" aria-label="1 条新申请">1</span>' : ''
-  const link = canLink ? main('open-link','连线',mark('↔'),badge) : ''
-  return pk + link + chat + gift + item('host-more','更多',mark('···','dock-dots'),'dock-extra')
+  const pk = item('open-pk','PK','<strong>PK</strong>','dock-pk')
+  return chat + pk + link + more + gift
 }

@@ -59,9 +59,9 @@ aside footer svg { width:15px; height:15px }
 .portrait, .room::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2 }
 .room::before { content:""; background:linear-gradient(#0b0a164d,transparent 27%,transparent 49%,#08031430 75%,#0b0417a8); z-index:-1 }
 .room::after { content:""; position:absolute; bottom:2.3cqw; left:33%; right:33%; height:1cqw; border-radius:4px; background:#ffffffed }
-.chat { position:absolute; left:2.7cqw; width:67%; bottom:21cqw; font-size:3.7cqw; line-height:1.4 }
+.chat { position:absolute; left:2.7cqw; width:67%; bottom:20cqw; font-size:3.7cqw; line-height:1.4 }
 .chat p { backdrop-filter:blur(5px) }
-.chat em { font-style:normal; color:#ffda74 }
+.chat em { font-style:normal; color:#ffe093 }
 .chat b { font-weight:500; color:#bbeaff }
 .chat i { display:inline-block; background:linear-gradient(100deg,#48c8fa,#7173ec); padding:0 1.3cqw; border-radius:1cqw; margin-right:1cqw; font:700 2.8cqw/1.4 Arial }
 .bounds { position:absolute; inset:calc(31cqw + var(--pad)) var(--pad) calc(16.5cqw + var(--pad)); pointer-events:none }
@@ -152,34 +152,38 @@ aside footer svg { width:15px; height:15px }
 .level .medal::after { content:"✦"; color:#fff4cd }
 #host-name,#guild { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
 .live-overlay { position:absolute; inset:0 0 auto; text-shadow:0 .2cqw .7cqw #28141b6e }
-.live-top { display:flex; align-items:center; gap:1cqw; margin:1.3cqw 2.8cqw 1.5cqw }
-.bio,.live-ranks > *,#watching { border-radius:12cqw; background:#24171c55; font-size:3.1cqw; display:flex; align-items:center }
-.bio { padding:.7cqw; min-width:0; height:10.5cqw; gap:.85cqw; flex:0 1 55% }
+.live-top { display:flex; align-items:center; gap:1.25cqw; margin:1.5cqw 2.7cqw 1.6cqw }
+.bio,.live-ranks > *,#watching { border-radius:12cqw; background:#19151d70; font-size:3.1cqw; display:flex; align-items:center }
+.bio { padding:.5cqw; min-width:0; gap:1.1cqw; max-width:54%; flex:none }
+.host-copy { min-width:0; padding-right:.6cqw; line-height:1.15 }
+.host-meta { display:flex; align-items:center; margin-top:.45cqw; gap:.8cqw }
 .face { display:block; width:8.2cqw; aspect-ratio:1; border-radius:50%; flex:none; border:.18cqw solid #fff9 }
 .face.xiaoman { background-image:url('./assets/host.png'); background-size:160% auto; background-position:center 23% }
-#host-name { font-size:3.25cqw; min-width:0; font-weight:600 }
-#room-level { flex:none }
-.bio em { margin-left:auto; flex:none; white-space:nowrap; font:600 3.05cqw/1.35 var(--ws-font); border-radius:6cqw; padding:1.55cqw 1.8cqw; background:linear-gradient(140deg,#ff74aa,#ff357e); text-shadow:none }
-.audience { display:flex; flex:none; margin-left:auto }
-.audience .face + .face { margin-left:-1.65cqw }
-#watching { flex:none; justify-content:center; min-width:8cqw; height:8.2cqw; font-size:3cqw; padding:0 1cqw }
+#host-name { display:block; font-size:3.25cqw; font-weight:600 }
+#room-level { flex:none; height:3.3cqw; min-width:6.4cqw; gap:.45cqw; font-size:2.5cqw; padding:0 1cqw 0 0; background:linear-gradient(110deg,#fe843e,#fa2269) }
+#room-level .medal { width:3.3cqw; height:3.3cqw; font-size:2.1cqw }
+.bio em { flex:none; white-space:nowrap; font:600 3.2cqw/1.35 var(--ws-font); border-radius:6cqw; padding:1.6cqw 2.3cqw; background:linear-gradient(140deg,#ff74aa,#ff357e); text-shadow:none }
+.audience { display:flex; flex:none; gap:.75cqw; margin-left:auto }
+.audience .face { width:8.4cqw }
+#watching { flex:none; justify-content:center; min-width:8.6cqw; height:8.6cqw; font-size:3.15cqw; padding:0 1.1cqw }
 #leave { flex:none; width:6.1cqw; height:8.5cqw; display:grid; place-items:center }
 #leave svg { width:5.4cqw; height:5.4cqw; stroke-width:2.25 }
 .live-ranks { display:flex; margin:0 0 0 2.8cqw; gap:1.3cqw; align-items:center }
-.live-ranks > * { height:6.2cqw; padding:0 1.65cqw; gap:1cqw; font-size:2.85cqw; white-space:nowrap }
-.live-ranks b { font-weight:600; color:#ffde86 }
-#rank-pick { min-width:26cqw; justify-content:center; color:#fff3fe; background:linear-gradient(100deg,#504486bb,#a046a282) }
+.live-ranks > * { height:5.9cqw; padding:0 1.8cqw; gap:1cqw; font-size:3cqw; white-space:nowrap }
+.live-ranks b { display:flex; align-items:center; gap:.85cqw; font-weight:600; color:#ffe2a5 }
+.live-ranks b svg { width:3cqw; height:3cqw; fill:#ffce45; stroke:none }
+.live-ranks .host-daily { justify-content:center; color:#fff3fe; background:linear-gradient(100deg,#513a65a3,#29193682) }
 .guild { margin-left:auto; border-radius:6cqw 0 0 6cqw; min-width:0; max-width:30cqw }
 .guild i { display:grid; place-content:center; background:radial-gradient(#93ceff,#373784); border:1px solid #b8d6ff; width:4.4cqw; height:4.4cqw; flex:none; border-radius:50% }
 
-.chat-sample { display:grid; gap:1cqw; justify-items:start }
+.chat-sample { display:grid; gap:1.15cqw; justify-items:start; grid-template-columns:minmax(0,1fr); text-shadow:0 1px 3px #0004 }
 .combo { display:none; position:absolute; bottom:calc(100% + 3cqw); align-items:center; border-radius:10cqw; gap:1.4cqw; padding:.8cqw 2cqw .8cqw .8cqw; background:linear-gradient(98deg,#6324dccc,#fa4292c9 66%,transparent 72%); font-size:3cqw; text-shadow:0 .2cqw .5cqw #41062799 }
 [data-section=public] .combo { display:flex }
 .combo small { display:block; font-size:2.5cqw }
 .combo b { font-size:7cqw; color:#ffe665; text-shadow:0 .45cqw #ef851c }
 .combo strong { font-size:5.5cqw; font-style:italic; padding-inline:1cqw }
-.chat-sample p { padding:.7cqw 1.65cqw; border-radius:1.9cqw; background:#17172055 }
-.chat-sample p i,.chat-sample p:last-child i { background:linear-gradient(120deg,#ffe287,#df9428); font:700 2.65cqw/1.6 var(--ws-font); color:#fff; border-radius:1.1cqw; margin-right:1.1cqw; padding:0 .7cqw }
+.chat-sample p { padding:.85cqw 1.65cqw; border-radius:2.3cqw; background:#16111d70 }
+.chat-sample p i { background:linear-gradient(120deg,#ffb255,#eb7117); font:700 2.65cqw/1.45 var(--ws-font); color:#fff; border-radius:4cqw; margin-right:1.1cqw; padding:0 1cqw }
 .chat-sample p:last-child b { color:#87e8ef }
 .live-actions { position:absolute; inset:auto 3cqw 6cqw; display:flex; gap:2.5cqw; align-items:center; height:10.5cqw }
 #banner .event-title { font-size:4cqw; color:#fff3bf; font-weight:900; text-shadow:0 .3cqw .5cqw #8a3f15 }

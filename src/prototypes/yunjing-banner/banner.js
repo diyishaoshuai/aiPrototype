@@ -23,13 +23,13 @@ const chapters = ['gestures', 'limits', 'checks']
 const notes = {
   room: [
     'FR-06', '顶部资料与榜单',
-    ['主播与观众', '左侧为主播头像、昵称及 ID、等级标识和关注按钮；右侧为观众头像、在线人数和退出按钮。', '第二排', '左侧为热力榜，中央轮播主播日榜和用户日榜，右侧显示公会。点中间可手动切换。'],
+    ['主播与观众', '头像旁上方显示昵称，下方显示等级和 ID，关注按钮紧跟在右。右上角为观众头像、在线人数和退出按钮。', '第二排', '左侧为热力榜，中间固定展示主播日榜名次，右侧显示公会。'],
     ['空间不足', '昵称和公会名过长时单行省略，退出入口和关注按钮保持可见。', '展示范围', '未加入公会时不显示公会入口。'],
     ['AC-11 · 顶部布局', '确认头像、人数和退出不重叠。', 'AC-12 · 重新进入', '退出后重新进入直播间，活动入口恢复默认位置。']
   ],
   public: [
     'FR-07', '公屏与操作栏',
-    ['发言和送礼', '公屏左上方展示送礼连击。发言依次为等级图标、数字、昵称、正文；进房和送礼消息分行。', '活动位与操作栏', '右侧展示可拖拽的活动入口。底栏依次为输入、连麦、互动玩法、礼物和更多。'],
+    ['发言和送礼', '公屏左上方展示送礼连击。发言依次为等级图标、数字、昵称、正文；进房和送礼消息分行。', '活动位与操作栏', '右侧展示可拖拽的活动入口。观众底栏左侧为发言框，右侧依次为连线、更多和礼物。互动玩法在「更多」内。'],
     ['弹幕避让', '公屏保留整块安全区，拖到这里松手会回到右侧。', '演示边界', '只演示布局和手势，不会发言、关注、充值或赠礼。'],
     ['AC-13 · 消息', '长消息自然换行，不挤入活动区或底部操作栏。', 'AC-14 · 联合验收', '把活动入口拖到左下公屏后松手，确认靠右展开。向外拖可收起。']
   ],
@@ -349,10 +349,6 @@ function follow(){
   $('#follow').hidden=true
   describe(activeNote,0)
 }
-window.addEventListener('message',event=>{
-  if(event.source===parent&&event.origin===location.origin&&event.data?.type==='prototype-hub:preview-visibility')
-    previewVisible=event.data.visible
-})
 const resize = new ResizeObserver(() => {
   if (busy)return
   else { cancel(); settle() }
@@ -377,36 +373,12 @@ if (window.parent !== window) {
   })
 }
 
-let rankIndex = 0
-const rankLabels = ['主播日榜 第9名 ›','用户日榜 第12名 ›']
-const rankButton = $('#rank-pick')
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
-let rankTimer, previewVisible = true
-function showRank(index) {
-  rankIndex = index % rankLabels.length
-  rankButton.textContent = rankLabels[rankIndex]
-}
-function startRanks() {
-  clearInterval(rankTimer)
-  rankTimer = setInterval(() => {
-    if (document.hidden || !previewVisible || reduceMotion.matches || !rankButton.getClientRects().length) return
-    if (!rankButton.matches(':hover, :focus-visible')) showRank(rankIndex+1)
-  },4000)
-}
 const chapterByScene = { room:'live', public:'live' }
 function currentChapter() {
   return chapterByScene[scene] ? (tab===2?'layout-checks':chapterByScene[scene]) : chapters[tab]
 }
 
-rankButton.onclick=()=>{
-  showRank(rankIndex+1)
-  startRanks()
-  follow()
-  explain('room')
-  status.textContent='已切换榜单'
-}
 $('#leave').onclick=()=>{
-  clearInterval(rankTimer)
   reset()
   $('.live-phone').classList.add('empty')
   $('.vacant').hidden=false
@@ -414,8 +386,6 @@ $('#leave').onclick=()=>{
   status.textContent='已退出直播间'
 }
 function enterRoom() {
-  showRank(0)
-  startRanks()
   reset()
   explain('room')
 }
@@ -427,8 +397,8 @@ mountApp({
   save:()=>({...dock}),
   restore(prev){reset();dock={...prev};settle()},
   start: enterRoom,
-  stop() { stopDemo(); cancel(); clearInterval(rankTimer) },
-  resume() { startRanks(); settle() },
+  stop() { stopDemo(); cancel() },
+  resume: settle,
   reflow() { if(banner.hidden)cancel();else if(!gesture)settle() },
   drag,stopDemo
 })

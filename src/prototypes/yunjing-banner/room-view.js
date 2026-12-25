@@ -7,6 +7,7 @@ export const seats = {A:0,B:1,V:VIEWER}
 export const side = i => i===0?'A':i===1?'B':i===VIEWER?'V':String.fromCharCode(65+i)
 export function createRoomView(game,people,assets,esc,grid) {
 const edition=game.edition
+const statusBar=assets.stateBar()
 const name=i=>esc(people[i]?.name??"")
 const image=i=>assets.pic(people[i].photo)
 const avatar=i=>assets.face(people[i].photo,9)
@@ -128,7 +129,8 @@ function room(i, blocked) {
       btn('×', 'leave', '', 'head-action close-x', 'aria-label="退出直播间"')
     : btn('下播', 'open-stop', '', 'head-action close-x', 'aria-label="关闭直播间"')
   return `<div class="live-view"${blocked || v.addon ? ' inert' : ''}>${picture}
-    <header class="identity">${avatar(r)}<span><b>${name(r)}</b><small>主播ID：${people[r].uid}</small></span></header>\n    <span class="yj-goal">💋 亲吻 ${s.goals[r]||0}/12</span>
+    <header class="identity">${avatar(r)}<span><b>${name(r)}</b><small>ID ${people[r].uid}</small></span></header>
+    <span class="yj-goal"><b aria-label="亲吻">💋</b><span>${s.goals[r]||0}/12</span></span>
     <div class="head-actions">${head}</div>
     <div class="public-chat" aria-label="公屏"><span>${esc(s.messages[r]||'欢迎来到 '+people[r].name+' 的直播间')}</span>${(s.chats[r]||[]).slice(-2).map(m=>'<span>'+chatLine(m,esc)+'</span>').join('')}</div>
     <div role="group" class="room-controls yj-dock" aria-label="直播间操作">${toolbar}</div>
@@ -278,8 +280,10 @@ function sheet(i) {
     case 'peer-mute':
       return ['是否关闭"' + name(v.target) + '"声音？', pairActions('close', '确定', 'peer-mute-confirm') +
         '<label class="checkbox"><input type="checkbox" name="skipMute">不再提醒</label>', '', 'peer-mute']
-    case 'viewer-more':
-      return ['更多', btn('↔ 连线', 'apply', '', 'tool-choice')+btn('互动玩法', 'game', '', 'tool-choice')]
+    case 'viewer-more': {
+      const link=game.canApply(r)&&s.request!==r&&s.guest?.room!==r
+      return ['更多', (link?btn('连线', 'apply', '', 'tool-choice'):'')+btn('互动玩法', 'game', '', 'tool-choice')]
+    }
     case 'requests': return guestBody(i)
     case 'guest-settings':
       return ['观众连线设置', btn('连线申请权限 ›', 'permissions', '', 'tool-choice') +
@@ -359,7 +363,7 @@ function renderPhone(i,display){
     const v = game.view(i)
     const backup = v.panel === 'exit' ? panelMarkup(i, pkPanel(i, true)) : ''
     const overlay = data ? `<div class="shade" data-dismiss></div>${backup ? '<div class="under-sheet" inert>' + backup + '</div><div class="sub-shade" data-dismiss></div>' : ''}${panelMarkup(i, data)}` : ''
- return '<div class="yj-room"><div class="system-bar">9:41 <span>▮▮ ▱</span></div>'+room(i, !!data)+overlay+
+ return '<div class="yj-room">'+statusBar+room(i, !!data)+overlay+
   (s.toast[i]?'<span class="toast" role="status">'+esc(display(s.toast[i].message))+'</span>':'')+'<span class="home-bar"></span></div>'
 }
 function updateClocks() {

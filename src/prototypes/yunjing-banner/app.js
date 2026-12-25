@@ -18,9 +18,35 @@ const act = (op,text,arg='',cls='',name='')=>{
   return `<button class="${cls}" data-action="${op}" data-arg="${esc(arg)}"${label?' aria-label="'+esc(label)+'"':''}>${text}</button>`
 }
 
+// 触屏与滚轮使用原生滚动；鼠标拖动超过阈值后由网格接管，松手不选中礼物。
+function bindGiftScroll(root) {
+  let drag
+  root.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse'||e.button!==0)return
+    const list=e.target.closest('[data-gift-list]')
+    if(!list||list.scrollHeight<=list.clientHeight)return
+    drag={list,id:e.pointerId,y:e.clientY,top:list.scrollTop}
+    e.target.setPointerCapture(e.pointerId)
+  })
+  root.addEventListener('pointermove',e=>{
+    if(e.pointerId!==drag?.id)return
+    const {list,y,top}=drag
+    if(!list.isConnected||!(e.buttons&1)){drag=null;return}
+    if(!list.hasPointerCapture(e.pointerId)){
+      if(Math.abs(e.clientY-y)<5)return
+      list.setPointerCapture(e.pointerId)
+    }
+    list.scrollTop=top+y-e.clientY
+  })
+  const end=e=>{if(e.pointerId===drag?.id)drag=null}
+  root.addEventListener('pointerup',end)
+  root.addEventListener('pointercancel',end)
+}
+
 export function mountApp(banner) {
   const el = $('main'), phone = $('.live-phone'), room = $('.room')
   bindRoomComposer(el)
+  bindGiftScroll(el)
   const screen = $('#screen'), layer = $('#layer'), routes = $('#routes')
   let current, past=[], future=[], lab=false, lastRoom='', noticeTimer
   // 底部四个主页各自保存视图位置；只缓存导航状态，不缓存页面内容。
@@ -524,7 +550,7 @@ export function mountApp(banner) {
     }
     if(!director.live&&past.length)back()
   })
-  director=createDirector({banner,el,app,api,startFrame,leave,icon,panel})
+  director=createDirector({banner,el,phone,app,api,startFrame,leave,icon,panel})
   // 演示仍从自己的初始快照开始；普通浏览使用已认证、可开播的公会长。
   function restoreAccount(){app.restore(initial,{verified:true,reviewMode:2,guildMode:4})}
   restoreAccount()
