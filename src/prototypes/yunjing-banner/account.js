@@ -1,7 +1,8 @@
 // 固定演示身份；所有状态仅存在于当前原型内。
 export function createAccount(ctx){
  // 登录及账号操作全部在原型内模拟，不接受外部凭证。
- const {S,api,A,G,I,E,view,person,empty,block,label,para,link,tabs,big,choosePic,hero}=ctx
+ const {S,api,A,G,I,E,view,pic,person,empty,block,label,para,link,tabs,big,choosePic,hero}=ctx
+ const feedbackTypes=['充值与消费','功能异常','投诉','产品建议','其他']
  const {go,home,back,refresh,replace,feedback:toast}=api
  const sampleCode='268301'
  const phones=['138 **** 0268','156 **** 0816']
@@ -48,8 +49,8 @@ export function createAccount(ctx){
  }
  function recovery(p){
    const swap=p.key==='mobile',reset=p.arg==='reset'
-   const name=swap?'绑定手机':reset?'重置密码':'设置密码'
-   if(p.complete)return view(name,state(swap?'手机号已换绑':reset?'密码已重置':'密码已设置',
+   const name=swap?'手机号绑定':reset?'重置密码':'修改密码'
+   if(p.complete)return view(name,state(swap?'手机号已换绑':reset?'密码已重置':'密码已修改',
      swap?'当前绑定 '+phone():'仅更新演示状态，不会保存真实密码。',primary('finish',reset?'返回登录':'返回账号与安全')))
    if(swap&&!p.step&&!S.unbound)return view(name,block(label('当前绑定手机号')+`<h2>${phone()}</h2>`+
      para('更换前需先验证当前手机号。')+primary('begin','更换手机号')))
@@ -65,17 +66,15 @@ export function createAccount(ctx){
    if(k==='login')return login(p)
    if(loginPages.has(k))return credentials(p)
    if(k==='mobile'||k==='password')return recovery(p)
-   if(k==='settings'&&p.blacklist)return view('',label('黑名单管理')+
-     (S.ignored.size?block([...S.ignored].map(i=>person(i,'',A('account','解除拉黑','release:'+i,'j-follow'))).join('')):empty('暂无拉黑的用户')),
-     {head:`<div class="j-head">${button('blacklist',I('back'))}</div>`})
-   if(k==='settings')return view('',label('账号设置')+
-     block(link('security','','','lock')+link('roomPrefs','','','tv')+button('blacklist',I('people')+'<span>黑名单管理</span>'+I('more'),'j-row')+link('teen','',S.teen?'已开启':'未开启','people'))+
-     block(link('clear','',S.cache,'trash')+button('updates',I('refresh')+'<span>检查更新</span>'+I('more'),'j-row')+link('about','','','doc')+link('feedback','','','msg'))+
-     block(link('cancel','账号注销',S.cancelApplied?'已申请':'','me'))+
-     block(A('nav','切换账号','login','j-btn swap-user')+big('nav','退出登录','logout')))
-   if(k==='security')return view('',label('账户与安全')+block(link('mobile','手机号绑定',S.unbound?'未绑定':phone(),'me')+
-     link('verify','实名认证',S.verified?'已认证':S.reviewMode===0?'审核中':S.reviewMode===1?'未通过':'未实名','doc')+
-     link('password','密码设置',S.hasPassword?'已设置':'去设置','lock')))
+   if(k==='settings')return view('设置',
+     block(link('security'))+
+     block(link('teen','',S.teen?'已开启':'未开启'))+
+     block(link('about')+link('feedback')+link('cancel','账号注销',S.cancelApplied?'已申请':'')+
+       A('nav','<span>清理缓存</span><small>'+S.cache+'</small>','clear','j-row'))+
+     A('nav','退出登录','logout','settings-logout'),{cls:'settings-ui'})
+   if(k==='security')return view('账号与安全',block(link('mobile','手机号绑定',S.unbound?'未绑定':phone())+
+     link('verify','实名认证',S.verified?'已实名':S.reviewMode===0?'审核中':S.reviewMode===1?'未通过':'未实名')+
+     link('password','修改密码')),{cls:'settings-ui'})
    if(k==='teen'){
      const target=S.teen?'关闭':'开启'
      const option=(text,on)=>on?`<div class="j-row"><span>${text}</span>${I('check')}</div>`:button('teen',`<span>${text}</span>`,'j-row')
@@ -83,8 +82,8 @@ export function createAccount(ctx){
      const form=btn(S.teen?'输入密码':'设置密码','pin','点击填入示例密码')+
        (S.teen?'':btn('确认新密码','pinAgain','再次填入示例密码')+btn('验证码','teenCode','点击填入示例验证码'))+
        error(p)+primary('teenSave','确认'+target)+secondary('dismiss','取消')
-     return view('',label('青少年模式')+para('开启后无法充值、赠送礼物。仅使用模拟资料。')+
-       (p.confirm?form:option('打开',S.teen)+option('关闭',!S.teen)),{cls:'safe-ui'})
+     return view('青少年模式',p.confirm?block(form):block(option('打开',S.teen)+option('关闭',!S.teen))+
+       para('该模式下无法进行充值、打赏以及直播等操作'),{cls:p.confirm?'safe-ui':'settings-ui'})
    }
    if(k==='cancel'){
      if(S.cancelApplied)return view('账号注销',state('申请已提交','仅模拟申请结果，不会注销账号或删除数据。',primary('finish','返回设置')))
@@ -93,12 +92,25 @@ export function createAccount(ctx){
    }
    if(k==='feedback'){
      if(p.complete)return view('投诉与建议',state('提交成功','反馈已在本次演示中提交，文字与图片未上传。',primary('finish','完成')))
-     const draft=p.draft||''
-     return view('投诉与建议',block(label('问题描述')+
-       `<textarea id="suggest" maxlength="300" rows="5" placeholder="请描述问题或建议，不要填写个人敏感信息">${E(draft)}</textarea>
-        <div class="post-limit"><span id="feedback-count">${draft.length}</span> / 300</div>`+
-       label('补充图片（选填）')+choosePic('attach',p.img)+para('点击选择示例图片，再次点击取消选择。')+
-       error(p)+primary('submit-feedback','提交')))
+     if(p.history){
+       const rows=p.tab===2?[]:(S.feedbackList||[])
+       return view('我的反馈',rows.map(r=>block(label(r.type+' · 待回复')+para(E(r.text)))).join('')||empty('暂无反馈'),
+         {top:tabs(['全部','待回复','已回复'],p.tab),cls:'feedback-ui'})
+     }
+     const draft=p.draft||'',images=p.images||[]
+     const options=p.picker==='type'?feedbackTypes.map((name,i)=>button('type-'+i,name,'feedback-option')).join(''):
+       label('选择示例图片')+choosePic('attach')
+     const sheet=p.picker?`<div class="ui-shade bottom">${A('back','','','shop-dismiss','关闭选择')}<section role="dialog">${options}${secondary('feedback-back','取消')}</section></div>`:''
+     const photos=images.map((id,i)=>A('detach',pic(id)+I('close'),i,'','移除图片'+(i+1))).join('')
+     return view('投诉与建议',block(label('反馈类型 <em>*</em>')+
+       button('feedback-type',(feedbackTypes[p.feedbackType]||'请选择反馈类型')+I('more'),'feedback-type')+
+       label('问题描述 <em>*</em>')+
+       `<div class="feedback-input"><textarea id="suggest" maxlength="500" rows="5" placeholder="请描述问题或建议，可补充发生时间和操作步骤。">${E(draft)}</textarea>
+        <div class="post-limit"><span id="feedback-count">${draft.length}</span>/500</div></div>`+
+       label('补充截图 <small>选填 · 最多3张</small>')+
+       '<div class="feedback-photos">'+photos+(images.length<3?button('feedback-pics',I('plus')+'添加'):'')+'</div>')+
+       error(p)+primary('submit-feedback','提交反馈')+para('平台回复后，你会收到系统消息'),
+       {cls:'feedback-ui',right:button('feedback-history','我的反馈'),bottom:sheet})
    }
  }
  const seconds=p=>Math.max(0,Math.ceil(((p.until||0)-api.now())/1000))
@@ -137,12 +149,13 @@ export function createAccount(ctx){
    }
    const isPwd=p.key==='pwdLogin'
    const isLogin=loginPages.has(p.key)
+   if(p.key==='feedback'&&op.startsWith('type-')){
+     p.feedbackType=Number(op.slice(5));p.picker='';p.error=''
+     return refresh()
+   }
    p.error=''
    toast('')
-   if(op.startsWith('release:')){S.ignored.delete(Number(op.slice(8)));return refresh()}
    switch(op){
-     case 'blacklist':p.blacklist=!p.blacklist;p.y=0;return refresh(false)
-     case 'updates':return toast('当前为原型演示，无需更新')
      case 'agree':S.agree=!S.agree;break
      case 'auth':case 'quick':
        if(!S.agree)return fail('请先阅读并同意相关协议')
@@ -235,11 +248,19 @@ export function createAccount(ctx){
        S.teen=!S.teen;p.confirm=false
        break
      case 'dismiss':p.confirm=false;p.provider='';break
-     case 'submit-feedback':
+     case 'feedback-history':p.history=true;p.tab=0;break
+     case 'feedback-back':p.picker='';p.history=false;break
+     case 'feedback-type':p.picker='type';break
+     case 'feedback-pics':p.images??=[];p.picker='pics';break
+     case 'submit-feedback':{
        p.draft=document.querySelector('#suggest').value
+       if(!feedbackTypes[p.feedbackType])return fail('请选择反馈类型')
        if(!p.draft.trim())return fail('请先填写问题描述')
        if(unavailable())return
-       p.complete=true;p.draft='';p.img=null;break
+       const records=S.feedbackList??=[]
+       records.unshift({type:feedbackTypes[p.feedbackType],text:p.draft})
+       p.complete=true;p.draft='';p.images=[];break
+     }
      case 'apply':
        if(!p.confirm||S.cancelApplied)return
        S.cancelApplied=true;p.confirm=false;break

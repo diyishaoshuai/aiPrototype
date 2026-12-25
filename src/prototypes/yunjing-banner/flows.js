@@ -1,4 +1,5 @@
 import { guildCenter } from './guild-center.js'
+import { createNumberShop } from './number-shop.js'
 // 多状态业务页：业务状态共用，表单和演示选项保留在当前导航项。
 export function createFlows(ctx){
  const {S,api,A,G,I,E,view,block:B,label:L,para:P,link,row,input,tabs,empty,person,face,pic,hero,records,people,ids,num,uid,follow,goods,gifts,landing,post}=ctx
@@ -10,12 +11,13 @@ export function createFlows(ctx){
  const record=(a,b,c)=>`<div class="j-record"><span>${a}<small>${b}</small></span><b>${c}</b></div>`
  const foot=html=>'<div class="fin-foot">'+html+'</div>'
  const dialog=(name,html,sheet=false)=>`<div class="ui-shade ${sheet?'bottom':''}"><section role="dialog" aria-label="${name}"><h3>${name}</h3>${html}</section></div>`
+ const numberShop=createNumberShop({...ctx,F,ok,field,dialog})
  const choices={
    login:['品牌登录','简版登录'],security:['已绑定','未绑定'],blockWords:['管理列表','添加管理员','设置说明','添加屏蔽词'],payee:['个人银行卡','对公账户','申请条件','签约资料','提交结果'],splash:['白底标语','粉底字标','白底无字'],teen:['未开启','开启验证','关闭验证'],verify:['认证中心','开播前拦截'],home:['大卡推荐','纯双列'],search:['推荐','有结果','无结果'],room:['普通直播','礼物达标','无活动'],profile:['普通访客','房管视角'],
    manual:['未上传','已传两张','已传三张'],machine:['空白','已填写'],review:['审核中','未通过','已通过'],
    union:['未加入','审核中','已驳回','已加入','公会长'],guildDesk:['公会长','成员'],quitGuild:['允许退出','暂不可退'],
    invite:['有收益','零收益','分享底板'],inviteList:['有记录','无记录'],reward:['正常领取','领取失败'],bindCode:['未绑定','已绑定'],anchor:['今日','本周','本月','贡献榜'],withdrawLog:['全部','无记录'],
-   cashDetail:['处理中','已到账','已退回'],numberShop:['可选','条件未满足','可领取','冷却中','可再次申请'],code:['键盘收起','键盘展开'],pwdLogin:['键盘收起','键盘展开']
+   cashDetail:['处理中','已到账','已退回'],numberShop:['推荐列表','条件未满足','可领取','等待升级','可再次申请'],code:['键盘收起','键盘展开'],pwdLogin:['键盘收起','键盘展开']
  }
  Object.assign(S,{recent:['小满同学','1082602'],tags:['人美声甜','外向孤独患者','A4腰','情绪化'],customTags:['音乐','旅行','摄影','美食','运动','游戏','阅读'],purchases:[],muted:new Set([3]),words:['示例词'],guildMode:0,reviewMode:null,claim:null,personal:false,company:false})
  // 日流水、周汇总及个人明细使用同一批示例记录，礼物单价取自直播间礼物列表。
@@ -107,7 +109,13 @@ export function createFlows(ctx){
       if(entry)entry.status=n
       break
     }
-    case 'numberShop':p.q='';p.confirm=p.rules=false;p.preview=n?0:null;break
+    case 'numberShop':{
+     const owned=S.inv.find(id=>id[0]==='2')
+     const preview=n?(owned==='20'?1:0):null
+     Object.assign(p,{q:'',lengthFilter:0,kind:0,y:0,listY:0,confirm:false,rules:false,preview})
+     if(n===2&&owned)p.preview=Number(owned.slice(1))
+     break
+    }
    }
    refresh(false)
  }
@@ -319,17 +327,7 @@ export function createFlows(ctx){
        const [name,,price,days]=goods[id[0]][id[1]]
        return jump('owned:'+id,name+' · '+days+'天',num(price)+' 金币')
      }).join('')):empty('暂无购买记录','store','去商城'))
-   if(k==='numberShop'){
-     const nums=goods[2]
-     if(p.rules)return view('靓号规则',B(L('靓号获取')+P('查看当前可申请的号码。达到条件后，选择靓号并确认领取，未达到条件时暂不能领取。')+L('查看与使用')+P('领取后前往背包中的靓号分类，选择要展示的号码。可取消佩戴或更换其他已拥有的号码。')+L('再次申请')+P('以当前页面显示的申请资格和有效期为准。已拥有的号码不能重复领取。')),{cls:'fin-ui',bottom:foot(ok('rules','我知道了'))})
-     const line=nums.map(([name],i)=>name.includes(p.q||'')?F('number:'+i,`<b>靓 ${name}</b><small>${S.inv.includes('2'+i)?'已领取':['查看详情','未满足要求','可领取','暂不可申请','可再次申请'][m]}</small>`):'').join('')
-     const idx=p.preview
-     const has=idx!=null&&S.inv.includes('2'+idx)
-     const action=has?ok('owned:2'+idx,'已领取 · 去佩戴'):!m?G('product','查看详情','2'+idx):m===1||m===3?`<button class="j-btn" disabled>${m===1?'未满足条件':'再次申请'}</button>`:ok('claimNo',m===4?'再次申请':'领取')
-     const preview=idx==null?'':dialog('效果预览',`<div class="no-preview">${face(S.avatar,17)}<span>${E(S.name)}<b>靓 ${nums[idx][0]}</b></span></div>`+L(nums[idx][0].length+' 位靓号')+P('可在背包中佩戴 · 有效期 '+nums[idx][3]+' 天')+action+F('closeNo','关闭','j-secret'),true)
-     const confirm=p.confirm?dialog('确认领取',P('确定领取靓号 '+nums[idx][0]+' 吗？')+ok('confirmNo','确认')+F('cancelConfirm','取消','j-secret')):''
-     return view('靓号中心',`<div class="no-search">${input('numberSearch','搜索靓号',p.q||'','search')}${F('query:numberSearch','搜索')}${F('rules','规则')}</div>`+(line?`<div class="no-grid">${line}</div>`:empty('没有匹配的靓号'))+preview+confirm,{cls:'fin-ui no-detail',right:G('bag','背包')})
-   }
+   if(k==='numberShop')return numberShop.draw(p)
    if(['invite','inviteList','bindCode','reward','invitePoster'].includes(k)){
      const code=`<div class="iv-code"><div>我的邀请码<b>YJ8261</b></div>${F('copy','复制')}</div>`
      const options={cls:'fin-ui invite-ui',right:F('ivRules','活动规则')}
@@ -403,6 +401,7 @@ export function createFlows(ctx){
  }
  function handle(p,arg){
    const [op,v]=arg.split(':'),n=Number(v)
+   if(p.key==='numberShop'&&!['state','owned'].includes(op))return numberShop.handle(p,op,n)
    switch(op){
      case 'offline':return api.switchRoom('liveEnded',String(S.host))
      case 'state':if(p.key==='guildDesk')Object.assign(p,{tab:0,edit:null,q:''});return change(p,n)
@@ -525,15 +524,6 @@ export function createFlows(ctx){
        api.finishFlow('union',['guildDesk','guildBoard'])
        return toast('已演示退出公会，当前公会归属不变')
      case 'owned':return go('wear',v)
-     case 'number':p.preview=n;break
-     case 'rules':p.rules=!p.rules;break
-     case 'closeNo':p.preview=null;break
-     case 'claimNo':p.confirm=true;break
-     case 'confirmNo':{
-       const id='2'+p.preview
-       if(!p.confirm||![2,4].includes(mode(p))||S.inv.includes(id))return
-       S.inv.push(id);p.confirm=false;toast('领取成功');break
-     }
      case 'ivShare':p.share=!p.share;p.mode=p.share?2:0;break
      case 'ivRules':p.rules=!p.rules;break
      case 'mockShare':p.share=false;p.mode=0;toast(n?'已模拟分享到朋友圈':'已模拟分享给微信好友');break
@@ -599,5 +589,6 @@ export function createFlows(ctx){
    for(const key of Object.keys(S))delete S[key]
    Object.assign(S,data,structuredClone(seed))
  }
- return {draw,states,handle,capture,restore}
+ const guildId=name=>catalog.find(([title])=>title===name)?.[1]
+ return {draw,states,handle,capture,restore,guildId}
 }

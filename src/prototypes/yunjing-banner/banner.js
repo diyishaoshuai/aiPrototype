@@ -10,7 +10,6 @@ const FOLD_DISTANCE = 20
 const DRAG_DISTANCE = 8
 const guide = $('.guide')
 const status = $('#status')
-const toast = $('#toast')
 const tabs = [...document.querySelectorAll('.tabs button')]
 const menu = [...document.querySelectorAll('[data-scene]')]
 let pinned = false
@@ -54,22 +53,21 @@ const notes = {
   ],
   fold: [
     'FR-05', '贴边收起与展开',
-    ['向外拖收起', '到达左边或右边后，再向外拖 20 个逻辑像素并松手，边缘只留竖排「活动」。', '恢复展示', '轻触标签或向内拖动即可原位展开。再次轻触完整 Banner 才打开活动。'],
+    ['向外拖收起', '到达左边或右边后，再向外拖 20 个逻辑像素并松手，边缘只留竖排「活动」。', '恢复展示', '轻触标签或向内拖动即可原位展开。云鲸盛典仅展示，不进入活动页。'],
     ['避让优先', '在弹幕区松手时优先回到右侧，不收起。', '撤销收起', '松手前往回拉到阈值内，按普通吸附处理；若手势中断，恢复原状。'],
     ['AC-09 · 左右收起', '在右侧向右拖，或移至弹幕上方的左侧再向左拖，核对竖排标签。', 'AC-10 · 恢复', '分别点击标签和向内拖动，确认展开位置不变且不跳转。']
   ],
   tap: [
     'FR-02', '点击与防误触',
-    ['轻触打开', '移动始终不足 8 个逻辑像素并在 Banner 内松手，只打开一次原活动。', '演示反馈', '原型只提示已模拟打开活动，不跳转真实页面。'],
+    ['云鲸盛典', '完整 Banner 仅展示，轻触后留在直播间，不弹提示。', '收起状态', '点击竖排「活动」标签只展开 Banner。'],
     ['防止误触', '进入拖拽后即使回到按下点也不触发点击。手势中断或在入口外松手不打开活动。', '入口下线', '活动下线立即取消手势，不保留隐藏点击区。'],
-    ['AC-02 · 临界距离', '从中心移动 7 个逻辑像素后松手应触发点击，移动 8 个则只吸附。', 'AC-06 · 保留位置', '拖至左侧，吸附完成后点一次，检查位置不变。']
+    ['AC-02 · 临界距离', '移动 7 个逻辑像素后松手位置不变，移动 8 个则进入拖拽。', 'AC-06 · 保留位置', '拖至左侧，吸附完成后点一次，检查位置不变。']
   ]
 }
 let scene = 'start'
 let tab = 0
 let dock = { side:'right', y:null }
 let gesture = null
-let toastTimer
 let animation
 
 function describe(next = scene, index = tab) {
@@ -158,13 +156,12 @@ function reset() {
   follow()
   cancel()
   dock = { side:'right', y:null }
-  toast.hidden = true
   status.textContent = '右侧 · 默认位置'
   tab = 0
   explain('start')
   settle()
 }
-function tap(simulated=false) {
+function tap() {
   if (dock.folded) {
     dock.folded = false
     settle(true)
@@ -173,11 +170,7 @@ function tap(simulated=false) {
     return
   }
   explain('tap')
-  status.textContent = sideLabel(dock.side) + ' · 触发点击'
-  clearTimeout(toastTimer)
-  toast.hidden = false
-  toastTimer = setTimeout(() => { toast.hidden = true },1400)
-  if (!simulated) $('.room').dispatchEvent(new Event('yj-event'))
+  status.textContent = sideLabel(dock.side) + ' · 仅展示'
 }
 
 function begin(event) {
@@ -189,7 +182,6 @@ function begin(event) {
   gesture = { id:event.pointerId, startX:event.clientX, startY:event.clientY,
     x,y, max:limits(), moving:false }
   if (event.pointerId !== -1) banner.setPointerCapture(event.pointerId)
-  toast.hidden = true
 }
 banner.addEventListener('pointerdown',event => {
   if (!event.isPrimary || event.button !== 0) return
@@ -253,7 +245,7 @@ function finish(event) {
   if (!g.moving) {
     const r = (dock.folded ? handle : banner).getBoundingClientRect()
     if (event.clientX >= r.left && event.clientX <= r.right &&
-        event.clientY >= r.top && event.clientY <= r.bottom) tap(g.id===-1)
+        event.clientY >= r.top && event.clientY <= r.bottom) tap()
     else settle(true)
   } else if (dock.folded) {
     if (g.open) tap()

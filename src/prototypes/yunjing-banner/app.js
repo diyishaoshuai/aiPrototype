@@ -3,14 +3,14 @@ import { bindPicture } from './photo-view.js'
 import { createDirector } from './director.js'
 import { tours } from './walkthrough.js'
 import { icon } from './icons.js'
-import { groups,entries,matchPage,matchStory,normalizeQuery,guildTab } from './directory.js'
+import { groups,entries,entryFor,matchPage,matchStory,normalizeQuery,guildTab } from './directory.js'
 import { stories } from './stories.js'
 import { createScreens } from './screens.js'
 
 const $ = selector => document.querySelector(selector)
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const goBtn = (key, text=entries[key].name, arg='')=>{
-  const label=String(text).startsWith('<svg')&&String(text).endsWith('</svg>')?' aria-label="'+esc(entries[key].name)+'"':''
+  const label=String(text).startsWith('<svg')&&String(text).endsWith('</svg>')?' aria-label="'+esc(entryFor(key,arg).name)+'"':''
   return `<button data-to="${key}" data-arg="${esc(arg)}"${label}>${text}</button>`
 }
 const act = (op,text,arg='',cls='',name='')=>{
@@ -245,7 +245,8 @@ export function mountApp(banner) {
     if(director.active)return
     if(walk)return
     routes.querySelector('[aria-current]')?.removeAttribute('aria-current')
-    const item=routes.querySelector('[data-route="'+current?.key+'"]')
+    const active=current?.key==='share'&&current.arg?basePage().key:current?.key
+    const item=routes.querySelector('[data-route="'+active+'"]')
     if(!item)return
     item.setAttribute('aria-current','page')
     if(!reveal)return
@@ -255,12 +256,12 @@ export function mountApp(banner) {
     if(p.bottom>b.bottom)routes.scrollTop+=p.bottom-b.bottom+18
   }
   function panel(){
-    const info=entries[director?.bannerScene&&current.key==='room'?'demo':current.key]
+    const info=entryFor(director?.bannerScene&&current.key==='room'?'demo':current.key,current.arg)
     const {name,group,description,rule,links,chapter}=info
     $('#journey').replaceChildren()
     $('#page-notes').innerHTML=`${walk?sceneNotes():''}<header><small>开发说明　/　${group}</small><h2>${name}</h2><p>${description}</p></header>
     <section class="contents">${chapter==='broadcast'?'<p class="note-state">仅使用演示数据，不会真实开播或发送邀请</p>':''}${app.states(current)}<h3>交互规则</h3><p>${rule}</p>
-    <h3>关联页面</h3>${links.map(key=>goBtn(key,entries[key].name+icon('more'))).join('')}
+    <h3>关联页面</h3>${links.map(key=>goBtn(key,entryFor(key,current.key==='profile'?current.arg||'1':'').name+icon('more'))).join('')}
     <div class="note-state">${past.length?'返回至：'+entries[past.at(-1).key].name:'当前为演示起点'}<br>数据仅在本次演示中生效</div></section>
     <footer><a href="./yunjing-guide.md" data-chapter="${chapter}" target="_blank" rel="noopener">查看对应需求${icon('doc')}</a></footer>`
     if(director.active&&!lab)director.paint()
@@ -329,7 +330,7 @@ export function mountApp(banner) {
     if(layer.querySelector('.j-scroll'))layer.querySelector('.j-scroll').scrollTop=current.y
     room.inert=!isLive||current.sheet
     screen.inert=isLive||current.sheet
-    phone.setAttribute('aria-label',entries[current.key].name)
+    phone.setAttribute('aria-label',entryFor(current.key,current.arg).name)
     panel()
     if(!keep)$('#page-notes').scrollTop=current.noteFrame||0
     $('#page-notes .contents').scrollTop=current.noteY||0
@@ -349,6 +350,7 @@ export function mountApp(banner) {
   function go(key,arg='',options={}){
     if(key==='demo')return demo(true)
     if(current?.key===key&&current.arg===String(arg))return
+    if(key==='share'&&current?.menu)current.menu=false
     if(current) past.push(snapshot())
     future=[]
     move({...page(key,arg),...options})
@@ -359,8 +361,15 @@ export function mountApp(banner) {
     future=[]
     move(past.at(-1)?.key===key?past.pop():page(key))
   }
-  function replace(key,arg=''){ future=[];move(page(key,arg)) }
+  function replace(key,arg='',options={}){ future=[];move({...page(key,arg),...options}) }
   function back({completed=false}={}){
+    if(current?.key==='feedback'&&(current.picker||current.history))return app.handle('account','feedback-back')
+    if(current?.key==='noble'&&current.rules)return app.handle('noble-rules','')
+    if(current?.key==='numberShop'){
+      if(current.confirm)return app.handle('flow','cancelConfirm')
+      if(current.rules)return app.handle('flow','rules')
+      if(current.preview!=null)return app.handle('flow','closeNo')
+    }
     if(current?.key==='picture'&&picture.options)return picture.command('cancel')
     if(current?.key==='gift'&&current.boxLayer)return app.handle('box-back','')
     if(['tools','miniApps'].includes(current?.key)&&current.stage)return app.handle('play-back','')
@@ -373,7 +382,6 @@ export function mountApp(banner) {
     if(current?.key==='guildDesk'&&current.edit!=null)return app.handle('flow','gcCancel')
     if(current?.key==='guildDesk'&&current.tab)return app.handle('tab','0')
     if(current?.key==='anchor'&&current.leader)return app.handle('flow','leader')
-    if(current?.blacklist)return app.handle('account','blacklist')
     if(current?.orderId)return app.handle('bill-close','')
     if(current?.key==='complaint'&&current.describe){current.describe=false;return refresh(false)}
     if(current?.key==='tagEdit'&&current.adding){current.adding=false;return refresh(false)}
@@ -420,7 +428,7 @@ export function mountApp(banner) {
     const under=app.under(key)
     const base=basePage()
     const live=app.rooms.has(under)
-    if(!fromDirectory&&key==='share'&&base.key==='profile')return go(key,base.arg||'0')
+    if(!fromDirectory&&key==='share'&&base.key==='profile')return go(key,base.arg||'1')
     if(base.key===under||(!fromDirectory&&(!live||app.rooms.has(base.key))))return go(key)
     if(!fromDirectory){
       // 关联面板需要房间作为背景，但关闭后仍应回到点击入口的页面。

@@ -84,7 +84,6 @@ aside footer svg { width:15px; height:15px }
 #banner.dragging { cursor:grabbing; box-shadow:0 5px 16px #29134d70,0 0 0 2px #fffe }
 .guide { position:absolute; inset:0; border:1px dashed #fffd; border-radius:3cqw; background:#baa9ff12 }
 .guide::after { content:""; position:absolute; top:0; bottom:0; left:50%; border-left:1px dashed #fff9 }
-#toast { position:absolute; top:46%; left:50%; transform:translate(-50%,-50%); padding:2cqw 4cqw; font-size:3.5cqw; border-radius:2cqw; background:#151320cb; white-space:nowrap; pointer-events:none }
 
 .walkthrough { grid-area:demo; min-width:0; width:100%; max-width:1092px; justify-self:center; padding:10px 14px; border:1px solid var(--ws-line); background:white; border-radius:var(--ws-radius); box-shadow:var(--ws-shadow) }
 .walkthrough-heading,.modes,#scenarios,.step-row,.step-tools { display:flex; align-items:center; gap:6px }

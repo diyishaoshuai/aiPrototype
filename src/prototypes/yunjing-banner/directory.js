@@ -10,7 +10,7 @@ const sections = [
 'following|关注直播|查看关注的主播。|优先展示正在开播的人。取消关注后同步更新列表与个人主页。|home room follows',
 'search|搜索主播|按昵称、ID 或靓号找人。|回车或点击搜索结果记入历史，点击「删除」可逐个删除或全部清空。浏览记录按最近进房顺序展示。|history profile room',
 'ranking|榜单|按榜单类型和统计周期查看排行。|切换榜单或周期同步更新前排及列表，点头像查看资料。|profile room',
-'event|活动详情|承接首页轮播和直播间活动入口。|首页挑战赛与直播间盛典分别显示对应的标题和榜单。关闭后回到原来的页面或原房间。|ranking room',
+'event|活动详情|首页「万粉达人挑战赛」活动页。|查看活动榜单，返回时保留首页位置。|ranking home',
 ]],
 ['直播间','tv','live',[
 'room|观众直播间|左下角发言。单播时，点电话图标「连线」或四格图标「更多 → 连线」申请语音上麦。|在空白处上滑看下一位、下滑看上一位。拖动活动入口不会切房，在公屏松手靠右展开。点礼物进度直接选中目标礼物。|gift tools mic viewerPK liveEnded demo',
@@ -31,7 +31,7 @@ const sections = [
 'mic|申请连麦|模拟观众从申请到上麦及下麦。|观众发出申请后可取消，主播在自己的手机上同意或拒绝。同意后出现麦位，可静音、下麦。|onmic room',
 'onmic|连麦中|房间内保留主播画面与观众麦位。|麦克风按钮仅控制演示标识。结束连麦后回到观看，不退出房间。|room mic',
 'roomMail|房内私信|在直播间内查看消息和私信。|打开会话后返回原房，不改变活动位置。|chat messages',
-'demo|Banner 手势演示|分步演示活动入口。|自动演示和自由操作共用相同的吸附算法。|room',
+'demo|Banner 手势演示|分步演示活动入口。|云鲸盛典仅展示，不跳转。可拖动、贴边收起，点击竖排标签可展开。|room',
 ]],
 ['开播与管理','video','broadcast',[
 'ready|开播准备|编辑封面、标题、定位、资料卡和礼物菜单。|切换美颜、礼物菜单或开播类型保留标题。标题不可为空，不调用摄像头。|verify hostCard giftMenu beauty host',
@@ -78,15 +78,13 @@ const sections = [
 'support|联系客服|展示客服会话与人工服务时间。|可输入问题并看到本地发送状态，不实际联系客服。|feedback',
 ]],
 ['我的与资料','me','personal',[
-'me|我的|从个人信息、钱包和常用功能进入各业务。|公会长同时拥有开播和管理公会权限。账号资料与钱包随操作更新。|mine wallet store settings',
-'mine|个人主页|展示封面、头像、ID、基本资料和礼物展馆。|点击封面看大图。本人可编辑资料，访客可关注和私信；直播中的主播支持直接进房。|edit hall myfeed',
+'me|我的|头像可看大图，点击「个人主页」进入本人主页。|昵称、ID 和等级不跳转。关注与粉丝可打开列表，获赞与评论仅展示数字。公会长同时拥有开播和管理公会权限。|mine wallet store settings',
+'mine|个人主页|展示相册、头像、ID、双等级、资料与动态。|点击头像或封面查看大图。缩略图切换封面，右上角更多可分享。「关于我」下方展示财富等级、主播等级、所属公会及礼物展馆。|edit hall myfeed',
 'edit|编辑资料|编辑头像、昵称、简介和个性标签。|形象展示最多 3 张照片。不能保存空昵称，返回丢弃本次编辑，包括标签。|mine tagEdit',
 'tagEdit|个性标签|管理个人主页展示的标签。|常用标签可多选。自定义标签可添加、删除。从主页进入可直接保存；从编辑资料进入时需再保存整份资料。|edit mine',
 'profile|他人主页|从搜索、动态或房间查看主播资料。|点击封面看大图。关注与取消关注同步更新粉丝数。可私信、查看展馆、分享主页，开播时支持进房。|hall chat room share',
 'follows|我的关注|查看并管理关注的主播。|取消关注同步更新首页与我的关注数。|following profile',
 'fans|我的粉丝|查看关注自己的用户。|回关后同步显示在我的关注。|follows profile',
-'likes|收到的赞|查看点赞人和对应动态。|点击内容查看动态详情。|detail',
-'comments|收到的评论|展示评论内容及对应动态。|点击后进入动态详情，可继续回复。|detail',
 'hall|礼物展馆|展示甄选、巅峰展馆和点亮进度。|每周一零点重置，点已点亮的礼物查看冠名记录。|hallRule naming',
 'naming|冠名用户|查看指定礼物冠名人和本周贡献。|只有已点亮的礼物显示冠名入口。|hall profile',
 'hallRule|展馆规则|说明礼物点亮周期和展馆晋级。|次数仅用于本地展示，切换周期不累加。|hall',
@@ -111,14 +109,13 @@ const sections = [
 ['装扮与成长','store','assets',[
 'store|商城|浏览座驾、进场、靓号、头像框、特权及气泡。|查看价格、期限和获取方式。活动获取道具不能直接购买。|product bag numberShop purchaseLog',
 'purchaseLog|购买记录|查看本次演示购买的装扮。|核对商品名称、有效期与金币数，点记录直接查看并佩戴对应装扮。|store bag',
-'numberShop|靓号查找|搜索可用靓号或查看领取条件。|按状态查看购买、领取确认、领取成功、冷却中与再次申请。|store bag',
+'numberShop|商城靓号|按位数选靓号，可筛选豹子、顺子。|输入 3 至 7 位数字搜索，点击号码从底部预览效果。未达标不可领取，达标后需二次确认。升级后可重新申请，更换成功再替换原靓号。充值条件为云麓参考示例。|store bag wallet',
 'product|商品详情|查看装扮预览和有效期。|显示购买后余额或还差的金币。充值返回需再次确认购买。已拥有时直接管理装扮。|store bag wallet',
 'bag|装扮背包|查看已经获得的装扮和使用状态。|与商城互切保留分类。同类只佩戴一个，切换后旧装扮自动卸下。|wear store',
 'wear|佩戴预览|选择道具查看佩戴效果。|佩戴与取消同步背包，头像框同步个人主页，气泡同步本人私信。|bag mine',
 'level|我的等级|展示用户和主播的等级及进度。|切换身份显示相应的经验进度，示例数字不作为平台计算配置。|noble profile',
-'noble|贵族系统|浏览各级贵族及专属权益。|点击权益查看预览，返回保留选择。不设置购买按钮。|privilege checkin',
+'noble|贵族系统|浏览各级贵族及专属权益。|点击权益查看预览，返回保留选择。右上角查看规则。|privilege',
 'privilege|贵族权益|选择权益查看适用范围和示意。|保留入口等级，当前示例展示未解锁状态。|noble',
-'checkin|贵族签到|展示每日签到和领取状态。|签到后标记今天并禁用按钮，返回再进入保留已签到状态。|noble bag',
 ]],
 ['主播与公会','people','broadcast',[
 'verify|实名认证方式|未认证账号访问主播功能时展示。|选择人工审核或机器审核。演示中不上传照片、不填写真实身份信息。|manual machine',
@@ -138,14 +135,13 @@ const sections = [
 'applyGuild|申请加入公会|按名称或编号查询公会并确认。|查无结果提示检查编号，模拟提交后显示待处理，避免重复。|union',
 ]],
 ['账号与设置','settings','account',[
-'settings|设置|管理账号、青少年模式、反馈与应用信息。|清缓存与退出登录均需确认，操作不会影响真实设备。|security roomPrefs about feedback',
-'roomPrefs|直播间设置|统一管理直播间声音、震动和特效。|开关与直播间工具面板同步，返回后保留本次设置。|settings tools effects',
-'security|账号与安全|查看手机号和登录方式。|使用脱敏示例信息，不展示用户本人数据。|mobile password',
-'mobile|绑定手机|先验证原手机号，再验证新手机号。|两次验证均通过才换绑，第二步退出不更新号码。|security',
-'password|设置密码|验证手机号，填写并确认示例密码。|两次不一致不能保存。重置完成后回到密码登录，设置完成后回到账号与安全。|security pwdLogin',
-'teen|青少年模式|开启或关闭均需确认。|点打开或关闭，依次点按示例验证项再确认。取消不变更状态。开启后限制充值和赠礼。|settings wallet',
-'about|关于我们|查看版本信息与协议入口。|协议展示为原型说明，不代表正式上线条款。|terms privacy',
-'feedback|投诉与建议|输入问题、选择示例图片并提交。|描述限 300 字，不能只填空格。提交失败保留文字及图片，成功后只展示结果。|support',
+'settings|设置|账号与安全、青少年模式、关于我们、投诉与建议、账号注销、清理缓存、退出登录。|账号与安全、青少年模式和退出登录各自独立分组。清缓存与退出仅影响本地演示。|security teen about feedback cancel clear logout',
+'security|账号与安全|手机号绑定、实名认证和修改密码。|仅使用脱敏示例信息，不展示真实账号资料。|mobile verify password',
+'mobile|手机号绑定|先验证原手机号，再验证新手机号。|两次验证均通过才换绑，第二步退出不更新号码。|security',
+'password|修改密码|验证手机号，填写并确认示例密码。|两次不一致不能保存。重置完成后回到密码登录，修改完成后回到账号与安全。|security pwdLogin',
+'teen|青少年模式|开启或关闭均需确认。|点打开或关闭，依次点按示例验证项再确认。取消不变更状态。开启后限制充值、赠礼和开播。|settings wallet',
+'about|关于我们|展示云鲸标识和协议入口。|协议展示为原型说明，不代表正式上线条款。|terms privacy',
+'feedback|投诉与建议|选择反馈类型并填写问题描述。|描述限 500 字，不能只填空格。最多添加 3 张示例图片。失败保留内容，成功后可在我的反馈查看本次演示记录。|support',
 'logout|退出登录|退出当前演示身份。|取消留在设置，确认后进入模拟登录，不会退出手机上的账号。|login',
 'cancel|账号注销|查看注销须知和确认状态。|演示仅到申请结果，不实际注销、不清空账号。|settings',
 'clear|清理缓存|确认是否清理本地缓存。|只改变示例缓存值，不触碰电脑或手机文件。|settings',
@@ -179,6 +175,15 @@ export function matchStory(s,q){
 }
 export const guildTab=q=>/比例|分成/.test(q)?5:/解绑|主播管理/.test(q)?2:/入会审核/.test(q)?4:0
 export const entries={}
+// 分享沿用同一个面板路由；有目标时，标题、开发说明和读屏标签均跟随目标。
+export function entryFor(key,arg=''){
+ if(key!=='share'||arg==='')return entries[key]
+ const post=String(arg).startsWith('post:')
+ const source=entries[post?'feed':arg==='mine'?'mine':'profile']
+ return {...entries.share,group:source.group,chapter:source.chapter,name:post?'分享动态':'分享主页',
+   description:post?'展示所选动态的作者和内容摘要。':'展示当前主页的头像、昵称和 ID。',
+   links:post?['feed','detail']:[arg==='mine'?'mine':'profile']}
+}
 export const groups=sections.map(([group,symbol,chapter,rows])=>[group,symbol,rows.map(row=>{
   const [key,name,description,rule,related]=row.split('|')
   entries[key]={group,chapter,name,description,rule,links:related.split(' ')}

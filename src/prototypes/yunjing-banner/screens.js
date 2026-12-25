@@ -1,6 +1,7 @@
 import { createStudio, studioBases } from './studio.js'
 import { roomDock } from './room-dock.js'
 import { pictureView } from './photo-view.js'
+import { numberGoods } from './number-shop.js'
 import { boxes, boxPanel, boxValid, boxResult, playAction, playSheet } from './room-interaction.js'
 import { amounts, channels, newCharge, roomCharge, chooseCharge } from './room-charge.js'
 import { roomComposer, chatLine } from './chat-input.js'
@@ -8,7 +9,7 @@ import { createSession, seatRows } from './link-core.js'
 import { viewerDuel, roomPrompt, clockText, saveResultScores, scoreSplit, awardGift, startingScores, initialCoins, initialGoal } from './room-state.js'
 import { createAccount } from './account.js'
 import { createFlows } from './flows.js'
-import { entries } from './directory.js'
+import { entries, entryFor } from './directory.js'
 import { createHome, promoGrid, connectPromos } from './home.js'
 
 const people = [
@@ -26,7 +27,7 @@ const gifts = [
 const goods = [
  [['露营车','🚙',50000,7],['保时捷','🏎️',500000,7],['劳斯莱斯','🚘',5000000,15],['耀世狂狮','🦁',5000000,15],['阿斯顿马丁','🚗',0,30],['赤焰神驹','🐎',0,30]],
  [['海底星光','🐋',500000,7],['璀璨流星','💫',1000000,7],['无冕之王','👑',0,7]],
- [['666888','⑥',500000,7],['888999','⑧',1000000,7]],
+ numberGoods,
  [['真爱天鹅女','🦢',500000,7],['欧皇','🌟',1000000,7],['月光岛屿','🌙',0,30]],
  [['神秘人','🎭',500000,7],['专属铭牌','💎',0,30]],
  [['云朵来信','☁️',50000,7],['春日樱花','🌸',80000,7]]
@@ -53,16 +54,17 @@ export function createScreens(api) {
  Object.keys(studioBases).forEach(key=>sheets.add(key))
  const under=k=>studioBases[k]||({beauty:'ready',panel:'host',manage:'host',requests:'host',pk:'host',match:'host',result:'host',finish:'host',verify:'me',pay:'wallet',clear:'settings',logout:'settings',consent:'splash'})[k]||'room'
  const S={
-  photos:[9,1],traits:{gender:'女',height:'183',weight:'50',birthday:'1996-07-07'},name:'小鲸不熬夜',bio:'在云鲸，遇见同频的你',avatar:9,host:0,follow:new Set([2,5,8]),verified:false,
+  photos:[9,1,2],traits:{gender:'女',height:'183',weight:'50',birthday:'1996-07-07'},name:'小鲸不熬夜',bio:'在云鲸，遇见同频的你',avatar:9,host:0,follow:new Set([2,5,8]),verified:false,
   posts:[{id:1,owner:1,text:'今晚准备了一首新歌，先放一小段排练花絮。\n你们想在直播间听完整版吗？',album:['mic','keys','music'],time:'今天 16:20',likes:28,replies:[{author:3,text:'今晚见！'}]},
    {id:2,owner:5,text:'城市夜游直播路线',album:['night','alley','lake'],time:'今天 13:10',likes:53,replies:[]},
    {id:3,owner:null,text:'第一次在云鲸记录日常。',pic:9,time:'昨天 18:03',likes:8,replies:[{author:0,text:'欢迎呀'},{author:1,text:'好美的海'},{author:2,text:'晚上见'}]}],
   chats:{10:['在干啥呢'],11:['来我直播间看看']},order:['guildNotice','system',10,11],
   times:{guildNotice:'10:51',system:'09-23',10:'09-23',11:'09-23'},
   help:[],gold:initialCoins,point:65000,amount:0,channel:0,charges:[],exchanges:[],withdrawals:[],
+  wealthLevel:12,hostLevel:5,city:'宁波',
   inv:['30','41'],wear:{3:'30'},stock:[12,6],progress:{},effects:true,entry:true,floating:true,sound:true,vibrate:true,font:1,mute:false,
   ignored:new Set(),admins:new Set([1]),blocks:new Set([7]),requests:[3,4,6],seats:[],filter:0,cover:0,title:'今晚一起听歌吧',liveType:0,
-  giftNames:[],posted:false,teen:false,cache:'63.88 MB',checked:false,unread:{system:0,guildNotice:2,accountNotice:0,discipline:0},watched:[]
+  giftNames:[],posted:false,teen:false,cache:'63.88 MB',unread:{system:0,guildNotice:2,accountNotice:0,discipline:0},watched:[]
  }
  const me=(w=13,frame=S.wear[3])=>`<span class="j-avatar ${frame?'framed frame-'+frame:''}">${face(S.avatar,w)}</span>`
  const title=(k,t='')=> t||entries[k].name
@@ -185,8 +187,8 @@ export function createScreens(api) {
      ['系统公告','云鲸直播服务公告已更新，请留意最新说明。','06-24']
    ],
    guildNotice:[
-     ['公会公告','本周公会活动安排已更新，请留意活动时间。','06-26'],
-     ['公会活动提醒','公会活动即将开始，具体安排请查看公会公告。','06-25']
+     ['公会公告','开播前请先查看主播规范，遵守平台直播规则。','06-26'],
+     ['入会通知','你已加入公会，可前往公会中心查看公会信息。','06-25']
    ],
    accountNotice:[
      ['充值到账通知','充值了******，已到账******币。','06-26'],
@@ -233,9 +235,9 @@ export function createScreens(api) {
     const threads=S.order.map(id=>{
       const notice=typeof id==='string'
       const guild=id==='guildNotice'
-      const name=notice?(guild?'真爱家族':'系统通知'):people[id][0]
+      const name=notice?(guild?'公会消息':'系统通知'):people[id][0]
       const avatar=notice?`<i class="msg-icon ${guild?'msg-family':'msg-system'}"></i>`:face(id,12)
-      const summary=notice?'欢迎来到云鲸直播':S.chats[id].at(-1)
+      const summary=guild?notifications.guildNotice[0][1]:notice?'欢迎来到云鲸直播':S.chats[id].at(-1)
       const unread=S.unread[id]||0
       return G(notice?id:'chat',`${avatar}<span><strong>${name}</strong><small>${E(summary)}</small></span>
         <div class="inbox-meta"><time>${S.times[id]||'刚刚'}</time>${unread?`<b aria-label="${unread}条未读">${unread}</b>`:''}</div>`,notice?'':id)
@@ -262,27 +264,37 @@ export function createScreens(api) {
    const a=own?S.avatar:i
    const photos=own?S.photos:[i,(i+1)%10,(i+2)%10]
    const cover=photos[p.cover||0]??a
-   const mine=own?me(15):face(a,18.5)
+   const portrait=own?me(16.6):face(a,18)
    const profileTags=own?S.tags:['人美声甜','外向孤独患者','A4腰','情绪化']
    const bio=own?E(S.bio)||'暂未填写简介':people[i][3]+' · '+(people[i][1]||'自由主播')
    const stats=own?G('follows',`<b>${S.follow.size}</b>关注`)+G('fans','<b>6</b>粉丝'):`<span><b>36</b>关注</span><span><b>${fansOf(i)}</b>粉丝</span>`
    const live=!own&&liveNow(i)?A('room','<i class="online-bars"></i> 直播中',i,'bio-onair'):''
    const gallery=`<div class="bio-photo">${G('picture',pic(cover),cover)}${live}<div>${photos.map((id,n)=>A('view-cover',pic(id),n,n===(p.cover||0)?'selected':'','照片'+(n+1))).join('')}</div></div>`
-   const user=`<div class="bio-person">${mine}<div><b>${titleOf(own?null:i)}</b><small>ID: ${own?'1098216':uid(i)}　${tag(a)}</small></div>${own?`<div class="bio-numbers">${stats}</div>`:''}</div>`
+   const wealth=own?S.wealthLevel:people[i][2],host=own?S.hostLevel:1
+   const user=`<div class="bio-person">${G('picture',portrait,a)}<div><b>${titleOf(own?null:i)}</b>
+     <small>ID: ${own?'1098216':uid(i)} <span>${I('gem')}Lv.${wealth}</span><span>${I('crown')}Lv.${host}</span></small></div></div>`
    const traits=own?S.traits:{gender:'女',height:'183',weight:'50'}
-   const meta=`<div class="bio-traits"><span>${I('me')}${E(traits.gender)}</span><span>${I('pin')}${people[a][3]}</span><span>${I('edit')}${E(traits.height)}cm · ${E(traits.weight)}kg</span></div>`
+   const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10)
+   const age=own?Number(today.slice(0,4))-Number(traits.birthday.slice(0,4))-Number(today.slice(5)<traits.birthday.slice(5)):21
+   const meta=`<div class="bio-traits"><span>${I(traits.gender==='女'?'female':'me')}${E(traits.gender)}${age>0&&age<120?' · '+age+'岁':''}</span><span>${I('pin')}${own?S.city:people[i][3]}</span><span>${I('ruler')}${E(traits.height)}cm · ${E(traits.weight)}kg</span></div>`
    const tags=`<div class="bio-traits tags">${profileTags.map(t=>`<span>${E(t)}</span>`).join('')}</div>`
-   const about=own?`<div class="bio-paper"><b>资料卡</b><div>基本资料 ${meta}</div>${A('nav','个性标签 '+tags,'tagEdit')}</div>`:''
-   const tiles=`<div class="bio-tiles">${own?'':G('level','财富等级<b>Lv.'+people[i][2]+'</b>')+G('level','主播等级<b>一星</b>','host')}${G('noble','贵族等级<b>尊享爵位</b>')}${G('hall','礼物展馆<b>已点亮 2/15</b>',own?'self':i)}</div>`
+   const guild=own?(S.guildMode>=3?S.guildName:''):people[i][1]
+   const guildId=own?S.guildId:flows.guildId(guild)
+   const guildTile=guild?G('guild',`<span>${E(guild)}</span><b>${guildId?'ID '+guildId:'公会主页'}</b>`,own?'mine':'group:'+guild):''
+   const tiles=`<div class="bio-tiles">
+     ${G('level','财富等级 · Lv.'+wealth+'<b>'+wealth+'富</b>')}
+     ${G('level','主播等级 · Lv.'+host+'<b>'+host+'皇冠</b>','host')}
+     ${guildTile}${G('hall','礼物展馆<b>'+face(0,5.1)+face(2,5.1)+'</b>',own?'self':i)}</div>`
    const list=S.posts.filter(x=>x.owner===(own?null:i))
-   const menu=p.menu?`<div class="bio-mask">${A('bio-menu','','','','关闭')}<div>${G('chat','私信',i)}${G('complaint','举报','user:'+i)}
-     ${p.mode?A('bio-kick','踢出',i)+A('flow',S.muted.has(i)?'解除禁言':'禁言','mute:'+i):''}
-     ${p.mode?A('flow',S.blocks.has(i)?'解除拉黑':'拉黑','block:'+i):A('ignore',S.ignored.has(i)?'解除拉黑':'拉黑',i)}</div>${A('bio-menu','取消')}</div>`:''
-   const contact=G('chat',I('msg')+' 发消息',i)+A('follow',S.follow.has(i)?I('check')+' 已关注':'☆ 关注Ta',i,S.follow.has(i)?'active':'')
-   const head=`<div class="bio-head">${A('back',I('back'))}${G('share',I('share'),own?'mine':i)}${own?'':A('bio-menu',I('dots'),'','','更多')}</div>`
+   const menuItems=own?G('share','分享主页','mine'):G('chat','私信',i)+G('share','分享主页',i)+G('complaint','举报','user:'+i)+
+     (p.mode?A('bio-kick','踢出',i)+A('flow',S.muted.has(i)?'解除禁言':'禁言','mute:'+i):'')+
+     (p.mode?A('flow',S.blocks.has(i)?'解除拉黑':'拉黑','block:'+i):A('ignore',S.ignored.has(i)?'解除拉黑':'拉黑',i))
+   const menu=p.menu?`<div class="bio-mask">${A('bio-menu','','','','关闭')}<div>${menuItems}</div>${A('bio-menu','取消')}</div>`:''
+   const contact=G('chat',I('msg')+' 发消息',i)+A('follow',S.follow.has(i)?I('check')+' 已关注':'关注Ta',i,S.follow.has(i)?'active':'')
+   const head=`<div class="bio-head">${A('back',I('back'))}${A('bio-menu',I('dots'),'','','更多')}</div>`
    return view('',gallery+`<div class="bio-body"><div class="bio-overview">${user}<p>${bio}</p>
-    ${own?'':`<div class="bio-numbers">${stats}</div>${meta}${tags}`}</div>
-    ${tabs([own?'关于我':'关于Ta','动态'],p.tab)}${p.tab?list.map(x=>post(x)).join('')||empty('暂未发布动态'):about+tiles}</div>`,
+    <div class="bio-numbers">${stats}</div>${meta}${own&&profileTags.length?G('tagEdit',tags):tags}</div>
+    ${tabs([own?'关于我':'关于Ta','动态'],p.tab)}${p.tab?list.map(x=>post(x)).join('')||empty('暂未发布动态'):tiles}</div>`,
      {cls:'bio-page'+(own?' bio-self':''),head,bottom:`<div class="bio-contact">${own?G('edit','编辑资料'):contact}</div>${menu}`})
  }
  function editProfile(p){
@@ -302,12 +314,17 @@ export function createScreens(api) {
  }
  function personal(p){
    const k=p.key,i=avatarId(k==='profile'&&p.arg===''?1:p.arg),own=k==='mine'
-   const received=S.posts.filter(x=>x.owner==null).flatMap(x=>x.replies.filter(r=>r.author!=null).map(r=>({...r,id:x.id})))
    if(k==='me'){
-     const counts=[['follows',S.follow.size,'关注'],['fans',6,'粉丝'],['likes',8,'获赞'],['comments',received.length,'评论']]
+     const posts=S.posts.filter(x=>x.owner==null)
+     const likes=posts.reduce((sum,x)=>sum+x.likes,0)
+     const comments=posts.reduce((sum,x)=>sum+x.replies.filter(r=>r.author!=null).length,0)
+     const counts=G('follows','关注 <b>'+S.follow.size+'</b>')+G('fans','粉丝 <b>6</b>')+
+       `<span>获赞 <b>${likes}</b></span><span>评论 <b>${comments}</b></span>`
      const tools=[['level','等级'],['noble','贵族'],['store','商城'],['bag','背包']]
-     const head=A('nav',me(16)+`<span><b>${E(S.name)}</b><small>ID: 1098216</small><em>${S.guildMode===4?'公会长 · ':''}等级 12</em></span><small>个人主页 ›</small>`,'mine','j-mehead')
-     return main(k,`<div class="j-counts">${counts.map(([key,n,t])=>G(key,t+' <b>'+n+'</b>')).join('')}</div>`+
+     const head=`<div class="j-mehead">${G('picture',me(16)+'<span class="sr-only">查看头像</span>',S.avatar)}
+       <span><b>${E(S.name)}</b><small>ID: 1098216</small><em>${S.guildMode===4?'公会长 · ':''}等级 ${S.wealthLevel}</em></span>
+       ${A('nav','个人主页 ›','mine')}</div>`
+     return main(k,`<div class="j-counts">${counts}</div>`+
       A('nav','至尊爵位 · 尊享体验，立即查看','noble','j-goldbar')+
       `<div class="j-bill">${G('wallet','我的钱包<small>'+coins(S.gold)+' ›</small>')}${G('invite','邀请收益<small>查看明细 ›</small>')}</div>`+
       `<div class="lh-centers">${A('broadcast','主播中心','anchor')}${A('broadcast','公会中心','union')}</div>`+
@@ -317,10 +334,9 @@ export function createScreens(api) {
    }
    if(own||k==='profile')return biography(p,i,own)
    if(k==='edit')return editProfile(p)
-   if(k==='comments')return view(entries[k].name,received.length?block(received.map(r=>person(r.author,E(r.text),G('detail',I('photo'),r.id))).join('')):empty('还没有收到评论'))
-   if(['follows','fans','likes'].includes(k)){
-     const arr=k==='follows'?[...S.follow]:ids.slice(0,k==='fans'?6:8)
-     return view(entries[k].name,arr.length?block(arr.map(n=>person(n,k==='likes'?'赞了你的动态':'',k==='likes'?G('detail',I('photo'),3):follow(n))).join('')):empty('暂无关注','home','发现主播'))
+   if(k==='follows'||k==='fans'){
+     const arr=k==='follows'?[...S.follow]:ids.slice(0,6)
+     return view(entries[k].name,arr.length?block(arr.map(n=>person(n,'',follow(n))).join('')):empty('暂无关注','home','发现主播'))
    }
    if(k==='hallRule')return view('展馆规则',block(label('每周点亮')+para('按礼物分别累计收到数量。达到目标即可点亮，每周一 00:00 重新统计。')+label('展馆晋级')+para('甄选展馆连续 2 周满馆，可晋级巅峰展馆。')))
    if(k==='naming')return view('冠名用户',block(label(p.arg||'桂花')+person(4,'本周赠送 100 份',tag(4))))
@@ -358,36 +374,41 @@ export function createScreens(api) {
  const categories=['座驾','进场','靓号','头像框','特权','气泡']
  const catalog={store:[0,1,2,3,4,5],bag:[0,1,2,3,4,5]}
  const artFor=(code,emoji)=>['03','10','11','12','20','21','30','31','32'].includes(code)?`<i class="shop-${['dragon','entry','no','frame'][+code[0]]}"></i>`:`<i>${emoji}</i>`
- function collection(p,selected=''){
+ function shopFrame(p){
    const bag=p.key==='bag',target=bag?'store':'bag'
    const which=catalog[p.key][p.tab]
    const order=bag?catalog.bag:[6,...catalog.store]
    const names=[...categories,'推荐']
    const strip=order.map((x,i)=>A('shop-tab',`<i class="shop-${['car','entry','no','frame','gift','sign','gift'][x]}"></i><span>${names[x]}</span>`,x===6?'top':catalog[p.key].indexOf(x),'shop-cat '+((p.recommended?x===6:x===which)?'on':''))).join('')
-   const list=p.recommended?['00','03','10','20','30','50']:goods[which].map((_,i)=>''+which+i)
+   const head=`<div class="j-head">${A('back',I('back'))}<b>${bag?'背包':''}</b><div>${bag?'':G('wallet','<i class="fund-icon coin"></i>'+num(S.gold))}${A('catalog',bag?'商城':'背包',target)}</div></div>`
+   return {cls:'shop-ui',head,top:`<div class="shop-strip">${strip}</div>`}
+ }
+ function collection(p,selected=''){
+   const bag=p.key==='bag',target=bag?'store':'bag'
+   const which=catalog[p.key][p.tab]
+   const list=p.recommended?['00','03','10','30','50']:goods[which].map((_,i)=>''+which+i)
    const items=list.map(code=>{
-     const [name,emoji,cost,days]=goods[code[0]][code[1]]
+     const [name,emoji,cost,days]=goods[code[0]][code.slice(1)]
      const has=S.inv.includes(code)
      if(bag&&!has)return ''
      const worn=S.wear[code[0]]===code
      const state=worn?'已佩戴':has?'已拥有':cost?'<i class="fund-icon coin"></i>'+coins(cost):'活动获取'
-     return G(bag?'wear':'product',`<div class="shop-tile ${selected===code?'picked':''}"><small>${days}天</small>${artFor(code,emoji)}</div><b>${name}</b><small>${state}</small>`,code)
+     return G(bag?'wear':'product',`<div class="shop-tile ${selected===code?'picked':''}"><small>${days?days+'天':'已领取'}</small>${code[0]==='2'?'<i class="shop-no"></i>':artFor(code,emoji)}</div><b>${name}</b><small>${state}</small>`,code)
    }).join('')
-   const tools=bag?'':`<div class="shop-links">${G('purchaseLog',I('list')+' 购买记录')}${G('numberShop',I('search')+' 靓号中心')}</div>`
-   const content=items?`<div class="shop-grid">${items}</div>`:empty('还没有'+names[which]+'装扮')+big('catalog','前往商城',target)
-   const head=`<div class="j-head">${A('back',I('back'))}<b>${bag?'背包':''}</b><div>${bag?'':G('wallet','<i class="fund-icon coin"></i>'+num(S.gold))}${A('catalog',bag?'商城':'背包',target)}</div></div>`
-   return view('',tools+content,{cls:'shop-ui',head,top:`<div class="shop-strip">${strip}</div>`})
+   const tools=bag?'':`<div class="shop-links">${G('purchaseLog',I('list')+' 购买记录')}</div>`
+   const content=items?`<div class="shop-grid">${items}</div>`:empty('还没有'+categories[which]+'装扮')+big('catalog','前往商城',target)
+   return view('',tools+content,shopFrame(p))
  }
  function product(p){
     const bag=p.key==='wear'
     const code=p.arg||(bag?'30':'00'),type=+code[0]
-    const [name,symbol,cost,days]=goods[type][code[1]]
+    const [name,symbol,cost,days]=goods[type][code.slice(1)]
     const has=S.inv.includes(code),worn=S.wear[type]===code
     const current=S.wear[type]
     const status=worn?'已佩戴':has?'已拥有':cost?'可购买':'活动获取'
     let info,cta
     if(bag&&has){
-      info=para(worn?'已佩戴，取消后装扮仍保留在背包。':current?'佩戴后将替换「'+goods[type][current[1]][0]+'」。':'佩戴后可在背包中取消。')
+      info=para(worn?'已佩戴，取消后装扮仍保留在背包。':current?'佩戴后将替换「'+goods[type][current.slice(1)][0]+'」。':'佩戴后可在背包中取消。')
       cta=big('wear',worn?'取消佩戴':'立即佩戴',code)
     }else if(has){
       info=para('已放入背包，可以直接查看和管理。')
@@ -398,12 +419,12 @@ export function createScreens(api) {
       cta=big('buy',missing>0?'余额不足，去充值':'确认购买',code)
     }else{
       info=para('仅限活动获取，不支持金币购买。')
-      cta=big('nav','查看活动','event')
+      cta=big('back','我知道了')
     }
     const art=type===3?me(28,code):type===5?`<span class="yj-bubble bubble-${code}">欢迎来到云鲸</span>`:type===2?`<strong>靓 ${name}</strong>`:artFor(code,symbol)
     const key=bag?'bag':'store'
     const grid=collection({key,tab:catalog[key].indexOf(type)},code)
-    return `<div class="shop-back" inert>${grid}</div><div class="ui-shade bottom"><button class="shop-dismiss" data-action="back" aria-label="关闭预览"></button><section class="shop-detail" role="dialog"><div class="shop-art">${art}</div><h3>${name}</h3>${para(categories[type]+' · 有效期 '+days+' 天 · '+status)}${info}${cta}</section></div>`
+    return `<div class="shop-back" inert>${grid}</div><div class="ui-shade bottom"><button class="shop-dismiss" data-action="back" aria-label="关闭预览"></button><section class="shop-detail" role="dialog"><div class="shop-art">${art}</div><h3>${name}</h3>${para(categories[type]+(type===2?' · 30 天未登录将被收回':' · 有效期 '+days+' 天')+' · '+status)}${info}${cta}</section></div>`
  }
  const balance=()=>hero('金币余额',num(S.gold),'金币')
  const payTabs=k=>tabs(['金币','积分'],k==='points'?1:0,'wallet-tab')
@@ -446,7 +467,7 @@ export function createScreens(api) {
      const title=host?'主播星级':'用户等级'
      const top=`<div class="grades-head">${A('back',I('back'))}${tabs(['用户等级','主播星级'],p.tab)}</div>`
      return view('',`<div class="grades-hero"><div>${me(10)} <span>${E(S.name)}<small>ID:1098216</small></span></div>
-       <strong>Lv.${host?5:12}</strong> 升级还需 4,000 经验<progress value="49" max="100"></progress></div>
+       <strong>Lv.${host?S.hostLevel:S.wealthLevel}</strong> 升级还需 4,000 经验<progress value="49" max="100"></progress></div>
        <h3>${host?'主播星级':'财富等级'}说明</h3>
        <p>${host?'主播等级按月评定，每月 1 日开始计算流水积分，达标后立即升级。':'财富等级体现你在平台的消费水平。在任意房间打赏礼物，即可提升财富等级，解锁相应特权。'}</p>
        <div class="grade-tip">${host?'<b>保级积分 = 升星所需积分的 50%</b><p>例如，上个月为五星主播，若上月流水积分不足五星门槛的一半，则逐级降级，以此类推。</p>':'<b>赠送礼物可累计财富值</b><p>送出礼物后，累计财富值达到对应门槛即升级。</p>'}</div>
@@ -455,6 +476,7 @@ export function createScreens(api) {
        {cls:'grades '+(host?'sky':'sun'),head:top})
    }
    if(k==='noble'||k==='privilege'){
+     if(k==='noble'&&p.rules)return view('贵族规则',block(label('贵族等级与权益')+para('不同贵族等级对应不同的特权。在贵族页切换等级，可查看该等级的权益。')+para('当前为规则页预览，不代表正式权益配置。')),{head:`<div class="j-head">${A('back',I('back'))}<b>贵族规则</b><span></span></div>`})
      const tiers=['男爵','子爵','伯爵','侯爵','公爵','国王']
      const list=['贵族标记','头像框','公聊勋章','贵族铭牌','发言气泡','进场特效','贵族弹幕','防禁言','防被踢','榜单隐身','独特座驾','神秘人']
      if(k==='privilege'){
@@ -465,27 +487,18 @@ export function createScreens(api) {
          (fromTier?row('back','返回'+tier+'权益'):link('noble'))))
      }
      return view('贵族',tabs(tiers,p.tab)+`<div class="noble-pic rank-${p.tab}"><b>${tiers[p.tab]}</b><small>未解锁 · 权益预览</small></div>`+block(label('贵族特权')+
-      '<div class="j-tiles noble-list">'+list.map((n,i)=>G('privilege','<i>'+I(['medal','me','star','doc','msg','video','sound','mic','lock','chart','store','explore'][i])+'</i>'+n,n)).join('')+'</div>'),{right:G('checkin','签到')})
-   }
-   if(k==='checkin'){
-     const today=(new Date(api.now()+8*3600000).getUTCDay()+6)%7
-     const days=[...'一二三四五六日'].map((d,i)=>{
-       const active=i===today
-       return `<div class="${active?'today':''}">${active?'今天':'周'+d}<span>${active&&S.checked?I('check'):'·'}</span></div>`
-     }).join('')
-     return view('贵族签到',hero('今日签到',S.checked?'已签到':'未签到','示例贵族账号')+
-       block(label('本周签到')+`<div class="yj-week">${days}</div>`+
-       (S.checked?'<button class="j-btn" disabled>今日已签到</button>':big('checkin','立即签到'))))
+      '<div class="j-tiles noble-list">'+list.map((n,i)=>G('privilege','<i>'+I(['medal','me','star','doc','msg','video','sound','mic','lock','chart','store','explore'][i])+'</i>'+n,n)).join('')+'</div>'),{right:A('noble-rules','规则 ›')})
    }
  }
- const accounts=createAccount({S,api,A,G,I,E,view,person,empty,block,label,para,link,tabs,big,choosePic,hero})
+ const accounts=createAccount({S,api,A,G,I,E,view,pic,person,empty,block,label,para,link,tabs,big,choosePic,hero})
  function account(p){
    const k=p.key,t=entries[k].name
    const logo=`<div class="j-brand">${$('#banner .whale').outerHTML}<b>云鲸</b></div>`
-   if(k==='roomPrefs')return view('',label('直播间设置')+block(toggle('sound','音效开关<small>礼物音效、活动音效</small>')+toggle('effects','特效开关<small>礼物特效与互动效果</small>')+toggle('entry','进场特效<small>进房时展示进场效果</small>')+toggle('floating','飘条特效<small>直播间飘条展示</small>')+toggle('vibrate','震动<small>直播间互动震动提示</small>')))
    if(k==='splash')return view('',A('nav','<span class="lh-welcome" role="img" aria-label="云鲸相遇，与你相连"></span><small class="sr-note">轻触屏幕继续</small>','consent','j-start'),{head:'',cls:'j-splash splash-'+(p.mode||0)})
-   if(k==='about')return view(t,logo+block(link('terms')+link('privacy')+link('feedback')+para('云鲸移动端 · 交互演示')))
+   if(k==='about')return view('关于云鲸',logo+block(link('terms')+link('privacy','隐私协议')+
+     ['主播协议','互动规范','用户充值协议'].map(name=>A('nav','<span>'+name+'</span>'+I('more'),'terms:'+name,'j-row')).join('')),{cls:'settings-ui'})
    if(['privacy','terms'].includes(k)){
+     if(k==='terms'&&p.arg)return view(E(p.arg),block(label('云鲸'+E(p.arg))+para('协议阅读页示意，非正式协议。')))
      return view(t,block(label('云鲸'+t)+para('以下为协议阅读页示意，非正式协议。')+label(k==='terms'?'一、平台服务':'一、信息使用')+
        para(k==='terms'?'云鲸提供观看直播、发布动态与互动交流等服务。请遵守社区约定，尊重他人。':'请在使用前了解相关信息的用途。只有当你使用特定功能时，才会涉及相应权限。')+
        label(k==='terms'?'二、账号安全':'二、用户权利')+para('请妥善保管个人信息。如需帮助，可前往「我的」联系平台客服。')+big('back','我知道了')))
@@ -512,7 +525,7 @@ export function createScreens(api) {
      return view('公会主页',hero('公会',E(title),'旗下主播','violet')+block(members.map(i=>person(i,'ID：'+uid(i),liveNow(i)?A('room','进房',i,'j-follow'):follow(i))).join('')))
    }
  }
- const flows=createFlows({S,api,A,G,I,E,view,block,label,para,link,row,input,tabs,empty,person,face,pic,hero,records,people,ids,num,uid,follow,goods,gifts,landing,post})
+ const flows=createFlows({S,api,A,G,I,E,view,block,label,para,link,row,input,tabs,empty,person,face,pic,hero,records,people,ids,num,uid,follow,goods,gifts,landing,post,shopFrame})
  const studio=createStudio({api,S,A,G,I,E,uid,ids,people,gifts,face,pic,person,input,tabs,block,big,para,empty})
  function draw(p){
    if(Object.hasOwn(S.unread,p.key))S.unread[p.key]=0
@@ -525,11 +538,7 @@ export function createScreens(api) {
     case 'penalty':return view('主播违规处罚规定',block(label('直播规范')+para('主播应遵守社区规范，不得传播色情、招嫖、欺诈等违规内容。具体处理以平台通知为准。')+link('covenant','文明公约')+link('support','联系客服')))
     case 'covenant':return view('文明公约',block(label('文明互动')+para('尊重主播和其他观众，不辱骂、不骚扰、不刷屏。不在公屏或私信中泄露他人隐私。')+link('safety','直播安全提醒')+link('support','联系客服')))
     case 'search':return view('搜索主播',`<div id="results">${searchResults(p.q||'',p.editing)}</div>`,{head:`<div class="j-head j-search">${A('back',I('back'))}<label>${I('search')}${input('query','请输入昵称/ID/靓号',p.q||'','search')}</label>${p.editing?'':G('history','浏览记录')}</div>`})
-    case 'event':{
-      const challenge=p.arg==='challenge'
-      const name=challenge?'万粉达人挑战赛':'云鲸盛典'
-      return view(name,hero(challenge?'人气榜单':'年度人气榜',name,'与喜爱的主播一起登榜','violet')+(challenge?'':block(label('活动说明')+para('主播按活动期收到的礼物流水排名。')))+rank({...p,key:'ranking'}))
-    }
+    case 'event':return view('万粉达人挑战赛',hero('人气榜单','万粉达人挑战赛','与喜爱的主播一起登榜','violet')+rank({...p,key:'ranking'}))
     case 'ranking':return view('榜单',rank(p))
    }
    const html=community(p)||personal(p)||assets(p)||creator(p)||account(p)
@@ -678,7 +687,15 @@ export function createScreens(api) {
     }
     case 'effects':return wrap(block(toggle('effects','礼物特效')+toggle('entry','进场特效')+toggle('floating','飘条特效')))
     case 'font':return wrap(block(tabs(['小','标准','大'],S.font,'size')+`<p class="j-desc" style="font-size:${3.1+S.font*.65}cqw">海盐汽水：今天唱什么呀？</p>`+big('back','完成')))
-    case 'share':return wrap(block((p.arg?.startsWith('post:')?para('分享动态 · '+titleOf(postBy(p.arg.slice(5)).owner)):p.arg==='mine'||(!p.arg&&hostUI(api.base.key))?'<div class="j-person">'+me(11)+'<b>'+E(S.name)+'</b></div>':p.arg!==''&&p.arg!=null?person(avatarId(p.arg),'个人主页'):person(h,'邀请你来云鲸'))+tabs(['微信好友','朋友圈','QQ','复制链接'],-1,'channel-share')+para(p.chosen||'选择渠道预览，不实际发送。')))
+    case 'share':{
+     const arg=p.arg||''
+     const post=arg.startsWith('post:')?postBy(arg.slice(5)):null
+     const owner=post?post.owner:arg==='mine'?null:arg?avatarId(arg):hostUI(api.base.key)?null:h
+     const caption=post?E(post.text||'图片动态'):arg?'ID: '+(owner==null?'1098216':uid(owner)):'邀请你来云鲸'
+     const summary=`<div class="j-person share-target">${owner==null?me(11):face(owner)}<span><b>${titleOf(owner)}</b><small>${caption}</small></span></div>`
+     const choices=['微信好友','朋友圈','QQ','复制链接'].map((name,i)=>A('channel-share','<i aria-hidden="true"></i>'+name,i)).join('')
+     return wrap(block(summary+'<div class="iv-actions share-channels">'+choices+'</div>'),entryFor(k,arg).name)
+    }
     case 'mic':return wrap(block(p.declined?label('主播暂未接受申请')+para('可以继续观看，稍后再试。')+big('back','我知道了'):p.waiting?label('等待主播同意…')+A('back','取消申请','','j-secret'):
       label('申请语音连麦')+para('主播同意后可加入连麦。演示不会开启设备麦克风。')+big('requestMic','申请上麦')))
     case 'manage':{
@@ -920,9 +937,9 @@ export function createScreens(api) {
      return sender==null?go('mine'):go('card',sender)
    }
  },true)
- live.addEventListener('yj-event',()=>{if(!api.isLab)go('event')})
  function handle(op,arg,t){
    const p=api.page,n=Number(arg),v=sel=>$(sel)?.value.trim()||''
+   if(S.teen&&(op==='live'||(op==='nav'||op==='broadcast')&&arg==='ready'))return toast('青少年模式下无法开播')
    if((p.key==='tools'||p.key==='miniApps')&&op.startsWith('play-')){
      playAction(p,op,n)
      return refresh(false)
@@ -960,6 +977,7 @@ export function createScreens(api) {
     case 'keyword':p.q=S.recent[n];break
     case 'erase':if(arg==='all')S.recent=[];else S.recent.splice(n,1);if(!S.recent.length)p.editing=false;break
     case 'nav':
+      if(arg.startsWith('terms:'))return go('terms',arg.slice(6))
       if(arg==='login'&&p.key==='consent'){S.agree=false;return home('login')}
       if(arg==='verify'){
         S.next=p.key
@@ -979,6 +997,7 @@ export function createScreens(api) {
       if(p.key==='anchor')p.mode=n
       if(p.key==='gift'&&n===p.tab)return
       p.tab=n;p.y=0;p.gift=n===2&&p.key==='gift'?-1:0;p.qty=1;return refresh(false)
+    case 'noble-rules':p.rules=!p.rules;p.y=0;return refresh(false)
     case 'range':p.range=n;break
     case 'follow':S.follow.has(n)?S.follow.delete(n):S.follow.add(n);break
     case 'like':{const post=postBy(arg);post.liked=!post.liked;post.likes+=post.liked?1:-1;break}
@@ -995,7 +1014,11 @@ export function createScreens(api) {
     case 'reply-like':item.replies[n].liked=!item.replies[n].liked;break
     case 'reply':p.replyIndex=n;refresh();return $('#typed').focus()
     case 'cancel-reply':delete p.replyIndex;break
-    case 'attach':p.draft=$('#suggest').value;p.img=p.img===n?null:n;break
+    case 'attach':
+      if(p.images.length<3&&!p.images.includes(n))p.images.push(n)
+      p.picker=''
+      break
+    case 'detach':p.images.splice(n,1);break
     case 'publish':{
       const text=v('#draft')
       if(!text&&!p.images?.length)return toast('请添加正文或照片')
@@ -1060,8 +1083,15 @@ export function createScreens(api) {
      S.gold+=out;S.exchanges.unshift([num(q)+' 积分',cnTime(),'+'+num(out)+' 金币','YJP'+(1001+S.exchanges.length)]);p.value=''
      refresh();return toast('已兑换 '+num(out)+' 金币')
     }
-    case 'shop-tab':p.recommended=arg==='top';p.tab=p.recommended?0:n;p.y=0;return refresh(false)
-    case 'catalog':return go(arg,'',{tab:catalog[arg].indexOf(catalog[p.key][p.tab])})
+    case 'shop-tab':
+      if(n===2&&p.key!=='bag')return replace('numberShop')
+      if(p.key==='numberShop')return replace('store','',{tab:arg==='top'?0:n,recommended:arg==='top'})
+      p.recommended=arg==='top';p.tab=p.recommended?0:n;p.y=0;return refresh(false)
+    case 'catalog':{
+      const category=p.key==='numberShop'?2:catalog[p.key][p.tab]
+      if(arg==='store'&&category===2)return go('numberShop')
+      return go(arg,'',{tab:catalog[arg].indexOf(category)})
+    }
     case 'owned-item':return go('wear',arg)
     case 'buy':{
       const [name,,cost]=goods[arg[0]][arg[1]]
@@ -1070,11 +1100,10 @@ export function createScreens(api) {
       S.gold-=cost;S.inv.push(arg);S.purchases.unshift(arg);replace('wear',arg);return toast(name+' 已放入背包')
     }
     case 'wear':if(!S.inv.includes(arg))return;S.wear[arg[0]]=S.wear[arg[0]]===arg?'':arg;toast(S.wear[arg[0]]?'佩戴成功':'已取消佩戴');break
-    case 'checkin':toast(S.checked?'今天已签到':'签到成功');S.checked=true;break
     case 'size':S.font=n;break
     case 'toggle':S[arg]=!S[arg];break
     case 'clean':back();live.classList.add('clean');return
-    case 'channel-share':p.chosen='已选择：'+t.textContent+' · 仅预览，不实际发送';break
+    case 'channel-share':return toast(t.textContent+' · 仅演示，不实际'+(n===3?'复制':'发送'))
     case 'room-refill':
       if(S.teen)return toast('青少年模式暂不可充值')
       p.charge=newCharge()
