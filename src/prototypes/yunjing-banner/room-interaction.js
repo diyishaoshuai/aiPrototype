@@ -57,7 +57,7 @@ export function playSheet(p,cast=false,tools=''){
 }
 
 // 道具名称、单价、缩略图和规则页的流水倍数（以翠玉宝箱为基数）。
-export const boxes=[['翠玉宝箱',50000,'💚',1],['赤焰宝箱',200000,'❤️',4],['星耀宝箱',500000,'⭐',10]]
+export const boxes=[['翠玉宝箱',50000,chest(0),1],['赤焰宝箱',200000,chest(1),4],['星耀宝箱',500000,chest(2),10]]
 const amounts=[10,20,30,60,80,100,250,300,500,1000,2000]
 const chances=[26.8,23.4,15.4,22.5,7.5,2.1,1.1,0.6,0.3,0.2,0.1]
 export const boxValid=(index,count)=>!!boxes[index]&&[1,5].includes(count)
@@ -68,7 +68,7 @@ export function boxResult(index,count){
  return '，获得'+total*boxes[index][3]+'万流水'
 }
 
-const chest=(i,active=false)=>`<i aria-hidden="true" class="ri-box ri-box-${i}${active?' ri-open':''}"><i></i><b>✦</b></i>`
+function chest(i,active=false){return `<i aria-hidden="true" class="ri-box ri-box-${i}${active?' ri-open':''}"><i></i><b>✦</b></i>`}
 const rules=`<h5>玩法说明</h5>
  <p>1、宝箱是平台提供的互动玩法，打开宝箱可直接送给主播不同数量的流水。</p>
  <p>2、严禁主播、公会长和用户以返现、返利等方式诱导消费。</p>

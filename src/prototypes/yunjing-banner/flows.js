@@ -19,7 +19,7 @@ export function createFlows(ctx){
    invite:['有收益','零收益','分享底板'],inviteList:['有记录','无记录'],reward:['正常领取','领取失败'],bindCode:['未绑定','已绑定'],anchor:['今日','本周','本月','贡献榜'],withdrawLog:['全部','无记录'],
    cashDetail:['处理中','已到账','已退回'],numberShop:['推荐列表','条件未满足','可领取','等待升级','可再次申请'],code:['键盘收起','键盘展开'],pwdLogin:['键盘收起','键盘展开']
  }
- Object.assign(S,{recent:['小满同学','1082602'],tags:['人美声甜','外向孤独患者','A4腰','情绪化'],customTags:['音乐','旅行','摄影','美食','运动','游戏','阅读'],purchases:[],muted:new Set([3]),words:['示例词'],guildMode:0,reviewMode:null,claim:null,personal:false,company:false})
+ Object.assign(S,{recent:['小满同学','1082602'],tags:['人美声甜','外向孤独患者','A4腰','情绪化'],customTags:['音乐','旅行','摄影','美食','运动','游戏','阅读'],purchases:[],muted:new Set([3]),words:['示例词'],guildMode:0,reviewMode:null,inviteEmpty:false,claim:null,personal:false,company:false})
  // 日流水、周汇总及个人明细使用同一批示例记录，礼物单价取自直播间礼物列表。
  const dateNow=new Date(Date.now()+8*3600000)
  const weekSize=(dateNow.getUTCDay()+6)%7+1
@@ -70,11 +70,13 @@ export function createFlows(ctx){
    if(p.key==='union')return S.guildMode
    if(p.key==='review')return S.reviewMode??0
    if(p.key==='guildDesk')return p.mode??Number(p.arg==='member')
+   if(p.key==='invite'||p.key==='inviteList')return p.share?2:Number(S.inviteEmpty)
    if(p.key==='bindCode')return Number(!!S.bound)
    if(p.key==='search')return !p.q?0:ids.some(i=>(people[i][0]+uid(i)+(i===0?'666888':'')).includes(p.q))?1:2
    return p.mode||0
  }
  function states(p){
+   if(p.key==='reward'&&(S.inviteEmpty||S.claim))return ''
    const opts=choices[p.key]
    const commands=['room','viewerPK','onmic'].includes(p.key)?F('offline','模拟主播下播','wave-simulate'):''
    if(!opts&&!commands)return ''
@@ -99,11 +101,13 @@ export function createFlows(ctx){
     case 'machine':p.agreed=undefined;p.filled=!!n;break
     case 'review':S.reviewMode=n;S.verified=n===2;break
     case 'union':S.guildMode=n;break
-    case 'invite':p.share=n===2;p.rules=false;break
+    case 'invite':case 'inviteList':
+      if(n!==2)S.inviteEmpty=n===1
+      p.share=n===2;p.rules=false;break
     case 'bindCode':S.bound=!!n;p.confirm=p.invalid=false;p.rules=false;break
     case 'reward':
-      if(S.claim)return toast('本笔已领取，刷新原型可重新演示')
-      p.stage=0;S.claim=null;break
+      if(S.inviteEmpty||S.claim)return
+      p.stage=0;break
     case 'cashDetail':{
       const entry=application(p)
       if(entry)entry.status=n
@@ -279,7 +283,7 @@ export function createFlows(ctx){
        pending?'':A('nav',m?'重新申请':'加入公会','applyGuild','j-btn')+G('newGuild','创建公会')
      const info=`<div class="union-status ${m?'':'blank'}"><i>${I(!m?'home':pending?'clock':m===2?'close':'check')}</i><span><b>${title}</b><small>${['可以申请加入公会，或创建自己的公会','请等待审核结果，无需重复提交','请核对申请资料后重试','可查看公会公告和数据','可管理成员和发布公告'][m]}</small></span></div>`
      return view(m?'公会中心':'加入公会',info+(m?B(`${face(2,14)}<span><small>所属公会 · ${S.guildId}</small>${E(S.guildName)}</span>`,'u-own'):'')+
-       (member?link('guildBoard','公会公告',m===4?'编辑':'查看')+G('guild','浏览公会主页','mine'):'')+(!m?foot(next):''),{cls:'studio-ui',bottom:m?foot(next):''})
+       (member?link('guildBoard','公会公告',m===4?'编辑':'查看'):'')+(!m?foot(next):''),{cls:'studio-ui',bottom:m?foot(next):''})
    }
    if(k==='applyGuild'||k==='newGuild'){
      if(!p.preview&&(S.guildMode===1||S.guildMode>=3))return view('公会申请',B(P(S.guildMode===1?'申请审核中，请勿重复提交。':'已加入公会。')+link('union')),{cls:'studio-ui'})
@@ -334,21 +338,21 @@ export function createFlows(ctx){
      if(p.rules)return view('活动规则',B(L('邀请好友')+P('从邀请页复制邀请码或打开海报，分享给好友。')+L('绑定邀请人')+P('输入邀请码，核对邀请人后确认绑定。已绑定后不可重复操作。')+L('查看收益')+P('邀请记录和收益明细分开展示。可领取的收益可选择金币或积分，成功后在钱包查看。')),{cls:'fin-ui',bottom:foot(ok('ivRules','返回活动'))})
      if(k==='invitePoster')return view('邀请海报',`<div class="iv-poster"></div>`+B(`<div class="iv-pass">${face(S.avatar,16)}<span>我的邀请码<b>YJ8261</b>加入云鲸</span></div>`)+ok('savePoster','保存海报')+F('copy','复制邀请码','j-secret'),{cls:'fin-ui invite-ui'})
      const art='<div class="iv-art"></div>'
-     const none=k==='invite'&&m===1
+     const none=S.inviteEmpty
      const val=none||S.claim?'0':'1,000'
-     const list=(k==='inviteList'?m:none)?empty('暂无记录'):t?S.claim?record('邀请奖励','已领取',S.claim):link('reward','邀请奖励','待领取'):person(3,'已注册',`<small>${S.bound?'已绑定':'已注册'}</small>`)
+     const list=none?empty('暂无记录'):t?S.claim?record('邀请奖励','已领取',S.claim):link('reward','邀请奖励','待领取'):person(3,'','<small>已注册</small>')
      const feed=tabs(['我的邀请','收益明细'],t)+B(list)+((k==='invite')?link('inviteList','全部明细'):'')
      if(k==='inviteList')return view('邀请明细',feed,{cls:'fin-ui'})
      const share=p.share?dialog('邀请好友',code+`<div class="iv-actions">${['微信好友','朋友圈','复制邀请码','邀请海报'].map((s,i)=>F(['mockShare:0','mockShare:1','copy','poster'][i],`<i></i>${s}`)).join('')}</div>`+F('ivShare','取消','j-secret'),true):''
-     const main=art+`<div class="iv-amount"><span>可兑换收益<strong>${val}</strong></span>${none?'':G('reward',S.claim?'已领取':'去兑换 ›')}<div>今日收益 <b>${none?'0':'1,000'}</b><i></i>累计收益 <b>${none?'0':'1,000'}</b></div></div>`+
+     const main=art+`<div class="iv-amount"><span>可兑换收益<strong>${val}</strong></span>${none?'':S.claim?'<span class="iv-claimed">已领取</span>':G('reward','去兑换 ›')}<div>今日收益 <b>${none?'0':'1,000'}</b><i></i>累计收益 <b>${none?'0':'1,000'}</b></div></div>`+
        ok('ivShare','立即邀请')+`<div class="iv-link">${F('copy','我的邀请码　<b>YJ8261</b>　⧉')}${G('bindCode',S.bound?'已绑定 ›':'填写邀请码 ›')}</div>`+feed+share
-     if(k==='invite')return view('邀请有奖',main,options)
+     if(k==='invite'||(k==='reward'&&(none||(S.claim&&p.stage!==3))))return view('邀请有奖',main,options)
      if(k==='bindCode'){
        const popup=p.invalid?dialog('绑定失败','<i class="iv-error"></i>'+L('邀请码错误')+P('请向好友确认邀请码后重新填写。')+ok('retryBind','重新填写')):p.confirm&&!S.bound?dialog('确认绑定',person(0,'邀请码：YJ1024')+ok('bind','确认绑定')+F('cancelConfirm','重新输入','j-secret')):''
        return view('填写邀请码',art+B(m?L('绑定成功')+person(0,'已绑定')+A('nav','返回活动','invite','j-btn'):L('填写好友邀请码')+P('仅使用演示邀请码 YJ1024')+input('inviteCode','请输入邀请码',p.code||'','text',6)+P('绑定后无法更换邀请人，请确认邀请码。')+ok('checkCode','确认绑定')+A('back','返回活动','','j-secret'))+popup,options)
      }
      const value=t?'1,000 积分':'1,000 金币'
-     const result=S.claim?dialog('兑换成功',`<i class="fund-icon ${S.claim.includes('积分')?'gem':'coin'}"></i>`+L(S.claim+' 已到账')+P('奖励已存入我的钱包')+A('nav','查看我的钱包',S.claim.includes('积分')?'points':'wallet','j-btn')+A('back','返回活动','','j-secret')):
+     const result=S.claim?dialog('兑换成功',`<i class="fund-icon ${S.claim.includes('积分')?'gem':'coin'}"></i>`+L(S.claim+' 已到账')+P('奖励已存入我的钱包')+ok('claimWallet','查看我的钱包')+F('claimDone','返回活动','j-secret')):
        p.stage===2?dialog('兑换失败','<i class="iv-error"></i>'+P('请稍后重试。')+ok('retry','重新兑换')):
        p.stage===1?dialog('确认兑换',L(value)+ok('claim','确认领取')+F('retry','取消','j-secret')):
        dialog(t?'兑换积分':'兑换金币',`<div class="iv-total">可兑换收益<b>${val}</b></div>`+tabs(['金币','积分'],t)+P('本次兑换 '+value)+ok('askClaim','确认兑换')+A('back','取消','','j-secret'))
@@ -535,12 +539,18 @@ export function createFlows(ctx){
      case 'checkCode':p.code=field('inviteCode').toUpperCase();p.invalid=p.code!=='YJ1024';p.confirm=!p.invalid;break
      case 'bind':if(p.confirm)S.bound=true;p.confirm=false;break
      case 'cancelConfirm':p.confirm=false;break
-     case 'askClaim':p.stage=1;break
+     case 'claimDone':case 'claimWallet':{
+       const target=S.claim?.includes('积分')?'points':'wallet'
+       api.finishFlow('invite',['reward','inviteList'])
+       if(op==='claimWallet')go(target)
+       return
+     }
+     case 'askClaim':if(!S.inviteEmpty&&!S.claim)p.stage=1;break
      case 'retry':p.stage=0;p.mode=0;break
      case 'claim':
-       if(S.claim)return toast('已领取')
+       if(p.key!=='reward'||p.stage!==1||S.inviteEmpty||S.claim)return
        if(p.mode){p.stage=2;break}
-       S.claim=p.tab?'1,000 积分':'1,000 金币';S[p.tab?'point':'gold']+=1000;toast('领取成功');break
+       S.claim=p.tab?'1,000 积分':'1,000 金币';S[p.tab?'point':'gold']+=1000;p.stage=3;break
      case 'order':p.order=!p.order;break
     case 'cashDetail':return go('cashDetail',v)
     case 'retryCash':return go('withdraw','',{tab:application(p)?.type||0})

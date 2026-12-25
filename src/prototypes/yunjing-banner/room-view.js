@@ -1,4 +1,5 @@
 // 云鲸的多端视图：沿用直播间重构的房间、面板和指令名，保留云鲸头像、礼物和公屏。
+import { giftArt } from './item-art.js'
 import { scoreSplit } from './room-state.js'
 import { VIEWER, EXTRAS, MATCH_WAIT, seatRows } from './link-core.js'
 import { roomDock } from './room-dock.js'
@@ -130,7 +131,7 @@ function room(i, blocked) {
     : btn('下播', 'open-stop', '', 'head-action close-x', 'aria-label="关闭直播间"')
   return `<div class="live-view"${blocked || v.addon ? ' inert' : ''}>${picture}
     <header class="identity">${avatar(r)}<span><b>${name(r)}</b><small>ID ${people[r].uid}</small></span></header>
-    <span class="yj-goal"><b aria-label="亲吻">💋</b><span>${s.goals[r]||0}/12</span></span>
+    <span class="yj-goal"><b aria-label="亲吻">${giftArt('亲吻')}</b><span>${s.goals[r]||0}/12</span></span>
     <div class="head-actions">${head}</div>
     <div class="public-chat" aria-label="公屏"><span>${esc(s.messages[r]||'欢迎来到 '+people[r].name+' 的直播间')}</span>${(s.chats[r]||[]).slice(-2).map(m=>'<span>'+chatLine(m,esc)+'</span>').join('')}</div>
     <div role="group" class="room-controls yj-dock" aria-label="直播间操作">${toolbar}</div>

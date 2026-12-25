@@ -434,7 +434,7 @@
 .bio-body .j-tabs button{flex:none;font-size:4.3cqw;background:none;padding:2.2cqw 1cqw;color:#242535;box-shadow:none;position:relative}
 .bio-body .j-tabs button.on:after{content:'';position:absolute;bottom:0;left:1cqw;width:9.8cqw;height:.88cqw;background:#ff2d68;border-radius:2cqw}
 .bio-tiles{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;margin:3cqw -2cqw 0}
-.bio-tiles button{background:#fff8eb url('./assets/lanhu/level.webp') right 2cqw center/10cqw auto no-repeat;text-align:left;border-radius:2.4cqw;min-height:15cqw;padding:2cqw 3cqw;color:#c47117;font-size:3cqw}
+.bio-tiles :is(button,.bio-guild){background:#fff8eb url('./assets/lanhu/level.webp') right 2cqw center/10cqw auto no-repeat;text-align:left;border-radius:2.4cqw;min-height:15cqw;padding:2cqw 3cqw;color:#c47117;font-size:3cqw}
 .bio-tiles button:nth-child(2){background-image:url('./assets/lanhu/studio.webp');background-color:#fff0f5;color:#d11166}
 .bio-tiles button[data-to=noble]{background-image:url('./assets/lanhu/noble.webp');background-color:#f3eeff;color:#7155ae}
 .bio-tiles button[data-to=hall]{background-image:url('./assets/lanhu/reward.webp');background-color:#fff3d5;color:#a55914}
@@ -452,14 +452,14 @@
 .bio-person small span+span{background:linear-gradient(110deg,#ffb13a,#ff7620)}
 #screen .bio-person small svg{width:3.2cqw;height:3.2cqw;stroke-width:2}
 .bio-body .bio-tiles{margin:3cqw 0 0;grid-template-columns:repeat(2,minmax(0,1fr))}
-.bio-body .bio-tiles button{position:relative;background-image:none;padding:1.6cqw 12cqw 1.6cqw 2.6cqw;min-height:14.3cqw;font-size:3.1cqw;line-height:1.35}
-.bio-body .bio-tiles button:after{content:"";position:absolute;right:1.5cqw;top:50%;transform:translateY(-50%);width:10cqw;height:10cqw;background:var(--emblem) center/contain no-repeat;mix-blend-mode:multiply}
+.bio-body .bio-tiles :is(button,.bio-guild){position:relative;background-image:none;padding:1.6cqw 12cqw 1.6cqw 2.6cqw;min-height:14.3cqw;font-size:3.1cqw;line-height:1.35}
+.bio-body .bio-tiles :is(button,.bio-guild):after{content:"";position:absolute;right:1.5cqw;top:50%;transform:translateY(-50%);width:10cqw;height:10cqw;background:var(--emblem) center/contain no-repeat;mix-blend-mode:multiply}
 .bio-body .bio-tiles button:first-child{--emblem:url('./assets/lanhu/level.webp')}
 .bio-body .bio-tiles button:first-child:after{filter:hue-rotate(122deg) saturate(1.4)}
 .bio-body .bio-tiles button:nth-child(2){--emblem:url('./assets/lanhu/noble.webp')}
 .bio-body .bio-tiles button:nth-child(2):after{filter:hue-rotate(-55deg)}
-.bio-body .bio-tiles button[data-to=guild]{background-color:#f3eeff;--emblem:url('./assets/lanhu/guild.webp');color:#8052cb}
-.bio-tiles [data-to=guild] span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bio-body .bio-tiles .bio-guild{min-width:0;display:flex;flex-direction:column;justify-content:center;background-color:#f3eeff;--emblem:url('./assets/lanhu/guild.webp');color:#8052cb}
+.bio-tiles .bio-guild span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bio-body .bio-tiles b{font-size:3.85cqw}
 .bio-body .bio-tiles [data-to=hall]{background-color:#fff1f1;--emblem:url('./assets/lanhu/reward.webp');color:#d43e65}
 .bio-body .bio-tiles [data-to=hall] b{display:flex;padding-left:.5cqw}
@@ -576,6 +576,7 @@
 .room .wave-goal i{height:.5cqw;background:#ffbd72}
 .room .live-ranks>span:first-child{color:#ffe6b1}
 .live-ranks .guild{padding-inline:2.4cqw}
+.room:not(.j-owner) .live-ranks .guild:after{content:"›"}
 
 main:not(.banner-lab) .room:has(.wave-goal) .bounds{top:calc(44.5cqw + var(--pad))}
 .room.j-pair{background:radial-gradient(ellipse at 80% 85%,#49134d,transparent 52%),linear-gradient(#360630,#14052a)}
@@ -718,7 +719,24 @@ main:not(.banner-lab) .room:has(.wave-goal) .bounds{top:calc(44.5cqw + var(--pad
 .fund-icon.bank-0{background-image:url('./assets/lanhu/bank-card.webp')}
 .fund-icon.bank-1{background-image:url('./assets/lanhu/corp-card.webp')}
 .fund-icon.coin{background-image:url('./assets/lanhu/money-icon.webp')}
-.fund-icon.gem{background-image:url('./assets/lanhu/crystal-icon.webp')}
+:root{--yj-store-atlas:url('./assets/lanhu/store-atlas.webp')}
+.yj-item,.fund-icon.gem,.invite-ui .fund-icon.coin,.j-avatar.framed:after{
+ background:var(--yj-store-atlas) 0 0/400% 400% no-repeat;mix-blend-mode:normal;pointer-events:none
+}
+.yj-item{display:block;flex:none;width:13cqw;aspect-ratio:1}
+.yj-gift-art{background-image:url('./assets/lanhu/gift-atlas.webp');background-size:500% 500%}
+.fund-icon.gem{background-position:100% 33.3333%}
+.invite-ui .fund-icon.coin{background-position:66.6667% 33.3333%}
+.j-avatar.framed .face{border:var(--frame-inset) solid transparent;background-clip:padding-box}
+.j-avatar.framed:after{content:"";position:absolute;inset:0;background-position:0 100%}
+.j-avatar.frame-31:after{background-position:33.3333% 100%}
+.j-avatar.frame-32:after{background-position:66.6667% 100%}
+.shop-tile .yj-item{width:21cqw;justify-self:center;margin-top:3cqw}
+.shop-art .yj-item{width:43cqw}
+.j-gift-panel .yj-item,.lc-gifts .yj-item{width:14cqw}
+.studio-row .yj-item,.combo .yj-item{width:8cqw}
+.wave-goal .yj-item,.yj-goal .yj-item{width:8cqw}
+.studio-row .ri-box,.combo .ri-box{font-size:8cqw}
 .j-prices .fund-icon.coin{width:4.8cqw}
 .fund-icon.clock{background-image:url('./assets/lanhu/wait-clock.webp')}
 .fin-result i{width:18cqw;border-radius:50%;font-size:10cqw;font-style:normal}
@@ -875,7 +893,10 @@ i.shop-sign{background-image:url('./assets/lanhu/shop-sign.webp')}
 .share-channels button:nth-child(3) i:before{content:'QQ';border-radius:50%;background:linear-gradient(140deg,#61caff,#388bf6);width:11.9cqw;line-height:11.9cqw;color:white;font-size:4.35cqw;font-weight:700;font-style:normal}
 .share-channels button:nth-child(4) i{background-image:url('./assets/lanhu/invite-copy.webp')}
 .iv-error{background-image:url('./assets/lanhu/iv-error.webp');width:17cqw}
-.invite-ui .fund-icon{width:23cqw}
+.iv-claimed{color:#93899b;font-size:3.6cqw}
+.invite-ui .ui-shade:not(.bottom) .j-label{text-align:center;margin:2cqw 0;font-weight:600;font-size:4.65cqw}
+.invite-ui .ui-shade:not(.bottom) .j-desc{text-align:center}
+.invite-ui .fund-icon{display:block;width:23cqw;height:23cqw;margin:2cqw auto}
 .invite-ui .ui-shade section .j-btn{border-radius:7cqw}
 .invite-ui #inviteCode{font-size:6cqw;letter-spacing:.5cqw;color:#632339;text-align:center;background:#fff6fa;border:1px solid #ff95b1;font-weight:bold}
 .iv-total{background:linear-gradient(112deg,#fcf5ff,#f0dbff);flex-direction:column;align-items:flex-start}
@@ -1045,7 +1066,6 @@ main:not(.banner-lab) .room:has(.studio-chip) .bounds{top:calc(51cqw + var(--pad
 #layer .studio-box select{max-width:60cqw}
 .studio-field input{text-align:right}
 .studio-row div{flex:1}
-.studio-row i{font:normal 6cqw "Segoe UI Emoji"}
 .studio-row button,.studio-date button,.studio-add,.studio-box>button[data-to],.studio-box .u-find button{color:var(--rose)}
 .studio-box .u-find button{flex:none}
 .studio-date{justify-content:space-between;min-height:10cqw}
@@ -1442,7 +1462,6 @@ main.live-cast .guide-peer[data-next] .guide-name::before{content:"";display:inl
 .j-gift-panel .j-tabs button,.lc-sheet .lc-categories button{flex:none;background:none;box-shadow:none;color:#bbb8c5;padding:1cqw 0;font-size:3.9cqw}
 .j-gift-panel .j-tabs .on,.lc-sheet .lc-categories .picked{color:#ff83b7;font-weight:600}
 .j-gift-panel .j-gifts{row-gap:1.8cqw}
-.j-gift-panel .j-gifts i{font-size:10.4cqw}
 .j-gift-panel .j-gifts small,.j-gift-panel>small{color:#bfbbcc}
 .j-gift-panel .j-gifts button.picked{background:#342c42;border-color:#ff689d;color:white}
 .j-gift-panel .j-gifts button.picked small{color:#ffadde}

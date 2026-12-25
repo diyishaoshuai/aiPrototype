@@ -288,6 +288,7 @@ export function mountApp(banner) {
     switchRoom(key,arg,{session,sequence,channel,mode,noEvent,dock:banner.save()})
   }
   function snapshot(){
+    if(current?.key==='reward'&&current.stage===3)return page('invite')
     const scroll = (current?.sheet?layer:screen).querySelector('.j-scroll')
     const notes=$('#page-notes .contents')
     if(current&&notes){current.noteY=notes.scrollTop;current.noteFrame=$('#page-notes').scrollTop}
@@ -363,6 +364,7 @@ export function mountApp(banner) {
   }
   function replace(key,arg='',options={}){ future=[];move({...page(key,arg),...options}) }
   function back({completed=false}={}){
+    if(current?.key==='reward'&&current.stage===3)return finishFlow('invite',['reward','inviteList'])
     if(current?.key==='feedback'&&(current.picker||current.history))return app.handle('account','feedback-back')
     if(current?.key==='noble'&&current.rules)return app.handle('noble-rules','')
     if(current?.key==='numberShop'){

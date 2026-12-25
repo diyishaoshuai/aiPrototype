@@ -1,3 +1,4 @@
+import { giftArt, storeArt } from './item-art.js'
 import { createStudio, studioBases } from './studio.js'
 import { roomDock } from './room-dock.js'
 import { pictureView } from './photo-view.js'
@@ -18,19 +19,20 @@ const people = [
  ['南枝','拾光公会',8,'长沙'],['白屿','南风传媒',11,'北京'],['七月小禾','盛夏公会',23,'杭州'],['海盐泡泡','',9,'宁波'],
  ['猫猫','',6,'杭州'],['草莓酱','',18,'杭州']
 ]
+const giftList=rows=>rows.map(([name,price])=>[name,price,giftArt(name)])
 const gifts = [
- [['桂花',20,'🏵️'],['扇子',50,'🪭'],['花灯',100,'🏮'],['情书',200,'💌'],['水晶鞋',500,'👠']],
- [['恋爱小熊',10000,'🧸'],['心动讯号',20000,'💗'],['塔罗秘语',50000,'🔮'],['童话梦境',100000,'🏰'],['亲吻',500,'💋'],['皇冠',500000,'👑'],['游艇',1000000,'🛥️'],['星河',2000000,'🌌'],['鲸际云游',5000000,'🐋']],
+ giftList([['桂花',20],['扇子',50],['花灯',100],['情书',200],['水晶鞋',500]]),
+ giftList([['恋爱小熊',10000],['心动讯号',20000],['塔罗秘语',50000],['童话梦境',100000],['亲吻',500],['皇冠',500000],['游艇',1000000],['星河',2000000],['鲸际云游',5000000]]),
  boxes,
- [['桂花',0,'🏵️'],['情书',0,'💌']]
+ giftList([['桂花',0],['情书',0]])
 ]
 const goods = [
- [['露营车','🚙',50000,7],['保时捷','🏎️',500000,7],['劳斯莱斯','🚘',5000000,15],['耀世狂狮','🦁',5000000,15],['阿斯顿马丁','🚗',0,30],['赤焰神驹','🐎',0,30]],
- [['海底星光','🐋',500000,7],['璀璨流星','💫',1000000,7],['无冕之王','👑',0,7]],
+ [['露营车',storeArt(0),50000,7],['保时捷',storeArt(1),500000,7],['劳斯莱斯',storeArt(2),5000000,15],['耀世狂狮',storeArt(3),5000000,15],['阿斯顿马丁',storeArt(4),0,30],['赤焰神驹',storeArt(5),0,30]],
+ [['海底星光',storeArt(8),500000,7],['璀璨流星',storeArt(9),1000000,7],['无冕之王',storeArt(10),0,7]],
  numberGoods,
- [['真爱天鹅女','🦢',500000,7],['欧皇','🌟',1000000,7],['月光岛屿','🌙',0,30]],
- [['神秘人','🎭',500000,7],['专属铭牌','💎',0,30]],
- [['云朵来信','☁️',50000,7],['春日樱花','🌸',80000,7]]
+ [['真爱天鹅女',storeArt(12),500000,7],['欧皇',storeArt(13),1000000,7],['月光岛屿',storeArt(14),0,30]],
+ [['神秘人',storeArt(11),500000,7],['专属铭牌',storeArt(15),0,30]],
+ [['云朵来信',giftArt('云朵来信'),50000,7],['春日樱花',giftArt('春日樱花'),80000,7]]
 ]
 const $=s=>document.querySelector(s)
 const num=x=>Number(x).toLocaleString('zh-CN')
@@ -66,7 +68,7 @@ export function createScreens(api) {
   ignored:new Set(),admins:new Set([1]),blocks:new Set([7]),requests:[3,4,6],seats:[],filter:0,cover:0,title:'今晚一起听歌吧',liveType:0,
   giftNames:[],posted:false,teen:false,cache:'63.88 MB',unread:{system:0,guildNotice:2,accountNotice:0,discipline:0},watched:[]
  }
- const me=(w=13,frame=S.wear[3])=>`<span class="j-avatar ${frame?'framed frame-'+frame:''}">${face(S.avatar,w)}</span>`
+ const me=(w=13,frame=S.wear[3])=>`<span style="--frame-inset:${w/10}cqw" class="j-avatar ${frame?'framed frame-'+frame:''}">${face(S.avatar,w)}</span>`
  const title=(k,t='')=> t||entries[k].name
  const row=(op,text,suffix='',key='',ic='')=>A(op,`${ic?I(ic):''}<span>${text}</span><small>${suffix}</small>${I('more')}`,key,'j-row')
  const link=(key,txt='',extra='',ic='')=>row('nav',title(key,txt),extra,key,ic)
@@ -126,10 +128,9 @@ export function createScreens(api) {
      const entry=(n,top)=>{
        const title=list[n],id=people.findIndex(row=>row[1]===title)
        const amount=(135-n*11)*(p.range===2?26:p.range===1?6:1)+'万'
-       const info=top?face(id,n?15:19)+'<b>'+podium[n]+title+'</b><small>'+amount+'</small>':
+       const info=top?face(id,n?15:19)+'<b>'+podium[n]+'</b><span>'+title+'</span><small>'+amount+'</small>':
          face(id)+'<span><b>'+title+'</b><small>第 '+(n+1)+' 名</small></span>'
-       const target=G('guild',info,'group:'+title)
-       return top?target:'<div class="j-person">'+target+'<b>'+amount+'</b></div>'
+       return top?'<div class="guild-place">'+info+'</div>':'<div class="j-person">'+info+'<b>'+amount+'</b></div>'
      }
      return tabs(names,p.tab)+periods+
        '<div class="j-podium">'+[1,0,2].map(n=>entry(n,true)).join('')+'</div>'+
@@ -175,8 +176,8 @@ export function createScreens(api) {
    const imgs=p.images||[],draft=p.draft||''
    const selected=imgs.map(id=>`<span>${G('picture',frame(id),id)}${A('post-image',I('close'),id,'','移除照片')}</span>`).join('')
    const picker=p.picker?block(`<b>选择示例图片</b>${choosePic('post-image')}${A('open-images','完成')}`,'day-picker'):''
-   return view('编辑动态',label('填写文案要求')+`<div class="day-input"><textarea id="draft" maxlength="500" placeholder="正文跟配图一样重要哦！">${E(draft)}</textarea><small><span id="draft-count">${draft.length}</span>/500</small></div>`+label('上传图片/视频')+
-   `<div class="day-selected">${selected}</div>`+A('open-images',I('plus')+'添加图片或视频','','day-upload')+picker,{cls:'day-form',bottom:`<div class="day-submit">${big('publish','发布')}</div>`})
+   return view('编辑动态',label('填写文案要求')+`<div class="day-input"><textarea id="draft" maxlength="500" placeholder="正文跟配图一样重要哦！">${E(draft)}</textarea><small><span id="draft-count">${draft.length}</span>/500</small></div>`+label('上传图片')+
+   `<div class="day-selected">${selected}</div>`+A('open-images',I('plus')+'添加图片','','day-upload')+picker,{cls:'day-form',bottom:`<div class="day-submit">${big('publish','发布')}</div>`})
  }
  const postBy=id=>S.posts.find(x=>x.id===+id)||S.posts[0]
  const choosePic=(key,v)=>`<div class="j-pics">${ids.map(i=>A(key,pic(i),i,v===i?'on':'',(key==='avatar'?'头像':'图片')+(i+1))).join('')}</div>`
@@ -280,7 +281,7 @@ export function createScreens(api) {
    const tags=`<div class="bio-traits tags">${profileTags.map(t=>`<span>${E(t)}</span>`).join('')}</div>`
    const guild=own?(S.guildMode>=3?S.guildName:''):people[i][1]
    const guildId=own?S.guildId:flows.guildId(guild)
-   const guildTile=guild?G('guild',`<span>${E(guild)}</span><b>${guildId?'ID '+guildId:'公会主页'}</b>`,own?'mine':'group:'+guild):''
+   const guildTile=guild?`<div class="bio-guild"><span>${E(guild)}</span>${guildId?'<b>ID '+guildId+'</b>':''}</div>`:''
    const tiles=`<div class="bio-tiles">
      ${G('level','财富等级 · Lv.'+wealth+'<b>'+wealth+'富</b>')}
      ${G('level','主播等级 · Lv.'+host+'<b>'+host+'皇冠</b>','host')}
@@ -342,11 +343,10 @@ export function createScreens(api) {
    if(k==='naming')return view('冠名用户',block(label(p.arg||'桂花')+person(4,'本周赠送 100 份',tag(4))))
    if(k==='hall'){
      const names=['桂花','扇子','花灯','情书','恋爱小熊','踏青鹿鸣','心动讯号','榴莲','多喝水','塔罗秘语','狂欢夏日','盛世烟火','童话梦境','青鸾琴语','画中清澜']
-     const symbols=['🏵️','🪭','🏮','💌','🧸','🦌','💗','🌰','🥤','🔮','🌴','🎆','🏰','🎹','🏞️']
      const owner=p.arg==='self'?E(S.name):p.arg!==''&&people[p.arg]?people[p.arg][0]:''
      return view('礼物展馆',hero(owner?owner+' · 甄选展馆':'SELECT · 甄选展馆','2 / 15','本周已点亮　·　每周一 00:00 重置','violet')+
        block(label('甄选礼藏 · 15 款')+`<div class="j-gifts">${names.map((n,i)=>{
-        const item=`<i>${symbols[i]}</i>${n}<small>${i<2?100:0}/${i<4?100:1}</small>`
+        const item=`${giftArt(n)}${n}<small>${i<2?100:0}/${i<4?100:1}</small>`
         return i<2?G('naming',item+'<small>查看冠名</small>',n):'<div>'+item+'</div>'
        }).join('')}</div>`+para('连续 2 周满馆，可自动晋级巅峰展馆。')),{right:G('hallRule','规则')})
    }
@@ -373,7 +373,6 @@ export function createScreens(api) {
  const receipt=(rows)=>`<div class="yj-receipt">${rows.map(([label,value])=>`<div><span>${label}</span><b>${value}</b></div>`).join('')}</div>`
  const categories=['座驾','进场','靓号','头像框','特权','气泡']
  const catalog={store:[0,1,2,3,4,5],bag:[0,1,2,3,4,5]}
- const artFor=(code,emoji)=>['03','10','11','12','20','21','30','31','32'].includes(code)?`<i class="shop-${['dragon','entry','no','frame'][+code[0]]}"></i>`:`<i>${emoji}</i>`
  function shopFrame(p){
    const bag=p.key==='bag',target=bag?'store':'bag'
    const which=catalog[p.key][p.tab]
@@ -388,12 +387,12 @@ export function createScreens(api) {
    const which=catalog[p.key][p.tab]
    const list=p.recommended?['00','03','10','30','50']:goods[which].map((_,i)=>''+which+i)
    const items=list.map(code=>{
-     const [name,emoji,cost,days]=goods[code[0]][code.slice(1)]
+     const [name,illustration,cost,days]=goods[code[0]][code.slice(1)]
      const has=S.inv.includes(code)
      if(bag&&!has)return ''
      const worn=S.wear[code[0]]===code
      const state=worn?'已佩戴':has?'已拥有':cost?'<i class="fund-icon coin"></i>'+coins(cost):'活动获取'
-     return G(bag?'wear':'product',`<div class="shop-tile ${selected===code?'picked':''}"><small>${days?days+'天':'已领取'}</small>${code[0]==='2'?'<i class="shop-no"></i>':artFor(code,emoji)}</div><b>${name}</b><small>${state}</small>`,code)
+     return G(bag?'wear':'product',`<div class="shop-tile ${selected===code?'picked':''}"><small>${days?days+'天':'已领取'}</small>${code[0]==='2'?'<i class="shop-no"></i>':illustration}</div><b>${name}</b><small>${state}</small>`,code)
    }).join('')
    const tools=bag?'':`<div class="shop-links">${G('purchaseLog',I('list')+' 购买记录')}</div>`
    const content=items?`<div class="shop-grid">${items}</div>`:empty('还没有'+categories[which]+'装扮')+big('catalog','前往商城',target)
@@ -402,7 +401,7 @@ export function createScreens(api) {
  function product(p){
     const bag=p.key==='wear'
     const code=p.arg||(bag?'30':'00'),type=+code[0]
-    const [name,symbol,cost,days]=goods[type][code.slice(1)]
+    const [name,illustration,cost,days]=goods[type][code.slice(1)]
     const has=S.inv.includes(code),worn=S.wear[type]===code
     const current=S.wear[type]
     const status=worn?'已佩戴':has?'已拥有':cost?'可购买':'活动获取'
@@ -421,7 +420,7 @@ export function createScreens(api) {
       info=para('仅限活动获取，不支持金币购买。')
       cta=big('back','我知道了')
     }
-    const art=type===3?me(28,code):type===5?`<span class="yj-bubble bubble-${code}">欢迎来到云鲸</span>`:type===2?`<strong>靓 ${name}</strong>`:artFor(code,symbol)
+    const art=type===3?me(40,code):type===5?`<span class="yj-bubble bubble-${code}">欢迎来到云鲸</span>`:type===2?`<strong>靓 ${name}</strong>`:illustration
     const key=bag?'bag':'store'
     const grid=collection({key,tab:catalog[key].indexOf(type)},code)
     return `<div class="shop-back" inert>${grid}</div><div class="ui-shade bottom"><button class="shop-dismiss" data-action="back" aria-label="关闭预览"></button><section class="shop-detail" role="dialog"><div class="shop-art">${art}</div><h3>${name}</h3>${para(categories[type]+(type===2?' · 30 天未登录将被收回':' · 有效期 '+days+' 天')+' · '+status)}${info}${cta}</section></div>`
@@ -516,13 +515,6 @@ export function createScreens(api) {
      return view('开播预览',`<div ${studio.frame()}>${pic(S.cover)}</div>
        <div class="ready-box">${choices}<div class="ready-main">${cover}<div><label>${title}<span>编辑</span></label><div class="studio-toggle">${toggle('showLocation','定位')}${G('hostCard',I('badge')+'资料卡')}</div></div></div>
        <div class="ready-tools">${tools}</div>${big('live','立即开播')}${liveTypes}</div>`,{cls:'stage-ready'})
-   }
-   if(k==='guild'&&p.arg==='mine')return view('公会主页',hero('公会',E(S.guildName),'公会编号 '+S.guildId,'violet')+
-     block(label('旗下主播')+(S.guild.members.map(i=>person(i,'ID：'+uid(i),i===8?follow(i):A('room','进房',i,'j-follow'))).join('')||para('暂无成员'))))
-   if(k==='guild'){
-     const title=p.arg?.startsWith('group:')?p.arg.slice(6):people[S.host][1]||'星海公会'
-     const members=ids.filter(i=>people[i][1]===title)
-     return view('公会主页',hero('公会',E(title),'旗下主播','violet')+block(members.map(i=>person(i,'ID：'+uid(i),liveNow(i)?A('room','进房',i,'j-follow'):follow(i))).join('')))
    }
  }
  const flows=createFlows({S,api,A,G,I,E,view,block,label,para,link,row,input,tabs,empty,person,face,pic,hero,records,people,ids,num,uid,follow,goods,gifts,landing,post,shopFrame})
@@ -673,7 +665,7 @@ export function createScreens(api) {
      const selected=list[p.gift]
      return wrap(`<div class="j-gift-panel"><b>送给：${people[h][0]}</b>
       ${tabs(['趣味','推荐','互动','背包'],p.tab)}
-      <div class="j-gifts j-scroll" data-gift-list="${p.tab}">${list.map(([n,v,s],i)=>A('pickGift',`<i>${s}</i>${n}<small>${p.tab===3?'剩余 '+S.stock[i]:coins(v)}</small>`,i,i===p.gift?'picked':'')).join('')}</div>
+      <div class="j-gifts j-scroll" data-gift-list="${p.tab}">${list.map(([n,v,s],i)=>A('pickGift',`${s}${n}<small>${p.tab===3?'剩余 '+S.stock[i]:coins(v)}</small>`,i,i===p.gift?'picked':'')).join('')}</div>
       <div class="j-gift-footer">${A('room-refill','<i class="fund-icon coin"></i> '+num(S.gold)+'　<b>充值</b>')}
       <select id="quantity" aria-label="赠送数量">${[1,10,66,99,520].map(v=>`<option ${p.qty===v?'selected':''}>${v}</option>`).join('')}</select>
       ${big('give','赠送')}</div><small>${selected[0]} × ${p.qty}　${p.tab===3?'使用背包礼物':'合计 '+num(selected[1]*p.qty)+' 金币'}</small></div>`,'')
@@ -887,7 +879,7 @@ export function createScreens(api) {
      <div>${pic(h)}<b>${viewer?name:E(S.name)}</b>${tileControl(cast,0,active)}</div><div>${pic(opponent)}<b>${people[opponent][0]}</b>${tileControl(cast,1,active)}</div>
      ${active?'<span class="duel-bar">'+num(scores[0])+'<b>✦</b>'+num(scores[1])+'</span>'+time:'<span>连线中</span>'}
     </div>`
-   const goal=A('goal-gift',`<b>💋</b><span>${progress}/12<i style="width:${progress/12*100}%"></i></span>`,'','wave-goal','亲吻 '+progress+'/12')
+   const goal=A('goal-gift',`<b>${giftArt('亲吻')}</b><span>${progress}/12<i style="width:${progress/12*100}%"></i></span>`,'','wave-goal','亲吻 '+progress+'/12')
    hostView.innerHTML=bg+split+(!mine&&!api.isLab?goal:'')+(seats.length?`<div class="j-seats">${seats.map(x=>{
        const guest=cast?.data.guest
        const muted=onmic?S.mute||guest?.hostMuted:x===9&&guest?guest.muted||guest.hostMuted:S.seatMuted?.[x]
@@ -931,7 +923,7 @@ export function createScreens(api) {
    if(target.closest('.bio'))return go(mine?'mine':'card',S.host)
    if(target.closest('.audience,#watching'))return go('viewers')
    if(target.closest('.live-ranks>span:first-child'))return go('heat')
-   if(target.closest('.guild'))return mine?go('guild','mine'):go('guildHosts')
+   if(!mine&&target.closest('.guild'))return go('guildHosts')
    if(target.closest('.chat p')){
      const sender=target.closest('.chat p').dataset.sender
      return sender==null?go('mine'):go('card',sender)

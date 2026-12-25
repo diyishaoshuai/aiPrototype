@@ -46,7 +46,7 @@ export function createStudio({api,S,A,G,I,E,uid,ids,people,gifts,face,pic,person
  function menu(){
    const rows=S.menuItems.map(({gift,title},i)=>{
      const [name,,symbol]=choices[gift]
-     return `<div class="studio-row"><i>${symbol}</i><div><b>${E(title)}</b><small>${name}</small></div>${invoke('edit:'+i,'编辑')}${invoke('delete:'+i,'移除')}</div>`
+     return `<div class="studio-row">${symbol}<div><b>${E(title)}</b><small>${name}</small></div>${invoke('edit:'+i,'编辑')}${invoke('delete:'+i,'移除')}</div>`
    }).join('')
    return wrapBox(invoke('newItem',I('plus')+'添加礼物','studio-add')+
      (rows||para('暂无内容，添加礼物后即可开启菜单。'))+
@@ -56,7 +56,7 @@ export function createStudio({api,S,A,G,I,E,uid,ids,people,gifts,face,pic,person
  function editor(p){
    const item=S.menuItems[p.arg]
    const selector='<select aria-label="关联礼物" id="studioGift"><option value="">请选择关联礼物</option>'+
-    choices.map(([name,,symbol],i)=>`<option value="${i}" ${item?.gift===i?'selected':''}>${symbol} ${name}</option>`).join('')+'</select>'
+    choices.map(([name],i)=>`<option value="${i}" ${item?.gift===i?'selected':''}>${name}</option>`).join('')+'</select>'
    return wrapBox('<label class="studio-field"><b>关联礼物</b>'+selector+'</label>'+
     '<label class="studio-field"><b>菜单名称</b>'+input('studioTitle','请输入名称',item?.title||'','text',24)+'</label>'+
     para('仅支持中文或英文字母，最多 6 个字。')+save('saveItem'))
@@ -77,7 +77,7 @@ export function createStudio({api,S,A,G,I,E,uid,ids,people,gifts,face,pic,person
     case 'beauty':return wrap(beauty(p))
     case 'coHost':return wrap(linkPanel(p))
     case 'hostGifts':return wrap(wrapBox((api.base.session?.received||[]).slice(-3).map(msg=>para(E(msg))).join('')+tabs(['趣味','推荐','互动'],p.tab)+
-      '<div class="j-gifts j-scroll" data-gift-list="'+p.tab+'">'+gifts[p.tab].map(([name,price,symbol])=>`<div><i>${symbol}</i>${name}<small>${price.toLocaleString('zh-CN')} 金币</small></div>`).join('')+'</div>'+
+      '<div class="j-gifts j-scroll" data-gift-list="'+p.tab+'">'+gifts[p.tab].map(([name,price,symbol])=>`<div>${symbol}${name}<small>${price.toLocaleString('zh-CN')} 金币</small></div>`).join('')+'</div>'+
       G('giftMenu','管理礼物菜单'+I('more'))))
     case 'audioFx':return wrap(wrapBox(para('选择人声效果，仅演示选中状态。')+tabs(['原声','音乐厅','录音棚','回声'],S.voice,'studio-voice')+big('back','完成')))
    }
