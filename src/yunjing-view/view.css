@@ -11,7 +11,8 @@ button[aria-pressed=true] {color:var(--ws-accent);font-weight:bold;background:va
 output {text-align:center;min-width:44px}
 button:disabled {opacity:.4;cursor:default}
 main {min-height:0;flex:1}
-#stage {overflow:auto}
+#stage {overflow:hidden}
+#stage.zoomed {overflow:auto}
 #sheet {margin:auto;position:relative;overflow:hidden}
 iframe {display:block;border:0;transform-origin:top left}
 #reader {display:grid;grid-template-columns:256px minmax(0,1fr);gap:16px;padding:16px;margin-inline:auto;width:min(100%,1440px)}
